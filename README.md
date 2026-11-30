@@ -1,26 +1,38 @@
 # ECE 473: Social attention and prediction-market activity
 
-## Final-project work
+## Final-project results
 
-The expanded study contains **66 NBA games** and evaluates both Bluesky-to-market
-and market-to-Bluesky forecasting. It preserves the original pilot below.
+The study covers **66 NBA games** across three chronological cohorts: eight
+development games, 24 later October games, and 34 November games. The forecasting
+experiments use earlier games for training and test whether Bluesky attention adds
+information about price or volume and whether market activity adds information
+about subsequent posting. The existing models primarily use posting activity and
+attention measures. The joint human review describes the content of sampled posts.
 
-- [Current status and remaining author tasks](reports/final_project_status.md)
-- [Final-paper methods scaffold](reports/final_paper_scaffold.md)
-- [Replication methods and commands](reports/final_replication_methods.md)
-- [Human content-review protocol](reports/social_annotation_guide.md)
+- [Final technical status](reports/final_project_status.md)
+- [Forecasting replication methods](reports/final_replication_methods.md)
+- [66-game scoring reaction and game-bootstrap results](reports/scoring_reaction_66_handoff.md)
+- [Joint human-review criteria](reports/social_annotation_guide.md)
+- [Human validation results, figures, and integration handoff](reports/social_validation_handoff.md)
 
-The chronological stages use eight development games, 24 later October games,
-then 34 November games across nine dates. Models fit on earlier games only.
-Forward targets cover price changes and volume; reverse targets cover subsequent
-posting. Results include uncertainty and sensitivity checks; they do not establish
-causation, first publication of news, or executable trading profit. Content review
-and the students' required unaided paper sections remain outstanding.
+The second-by-second scoring analysis includes 7,451 eligible plays across all
+66 games. Misimi Sanni and Alicia Cheng jointly classified the 100-post validation
+sample from the eight pilot games: 73 relevant, 26 irrelevant, and one unclear.
+The technical work is complete, subject to final team review. The archive retains
+the original pilot, unlabelled validation sample, and chronological holdout results.
 
-Main expanded datasets: `data/processed/final_social/` and
-`data/processed/final_replication/`. Figures use the `fig_final_` prefix. The final
-replication scripts require the existing `requirements.txt`; all 37 synthetic tests
-pass in Python 3.11.18.
+### Reproduce the final descriptive outputs
+
+From the repository root, install the dependencies and run the two scripts against
+the checked-in inputs. Both analyses run offline and leave forecasting artifacts intact.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/run_scoring_reaction.py
+.venv/bin/python scripts/run_social_validation.py
+.venv/bin/python -m pytest -q
+```
 
 ## Original Milestone I pilot
 

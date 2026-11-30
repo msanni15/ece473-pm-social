@@ -1,37 +1,42 @@
 # Social-information validation protocol
 
-This prepares the final-project social component. It does not replace or relabel
-the original Milestone II results. New analysis on the eight previously studied
-games is development work; a later untouched chronological sample is needed for
-fresh forecasting evidence.
+Misimi Sanni and Alicia Cheng jointly reviewed the 100-post sample. Each row has a
+single shared classification. The sample was drawn approximately evenly from the
+eight pilot games, with 5–14 posts per game depending on availability. It describes
+the collected sample of distinct game/post pairs. The [validation handoff](social_validation_handoff.md)
+provides counts, audit results, and reproducible figures.
 
-## Review task
+## Classification criteria
 
-Run `python scripts/prepare_social_validation.py`. Review the resulting
-`data/processed/social_validation_sample.csv` without opening price charts,
-model errors, or subsequent game events while assigning text labels. The sample
-contains 100 distinct game/post pairs selected approximately evenly across games,
-subject to available posts. Sparse games are included rather than overwhelmed
-by Knicks/Celtics activity. It is not a simple random sample of all posts; report
-per-game relevance rather than interpreting the unweighted overall share as
-population precision.
+The reviewers judged whether a post could inform a forecast about the ongoing
+basketball game. Relevant posts included gameplay reactions, observations and
+opinions about current player or team performance, injury or availability updates,
+and other potentially informative in-game developments. Irrelevant posts included
+routine start announcements, final scores or results, unrelated basketball
+discussions, and generic promotions without meaningful game information. Posts
+with insufficient context could be classified as unclear. Play reactions and
+opinions can convey current game information.
 
-- `game_relevant`: `yes`, `no`, or `unclear`. A team mention alone does not establish
-  relevance to the sampled game. Preserve uncertainty when context is missing.
-- `information_type`: `play_reaction`, `availability_report`, `opinion`,
-  `promotion`, `other`, or `unclear`. Availability reports may be old or repeated.
-- `injured_team`: `home`, `away`, `neither`, or `unknown`. Determine the affected
-  player/team from text or a documented source, not from the matching search side.
-- `new_information`: `candidate_new`, `already_reported`, or `unknown`. A candidate
-  label alone is not proof of first publication. Repetition of an absence reported
-  before tip-off is not a new in-game injury event.
-- `source_reference`: URL or broadcast/article reference used to resolve context.
-- `reviewer` and `notes`: identify who reviewed the row and explain ambiguities.
+Potential informational relevance reflects the reviewers’ judgement. Existing
+forecasting experiments primarily use posting activity and attention measures.
+Individual post content and its incremental predictive value were outside the
+human review’s empirical scope.
 
-Where possible, both students independently label an overlapping subset before
-comparing decisions. Preserve their initial labels and adjudicate disagreements;
-do not describe AI suggestions as independent human agreement. The review CSV is
-initially blank on purpose. Labels should not be selected to improve forecast scores.
+## Fields
+
+- `game_relevant` records `yes`, `no`, or `unclear`.
+- `information_type` records `play_reaction`, `availability_report`, `opinion`,
+  `promotion`, `other`, or `unclear`. Content type and game relevance are separate
+  judgements.
+- `injured_team` records `home`, `away`, `neither`, or `unknown`. Team attribution
+  refers to the affected player’s team.
+- `new_information` records `candidate_new`, `already_reported`, or `unknown`.
+  First-publication timing requires separate evidence.
+- `source_reference`, `reviewer`, and `notes` retain entries from the submitted
+  sheet. The integration credits both reviewers in a separate joint-review field.
+
+Blank values remain unlabelled. The original preparation script and unlabelled
+sample are retained as provenance.
 
 ## Timestamp check
 
