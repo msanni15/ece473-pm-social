@@ -79,7 +79,7 @@ relative to the **post**, not a verified injury-release time, and masks prices
 whose latest trade is more than 30 seconds old. Neither case demonstrates that
 Bluesky first reported information or caused a market move.
 
-## Validation and outstanding human work
+## Validation and final descriptive analyses
 
 The combined synthetic suite has 37 passing tests in Python 3.11.18, including
 future-target alignment, no cross-game/gap borrowing, conservative timestamps,
@@ -88,6 +88,8 @@ Real-data checks verify disjoint training/test games, strict chronological order
 finite uniquely keyed predictions, all selected games collected, and full query
 coverage. Relevant figure PNGs are inspected visually; source CSVs are retained.
 
-The 100-post review sample remains unlabelled. Students must complete the review,
-check source context and disagreement, and write the course's unaided sections.
-No final paper, slides, or course-portal submission is represented as completed.
+The joint review by Misimi Sanni and Alicia Cheng is now integrated alongside
+the archived unlabelled sample. The [human validation handoff](social_validation_handoff.md)
+documents criteria, counts, limitations, and offline reproduction. The
+[scoring reaction handoff](scoring_reaction_66_handoff.md) documents the expanded
+66-game event study and its separate game-bootstrap uncertainty.

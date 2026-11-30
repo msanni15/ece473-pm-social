@@ -17,9 +17,9 @@ validation record, not final-paper introduction, findings, or conclusion prose.
 - A secondary activity experiment forecasts next-five-minute log total USDC
   volume. Counts-only, OLS, fifteen-minute volume, five-minute price, and a
   conservative timestamp-subset check are declared sensitivities.
-- A new outcome-blind human review sample contains 100 actual-game-time posts
-  with representation from all eight development games. Its labels remain blank
-  pending review; semantic quality has not been declared solved.
+- The human review sample contains 100 in-game posts from all eight development
+  games. Misimi Sanni and Alicia Cheng classified the posts jointly. The
+  [validation handoff](social_validation_handoff.md) reports the results.
 
 ## Frozen design and transparent corrections
 
@@ -112,10 +112,8 @@ when a trader learned the information.
 
 ## Remaining work that cannot be claimed completed
 
-1. Students review the 100-post relevance/content sample using
-   `social_annotation_guide.md`, preferably with an independently labeled overlap.
-   Publish the protocol, reviewer identities, disagreements, and resulting label
-   counts. The sampling is game-balanced, not volume weighted.
+1. Interpret the joint review as descriptive evidence from the game-balanced pilot
+   sample. The review does not test prediction from individual posts.
 2. Independently verify sources and chronology for the candidate injury incidents.
    A broadcast-attributed post is not evidence that Bluesky first broke the news.
 3. If cleaned content features are developed after examining these test results,

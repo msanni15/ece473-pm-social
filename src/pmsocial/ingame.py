@@ -121,6 +121,11 @@ def market_minutes(game: pd.Series, plays: pd.DataFrame, trades: pd.DataFrame) -
 REACTION_OFFSETS = (-60, -30, -10, 0, 5, 10, 20, 30, 60, 120)
 
 
+def asof_trade_indices(trade_times, cutoffs):
+    """Index of the last trade at or before each cutoff, or -1 if absent."""
+    return np.searchsorted(trade_times, cutoffs, side="right") - 1
+
+
 def scoring_reaction(trades: pd.DataFrame, events: pd.DataFrame, offsets=REACTION_OFFSETS) -> pd.DataFrame:
     """Price move toward the scoring team around each scoring play, from second-level trades.
 
@@ -133,13 +138,13 @@ def scoring_reaction(trades: pd.DataFrame, events: pd.DataFrame, offsets=REACTIO
         t = trades[trades.slug == slug].sort_values("ts", kind="stable")
         ts, p = t.ts.dt.tz_convert(None).to_numpy(), t.price_home.to_numpy()
         for r in e.assign(ts=e.ts.dt.tz_convert(None)).itertuples():
-            i0 = np.searchsorted(ts, (r.ts - pd.Timedelta(seconds=60)).to_datetime64(), side="right") - 1
+            i0 = asof_trade_indices(ts, (r.ts - pd.Timedelta(seconds=60)).to_datetime64())
             if i0 < 0:
                 continue
             sign = 1 if r.scoring_side == "home" else -1
             row = {"slug": slug, "play_id": r.play_id, "points": r.points}
             for s in offsets:
-                i = np.searchsorted(ts, (r.ts + pd.Timedelta(seconds=s)).to_datetime64(), side="right") - 1
+                i = asof_trade_indices(ts, (r.ts + pd.Timedelta(seconds=s)).to_datetime64())
                 row[s] = sign * (p[i] - p[i0])
             rows.append(row)
     return pd.DataFrame(rows)

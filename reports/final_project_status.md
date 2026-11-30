@@ -1,4 +1,4 @@
-# Final-project status — November 12, 2026
+# Final-project technical status — November 30, 2026
 
 ## Scope now implemented
 
@@ -11,9 +11,8 @@ November replication. The full fixed windows contain 21,780 game-minute rows,
 game/post pairs), and 7,692 ESPN scoring plays. Model eligibility is stricter than
 these inventory counts because of exact final-play boundaries, lags, and targets.
 
-The additional work is on PR #5 until merged. Original Milestone II outputs and
-the report remain intact. A positive social-media forecasting result is not a
-requirement for a defensible paper; the empirical claims must match the tests.
+Technical development is complete, subject to final team review. The original
+pilot and the historical forecasting outputs are retained.
 
 ## Completed technical work
 
@@ -33,9 +32,11 @@ requirement for a defensible paper; the empirical claims must match the tests.
 - Reverse-direction social-history/game-state baseline and separate price-only
   and broader trading-feature increments.
 - Injury-source/context checks and figures for two preidentified candidate posts.
-- A 100-post outcome-blind review file and annotation protocol, with blank labels
-  rather than a fabricated human-validation result.
-- Thirty-seven synthetic tests pass in Python 3.11.18.
+- A 66-game scoring reaction analysis with 7,451 eligible plays and pointwise
+  whole-game bootstrap intervals.
+- Joint review of 100 pilot-game posts by Misimi Sanni and Alicia Cheng. The reviewers
+  classified 73 as relevant, 26 as irrelevant, and one as unclear.
+- Forty-seven tests pass in Python 3.14.4.
 
 ## Evidence artifacts for the authors
 
@@ -45,7 +46,8 @@ requirement for a defensible paper; the empirical claims must match the tests.
 | Do market features improve posting forecasts? | `data/processed/final_replication/reverse_attention_comparisons.csv` | `figures/fig_final_reverse_replication.png` |
 | What happened in the earlier extension? | `data/processed/final_social/heldout_comparisons.csv` and `reverse_attention_comparisons.csv` | `fig_final_social_holdout.png`, `fig_final_reverse_attention.png` |
 | Are injury matches genuine new information? | `data/processed/final_social/injury_source_checks.csv` and `injury_case_contexts.csv` | `fig_final_injury_case_contexts.png` |
-| How will relevance/content be validated? | `data/processed/social_validation_sample.csv` | `reports/social_annotation_guide.md` |
+| How often did pilot-sample posts contain potentially relevant information? | [Joint review results](social_validation_handoff.md) | `figures/fig_social_review_relevance.png`, `figures/fig_social_review_information_types.png` |
+| How do trade prices move around recorded scoring timestamps? | [66-game scoring handoff](scoring_reaction_66_handoff.md) | `figures/fig_scoring_66_reaction.png` |
 
 ### Numerical checks: November replication, ridge
 
@@ -73,27 +75,12 @@ and no historical order-book/cost backtest has been implemented. Authors should
 write their own interpretation of the full evidence rather than reuse the
 pilot's conclusions unchanged.
 
-## What remains for a complete final submission
+## Final team review
 
-1. **Validate the social content.** Students label the prepared sample, document
-   disagreements and context checks, and distinguish relevance from novelty and
-   team mentions from injured-team attribution. The old AI annotations are still
-   provisional; the new sample has not been human reviewed.
-2. **Finish source verification.** Team-published follow-up supports the existence
-   of Cam Johnson's ankle injury, but not its exact onset or first public report.
-   The Walsh symptom post remains uncorroborated. These cannot be advertised as
-   two verified breaking-news events or evidence of social-media leadership.
-3. **Write the paper.** `final_paper_scaffold.md` supplies methods and artifact
-   structure. Students must write the course's unaided introduction, findings,
-   and conclusion, add names/contributions, check citations, and decide which
-   robustness outputs belong in the main text versus an appendix.
-4. **Review limitations and claims.** Retrospective market snapshots do not prove
-   what traders saw at each second; search indexing is incomplete and timestamps
-   are imperfect; calendar days and teams recur; some inference is exploratory.
-   No causal or profitability result should be claimed.
-5. **Present and submit.** Slides, the final manuscript/PDF, and course-portal
-   submission are not yet completed. The final paper is due December 15.
-
-Additional feature development after these test outcomes are seen is exploratory
-unless tested on a genuinely unexamined later sample. The existing results should
-remain visible rather than being replaced by whichever new model looks best.
+The validation sample describes joint human judgement on posts from the eight
+pilot games. The review provides no independent reviewer-agreement estimate or
+test of whether individual posts improve forecasts. The older injury case checks
+provide context, with uncertain first-publication timing and one uncorroborated
+symptom report. The scoring event study is descriptive and is aligned to ESPN
+feed timestamps. The final paper, slides, and submission remain the authors’
+work.

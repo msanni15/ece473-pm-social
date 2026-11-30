@@ -1,0 +1,15 @@
+category,count,denominator,percent,scope
+play_reaction,38,100,38,all
+opinion,26,100,26,all
+availability_report,11,100,11,all
+promotion,7,100,7,all
+other,5,100,5,all
+unclear,0,100,0,all
+unlabelled,13,100,13,all
+play_reaction,36,73,49.31506849,relevant
+opinion,22,73,30.1369863,relevant
+availability_report,11,73,15.06849315,relevant
+promotion,3,73,4.109589041,relevant
+other,0,73,0,relevant
+unclear,0,73,0,relevant
+unlabelled,1,73,1.369863014,relevant
