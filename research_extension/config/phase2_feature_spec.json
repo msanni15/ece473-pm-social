@@ -1,0 +1,49 @@
+{
+  "status": "Phase 2 feature and comparison specification, written 2026-12-14 BEFORE any Phase 2 model was fitted. Development -> validation only; the 202 test games are not modelled until the final specification is approved. Builds on config/phase1_config.json and config/phase2_metrics_addendum.json (unchanged).",
+  "post_rules": "code/build_social_posts.py (rules_version social_rules_v1): VADER + fixed sports lexicon; regex categories; author roles from handle/display name/present-day bio and Bluesky verification (role evidence only, never a predictor). Relevance-retained standardized posts; observable_at timing; posts deduplicated by URI within a game for content features.",
+  "windows": "W1 = minute t; W5 = minutes t-4..t; W15 = minutes t-14..t. A post counts in minute t if floor(observable_at) <= t. Team sign: +1 if the post's sentiment target is the home team, -1 if the away team, 0 if both/none.",
+  "directional_scaling": "net features = sum(signed value) / (number of contributing posts + 1)",
+  "groups": {
+    "ACT": "original Bluesky activity (8 features; Phase 1 definitions, corrected data)",
+    "SENT": ["sent_net5 (team-targeted VADER compound, home minus away)", "sent_intensity5 (mean |compound|)", "sent_disagree5 (sd of compound, 0 if <2 posts)"],
+    "PRED": ["pred_net15 (explicit predictions, +1 favouring home, -1 favouring away)", "pred_count15 (log1p)"],
+    "AVAIL": ["avail_net15 (injury/availability direction x team sign)", "avail_count15 (log1p)"],
+    "TACT": ["tact_count5 (log1p)", "tact_net5 (compound x team sign)"],
+    "BREAK": ["break_count15 (log1p)", "break_net15 (availability direction, else sign of compound, x team sign)"],
+    "OPIN": ["opin_count5 (log1p)", "opin_net5"],
+    "REACT": ["react_count5 (log1p)", "react_net5"],
+    "CONTENT": "SENT + PRED + AVAIL + TACT + BREAK + OPIN + REACT",
+    "NOVEL": ["novel_count15 (potentially novel, log1p)", "novel_net15"],
+    "REPEAT": ["repeat_count5 (near-duplicate or repeated information, log1p)", "repeat_share5"],
+    "PUBLIC": ["public_count5 (reactions to publicly observable events and score updates, log1p)", "public_net5"],
+    "CRED": ["cred_count5 (official/journalist/analyst, log1p)", "cred_net15", "cred_avail15"],
+    "FAN": ["fan_count5 (log1p)", "fan_net5"],
+    "AUTO": ["auto_count5 (automated feeds, log1p)"],
+    "RECENCY": ["n_t0 (log1p posts in minute t)", "n_t1_4 (log1p, minutes t-4..t-1)", "n_t5_14 (log1p, minutes t-14..t-5)", "net_t0"],
+    "NONSCORE": ["nonreact_count5 (posts not within 120 s after a scoring play, log1p)", "nonreact_net5"],
+    "DECAY": ["decay_attn (sum exp(-age/2 min) over W15)", "decay_net (decayed signed compound / (decayed count + 1))"],
+    "TIMING": "RECENCY + NONSCORE + DECAY",
+    "ALL": "ACT + CONTENT + NOVEL + REPEAT + PUBLIC + CRED + FAN + AUTO + TIMING"
+  },
+  "price_models": {"M2": "market + game state", "M3": "M2 + ACT"},
+  "primary_hypotheses_price": {
+    "E1_content": "M3 + CONTENT vs M3",
+    "E3_novelty": "M3 + NOVEL vs M3",
+    "E4_credibility": "M3 + CONTENT + CRED vs M3 + CONTENT",
+    "E5_timing": "M3 + TIMING vs M3",
+    "E8_combined": "M2 + ALL vs M2",
+    "family_correction": "Holm across the 3 horizons within each experiment's primary hypothesis"
+  },
+  "secondary_comparisons": "each group added to M3 individually; M2 + CONTENT vs M2; M3 + REPEAT, + PUBLIC, + FAN, + AUTO vs M3; NOVEL vs REPEAT gains; drop-one from ALL. Benjamini-Hochberg within each experiment; labelled exploratory.",
+  "trading_targets": {
+    "vol5 / vol15": "log1p(total USDC volume in minutes t+1..t+h)",
+    "ntr5 / ntr15": "log1p(number of trades in t+1..t+h)",
+    "rv5 / rv15": "sqrt(sum of squared 1-minute log-odds changes over t+1..t+h)",
+    "flow5": "net buying pressure for the home side in t+1..t+5: sum(signed flow)/sum(|flow|); 0 when no trades",
+    "baselines": "A0 training mean; A1 market history (past 1/5/15-min log volume, log trades, realised volatility, |log-odds|, p(1-p), past 5-min flow ratio); A2 = A1 + game state (time left, |score margin|, time-scaled margin, points in last 1 and 5 minutes, |ESPN gap|)",
+    "primary": "A2 + ACT + CONTENT vs A2 for vol5, ntr5, rv5, flow5 (Holm across the 4 targets); secondary: A2 + ACT vs A2, A2 + ACT + CONTENT vs A2 + ACT, 15-minute targets, A2 + ALL vs A2"
+  },
+  "event_studies": "development + validation games only. (a) attention bursts without recent scoring vs matched controls; (b) potentially novel availability posts, signed price move in the indicated direction; (c) credible vs fan availability posts. Matching: game stage, |score margin|, recent scoring, past volatility and volume terciles. Placebo: event times circularly shifted within game (>= 30 min), 200 draws.",
+  "sensitivities": "date-cluster bootstrap; date-or-team dependence sandwich SE (primary hypotheses); validation games on dates without any development game; MAE and probability-scale metrics; OLS",
+  "no_tuning": "Ridge alpha = 1 throughout; no feature selection from validation results. Any later change must be logged as a post-validation decision."
+}

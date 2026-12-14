@@ -1,0 +1,34 @@
+# Local environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+*.key
+*credentials*
+
+# Data: shared as compressed archives, never committed (see HANDOVER_MISIMI.md).
+# Exception: the small frozen split manifest, eligibility table and core-110 list.
+data/*
+!data/processed/
+data/processed/*
+!data/processed/expanded/
+data/processed/expanded/*
+!data/processed/expanded/split_manifest.csv
+!data/processed/expanded/split_manifest.json
+!data/processed/expanded/games_eligibility.csv
+!data/processed/fresh_holdout/
+data/processed/fresh_holdout/*
+!data/processed/fresh_holdout/selected_games.csv
+
+# Sealed AI labels and sample design for the human relevance review (do not share with annotators)
+review_sealed/
+results/phase1/query_validation/review_sample.csv
+results/phase1/query_validation/review_sample_labels.csv
+
+# Large file kept in the dataset archive instead
+results/exp6_feasibility/candidate_markets_all.csv
+
+# Phase 2 work in progress (pushed separately when complete)
+logs/build_social_posts.log

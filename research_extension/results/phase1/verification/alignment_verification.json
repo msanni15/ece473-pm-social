@@ -1,0 +1,61 @@
+{
+  "minutes_checked": 121110,
+  "minutes_price_mismatch_vs_independent_recompute": 0,
+  "minutes_missing_in_one_only": 0,
+  "max_abs_diff": 0.0,
+  "in_game_minutes": 51784,
+  "in_game_minutes_without_trade_share": 0.038602657191410476,
+  "longest_in_game_run_without_trade_minutes_median_max": [
+    1,
+    14
+  ],
+  "in_game_minutes_before_first_trade": 0,
+  "trade_timestamps_whole_seconds_share": 1.0,
+  "trades_on_unknown_token": 0,
+  "trades_price_home_consistent_with_token_rule": true,
+  "minutes_with_both_tokens_traded": 53485,
+  "home_vs_away_token_implied_price_abs_diff_median_p95_max": [
+    0.009999981799999946,
+    0.025000000000000022,
+    0.855
+  ],
+  "share_minutes_token_prices_within_2c": 0.9207628307001963,
+  "share_token_disagreement_gt_10c_when_price_between_10_90": 0.0009348415443582313,
+  "token_labels_match_team_nicknames_share": 1.0,
+  "posts": 170876,
+  "indexed_minus_created_seconds_q01_q50_q99": [
+    -2.8635,
+    0.741,
+    405.29025
+  ],
+  "share_created_after_indexed_by_gt_60s": 0.0038800065544605444,
+  "share_indexed_after_created_by_gt_60s": 0.01742784241204148,
+  "share_posts_whose_minute_changes_under_observable_at": 0.04524333434771413,
+  "observable_at_never_earlier_than_either_timestamp": true,
+  "espn_by_split": {
+    "development": {
+      "plays": 32630,
+      "early_stamped": 267,
+      "early_stamped_scoring": 7,
+      "late_stamped": 123,
+      "late_stamped_scoring": 110
+    },
+    "test": {
+      "plays": 101117,
+      "early_stamped": 900,
+      "early_stamped_scoring": 2,
+      "late_stamped": 408,
+      "late_stamped_scoring": 372
+    },
+    "validation": {
+      "plays": 47794,
+      "early_stamped": 775,
+      "early_stamped_scoring": 85,
+      "late_stamped": 189,
+      "late_stamped_scoring": 162
+    }
+  },
+  "validation_h1_rows_all_models_nonmissing_and_identical": true,
+  "validation_h5_rows_all_models_nonmissing_and_identical": true,
+  "validation_h15_rows_all_models_nonmissing_and_identical": true
+}

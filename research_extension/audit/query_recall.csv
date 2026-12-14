@@ -1,0 +1,133 @@
+cohort,slug,team,query,quoted_full_name,posts_per_min
+pilot,nba-cha-bkn-2026-10-21,bkn,"""Brooklyn Nets""",True,0.026504693539480952
+pilot,nba-cha-bkn-2026-10-21,cha,"""Charlotte Hornets""",True,0.013252346769740476
+pilot,nba-cle-phi-2026-10-22,phi,76ers,False,0.8354982853579965
+pilot,nba-cle-phi-2026-10-22,cle,Cavaliers,False,0.5237451938065053
+pilot,nba-den-okc-2026-10-22,okc,"""OKC Thunder""",True,0.046958855098389984
+pilot,nba-den-okc-2026-10-22,den,Nuggets,False,1.4355992844364938
+pilot,nba-chi-mil-2026-10-23,mil,"""Milwaukee Bucks""",True,0.0883552333484368
+pilot,nba-chi-mil-2026-10-23,chi,"""Chicago Bulls""",True,0.08155867693701858
+pilot,nba-nyk-bos-2026-10-23,bos,Celtics,False,0.9905506679700229
+pilot,nba-nyk-bos-2026-10-23,nyk,Knicks,False,1.2512218963831867
+pilot,nba-hou-sas-2026-10-23,sas,"""San Antonio Spurs""",True,0.05893909626719057
+pilot,nba-hou-sas-2026-10-23,hou,"""Houston Rockets""",True,0.045841519318926
+pilot,nba-tor-min-2026-10-25,min,Timberwolves,False,0.5227219213562515
+pilot,nba-tor-min-2026-10-25,tor,Raptors,False,0.7911466917824347
+pilot,nba-mem-uta-2026-10-26,uta,"""Utah Jazz""",True,0.014301036825169826
+pilot,nba-mem-uta-2026-10-26,mem,Grizzlies,False,0.14301036825169824
+oct24,nba-cha-det-2026-10-28,det,"""Detroit Pistons""",True,0.027723229756266607
+oct24,nba-cha-det-2026-10-28,cha,"""Charlotte Hornets""",True,0.006930807439066652
+oct24,nba-mia-atl-2026-10-28,atl,"""Atlanta Hawks""",True,0.015317845289762573
+oct24,nba-mia-atl-2026-10-28,mia,"""Miami Heat""",True,0.07658922644881287
+oct24,nba-phi-ind-2026-10-28,ind,"""Indiana Pacers""",True,0.06124948958758677
+oct24,nba-phi-ind-2026-10-28,phi,76ers,False,0.22662311147407102
+oct24,nba-was-cle-2026-10-28,cle,Cavaliers,False,0.06619269428781564
+oct24,nba-was-cle-2026-10-28,was,"""Washington Wizards""",True,0.08090218190733023
+oct24,nba-orl-tor-2026-10-28,tor,Raptors,False,0.5947775628626693
+oct24,nba-orl-tor-2026-10-28,orl,"""Orlando Magic""",True,0.021760154738878143
+oct24,nba-den-nop-2026-10-28,nop,"""New Orleans Pelicans""",True,0.046349942062572425
+oct24,nba-den-nop-2026-10-28,den,Nuggets,False,0.9115488605639244
+oct24,nba-gsw-min-2026-10-28,min,Timberwolves,False,0.24135681669928244
+oct24,nba-gsw-min-2026-10-28,gsw,"""Golden State Warriors""",True,0.05870841487279843
+oct24,nba-hou-mil-2026-10-28,mil,"""Milwaukee Bucks""",True,0.045033775331498625
+oct24,nba-hou-mil-2026-10-28,hou,"""Houston Rockets""",True,0.015011258443832876
+oct24,nba-nyk-chi-2026-10-28,chi,"""Chicago Bulls""",True,0.041180507892930686
+oct24,nba-nyk-chi-2026-10-28,nyk,Knicks,False,0.8991077556623199
+oct24,nba-sas-uta-2026-10-28,uta,"""Utah Jazz""",True,0.03447879554074244
+oct24,nba-sas-uta-2026-10-28,sas,"""San Antonio Spurs""",True,0.03447879554074244
+oct24,nba-okc-dal-2026-10-28,dal,Mavericks,False,0.14563106796116504
+oct24,nba-okc-dal-2026-10-28,okc,"""OKC Thunder""",True,0.007281553398058252
+oct24,nba-lal-lac-2026-10-28,lac,Clippers,False,0.41490857946554155
+oct24,nba-lal-lac-2026-10-28,lal,Lakers,False,0.46413502109704646
+oct24,nba-cle-atl-2026-10-29,atl,"""Atlanta Hawks""",True,0.028926117873930336
+oct24,nba-cle-atl-2026-10-29,cle,Cavaliers,False,0.05785223574786067
+oct24,nba-sac-nop-2026-10-29,nop,"""New Orleans Pelicans""",True,0.07465472191116089
+oct24,nba-sac-nop-2026-10-29,sac,"""Sacramento Kings""",True,0.11944755505785742
+oct24,nba-mem-por-2026-10-29,por,"""Trail Blazers""",True,0.17254901960784313
+oct24,nba-mem-por-2026-10-29,mem,Grizzlies,False,0.4235294117647059
+oct24,nba-cha-was-2026-10-30,was,"""Washington Wizards""",True,0.007044734061289187
+oct24,nba-cha-was-2026-10-30,cha,"""Charlotte Hornets""",True,0.014089468122578374
+oct24,nba-chi-bos-2026-10-30,bos,Celtics,False,0.7295454545454546
+oct24,nba-chi-bos-2026-10-30,chi,"""Chicago Bulls""",True,0.04090909090909091
+oct24,nba-det-bkn-2026-10-30,bkn,"""Brooklyn Nets""",True,0.007377351530800442
+oct24,nba-det-bkn-2026-10-30,det,"""Detroit Pistons""",True,0.029509406123201767
+oct24,nba-nyk-phi-2026-10-30,phi,76ers,False,0.33515652275107644
+oct24,nba-nyk-phi-2026-10-30,nyk,Knicks,False,1.1102059816129408
+oct24,nba-orl-tor-2026-10-30,tor,Raptors,False,0.48680150839904013
+oct24,nba-orl-tor-2026-10-30,orl,"""Orlando Magic""",True,0.02056907781967775
+oct24,nba-hou-dal-2026-10-30,dal,Mavericks,False,0.09730781706130393
+oct24,nba-hou-dal-2026-10-30,hou,"""Houston Rockets""",True,0.0454103146286085
+oct24,nba-ind-mia-2026-10-30,mia,"""Miami Heat""",True,0.11588275391956375
+oct24,nba-ind-mia-2026-10-30,ind,"""Indiana Pacers""",True,0.03408316291751875
+oct24,nba-lac-min-2026-10-30,min,Timberwolves,False,0.2142857142857143
+oct24,nba-lac-min-2026-10-30,lac,Clippers,False,0.3903061224489796
+oct24,nba-den-phx-2026-10-30,phx,"""Phoenix Suns""",True,0.04934790271413465
+oct24,nba-den-phx-2026-10-30,den,Nuggets,False,0.6908706379978852
+nov34,nba-bos-orl-2026-11-01,orl,"""Orlando Magic""",True,0.042407821887148076
+nov34,nba-bos-orl-2026-11-01,bos,Celtics,False,0.5159618329603016
+nov34,nba-bkn-ind-2026-11-01,ind,"""Indiana Pacers""",True,0.05083179297597042
+nov34,nba-bkn-ind-2026-11-01,bkn,"""Brooklyn Nets""",True,0.03234750462107209
+nov34,nba-lac-gsw-2026-11-01,gsw,"""Golden State Warriors""",True,0.06682341294394258
+nov34,nba-lac-gsw-2026-11-01,lac,Clippers,False,0.29699294641752255
+nov34,nba-tor-lal-2026-11-01,lal,Lakers,False,0.7321449934202656
+nov34,nba-tor-lal-2026-11-01,tor,Raptors,False,0.78956813015911
+nov34,nba-okc-cle-2026-11-02,cle,Cavaliers,False,0.0978222895073949
+nov34,nba-okc-cle-2026-11-02,okc,"""OKC Thunder""",True,0.00698730639338535
+nov34,nba-atl-ind-2026-11-02,ind,"""Indiana Pacers""",True,0.029122679286494358
+nov34,nba-atl-ind-2026-11-02,atl,"""Atlanta Hawks""",True,0.04368401892974154
+nov34,nba-bkn-nyk-2026-11-02,nyk,Knicks,False,0.6958499147242752
+nov34,nba-bkn-nyk-2026-11-02,bkn,"""Brooklyn Nets""",True,0.03411028993746447
+nov34,nba-chi-phi-2026-11-02,phi,76ers,False,0.1509705248023005
+nov34,nba-chi-phi-2026-11-02,chi,"""Chicago Bulls""",True,0.007189072609633357
+nov34,nba-atl-was-2026-11-04,was,"""Washington Wizards""",True,0.0
+nov34,nba-atl-was-2026-11-04,atl,"""Atlanta Hawks""",True,0.007553820974442906
+nov34,nba-phi-det-2026-11-04,det,"""Detroit Pistons""",True,0.03673094582185491
+nov34,nba-phi-det-2026-11-04,phi,76ers,False,0.1652892561983471
+nov34,nba-cha-bkn-2026-11-04,bkn,"""Brooklyn Nets""",True,0.0
+nov34,nba-cha-bkn-2026-11-04,cha,"""Charlotte Hornets""",True,0.019155049483877834
+nov34,nba-chi-nyk-2026-11-04,nyk,Knicks,False,1.1227651966626937
+nov34,nba-chi-nyk-2026-11-04,chi,"""Chicago Bulls""",True,0.12157330154946364
+nov34,nba-orl-phx-2026-11-05,phx,"""Phoenix Suns""",True,0.07476635514018691
+nov34,nba-orl-phx-2026-11-05,orl,"""Orlando Magic""",True,0.044859813084112146
+nov34,nba-mia-gsw-2026-11-05,gsw,"""Golden State Warriors""",True,0.09687463960327528
+nov34,nba-mia-gsw-2026-11-05,mia,"""Miami Heat""",True,0.0761157882597163
+nov34,nba-bos-cha-2026-11-06,cha,"""Charlotte Hornets""",True,0.046124279308135806
+nov34,nba-bos-cha-2026-11-06,bos,Celtics,False,0.6073030108904548
+nov34,nba-was-atl-2026-11-06,atl,"""Atlanta Hawks""",True,0.05415860735009671
+nov34,nba-was-atl-2026-11-06,was,"""Washington Wizards""",True,0.02321083172147002
+nov34,nba-phi-cle-2026-11-06,cle,Cavaliers,False,0.1742627345844504
+nov34,nba-phi-cle-2026-11-06,phi,76ers,False,0.3418230563002681
+nov34,nba-min-nop-2026-11-06,nop,"""New Orleans Pelicans""",True,0.019425857975393913
+nov34,nba-min-nop-2026-11-06,min,Timberwolves,False,0.22015972372113102
+nov34,nba-den-ind-2026-11-07,ind,"""Indiana Pacers""",True,0.007254261878853827
+nov34,nba-den-ind-2026-11-07,den,Nuggets,False,0.841494377947044
+nov34,nba-bkn-atl-2026-11-07,atl,"""Atlanta Hawks""",True,0.0065480737749645315
+nov34,nba-bkn-atl-2026-11-07,bkn,"""Brooklyn Nets""",True,0.013096147549929063
+nov34,nba-nyk-cle-2026-11-07,cle,Cavaliers,False,0.1222151495862508
+nov34,nba-nyk-cle-2026-11-07,nyk,Knicks,False,0.7638446849140675
+nov34,nba-was-okc-2026-11-07,okc,"""OKC Thunder""",True,0.023945723027803647
+nov34,nba-was-okc-2026-11-07,was,"""Washington Wizards""",True,0.007981907675934548
+nov34,nba-phi-chi-2026-11-08,chi,"""Chicago Bulls""",True,0.03148366784730421
+nov34,nba-phi-chi-2026-11-08,phi,76ers,False,0.11019283746556474
+nov34,nba-lal-det-2026-11-08,det,"""Detroit Pistons""",True,0.04732394366197183
+nov34,nba-lal-det-2026-11-08,lal,Lakers,False,0.6895774647887324
+nov34,nba-uta-min-2026-11-08,min,Timberwolves,False,0.16185784658691063
+nov34,nba-uta-min-2026-11-08,uta,"""Utah Jazz""",True,0.035186488388458836
+nov34,nba-bkn-dal-2026-11-08,dal,Mavericks,False,0.10257579211306132
+nov34,nba-bkn-dal-2026-11-08,bkn,"""Brooklyn Nets""",True,0.04786870298609529
+nov34,nba-cle-cha-2026-11-09,cha,"""Charlotte Hornets""",True,0.023237800154918668
+nov34,nba-cle-cha-2026-11-09,cle,Cavaliers,False,0.030983733539891558
+nov34,nba-lal-atl-2026-11-09,atl,"""Atlanta Hawks""",True,0.06830255502150265
+nov34,nba-lal-atl-2026-11-09,lal,Lakers,False,0.6678472046546926
+nov34,nba-was-det-2026-11-09,det,"""Detroit Pistons""",True,0.03969128996692393
+nov34,nba-was-det-2026-11-09,was,"""Washington Wizards""",True,0.03969128996692393
+nov34,nba-mem-tor-2026-11-09,tor,Raptors,False,0.33664881407804137
+nov34,nba-mem-tor-2026-11-09,mem,Grizzlies,False,0.1606732976281561
+nov34,nba-mil-nyk-2026-11-10,nyk,Knicks,False,0.7746388853381057
+nov34,nba-mil-nyk-2026-11-10,mil,"""Milwaukee Bucks""",True,0.0460181516042439
+nov34,nba-bos-phi-2026-11-10,phi,76ers,False,0.6507592190889371
+nov34,nba-bos-phi-2026-11-10,bos,Celtics,False,2.61834885798137
+nov34,nba-lac-phx-2026-11-10,phx,"""Phoenix Suns""",True,0.022126613398893668
+nov34,nba-lac-phx-2026-11-10,lac,Clippers,False,0.24339274738783034
+nov34,nba-mia-uta-2026-11-10,uta,"""Utah Jazz""",True,0.05263735058668714
+nov34,nba-mia-uta-2026-11-10,mia,"""Miami Heat""",True,0.03947801294001536

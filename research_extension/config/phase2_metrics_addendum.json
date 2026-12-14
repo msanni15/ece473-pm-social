@@ -1,0 +1,17 @@
+{
+  "status": "Addendum to config/phase1_config.json (which is unchanged). Written 2026-12-14 after Phase 1 verification, before any Phase 2 experiment. Fixes the robustness metrics every experiment must report.",
+  "rows": "All metrics for a comparison are computed on the identical rows: in-game minutes where every feature of every compared model and the horizon's target are observed (rx_framework.model_rows).",
+  "primary": {"name": "RMSE_logodds", "definition": "sqrt(mean((yhat - y)^2)), y = logit(p_{t+h}) - logit(p_t), p clipped to [0.01, 0.99]"},
+  "complementary": [
+    {"name": "MAE_logodds", "definition": "mean(|yhat - y|)", "note": "Targets the conditional median; the no-change forecast is near-optimal because the median next change is 0. Report, do not optimise for it."},
+    {"name": "RMSE_probability", "definition": "sqrt(mean((expit(logit p_t + yhat) - expit(logit p_t + y))^2))", "note": "Price-scale error; down-weights moves near the 0/1 clip."},
+    {"name": "MAE_probability", "definition": "mean(|expit(logit p_t + yhat) - expit(logit p_t + y)|)"}
+  ],
+  "comparison_statistic": "percentage change in the pooled metric of model vs reference: 100*(metric_model/metric_ref - 1)",
+  "inference": {
+    "primary": "paired whole-game bootstrap of the % change (10,000 draws, seed 473) + game-level sign-flip randomization p-value",
+    "sensitivity": ["date-cluster bootstrap", "dependence-robust sandwich SE allowing correlation between games sharing a date or a team (verify_inference.py robust_se)"],
+    "multiplicity": "Holm within each experiment's declared family (primary feature group x horizons); BH for exploratory screens"
+  },
+  "reporting": "Every table reports absolute errors for both models, the % change with 95% interval, n rows, n games, games improved, and all four metrics."
+}

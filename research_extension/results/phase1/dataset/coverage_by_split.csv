@@ -1,0 +1,5 @@
+split,candidates,collected,E2_espn,E3_trades,E4_bluesky,eligible_market,eligible_social,first_date,last_date,dates,core110,in_game_minutes,trades_in_game,median_price_observed_share,median_volume_usd_per_min,scoring_plays,posts_all,posts_retained,ingame_posts_retained,median_ingame_posts_per_min,ingame_unique_authors_sum,bsky_windows,bsky_windows_full_at_1min,bsky_windows_failed,final_price_matches_official_winner,espn_flagged
+development,66,66,66,62,66,62,62,2026-10-21,2026-11-10,17.0,0,8849.0,163524.0,0.9860133020344288,3004.96693495334,7208.0,28608.0,17161.0,8703.0,0.8602638979017954,4084.0,1698.0,0.0,0.0,1.0,1
+validation,94,94,94,87,94,87,87,2026-10-20,2026-11-10,16.0,0,12616.0,240255.0,0.9777777777777777,3285.6442544220154,10587.0,45119.0,25343.0,13037.0,0.8785714285714286,6064.0,2382.0,0.0,0.0,1.0,6
+test,208,207,207,202,207,202,202,2026-11-11,2026-12-13,31.0,110,28094.0,491559.0,0.9860611947547353,3131.840729003341,23538.0,89778.0,54620.0,24959.0,0.8079831932773109,11427.0,5496.0,0.0,0.0,1.0,7
+total,368,367,367,351,367,351,351,,,,110,49559.0,895338.0,,,41333.0,163505.0,97124.0,46699.0,,21575.0,9576.0,0.0,0.0,1.0,14

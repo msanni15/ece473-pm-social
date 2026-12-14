@@ -1,0 +1,15 @@
+scope,field,missing,denominator
+all,game_relevant,0,100
+all,information_type,13,100
+all,injured_team,97,100
+all,new_information,97,100
+all,source_reference,100,100
+all,reviewer,100,100
+all,notes,100,100
+relevant,game_relevant,0,73
+relevant,information_type,1,73
+relevant,injured_team,70,73
+relevant,new_information,70,73
+relevant,source_reference,73,73
+relevant,reviewer,73,73
+relevant,notes,73,73

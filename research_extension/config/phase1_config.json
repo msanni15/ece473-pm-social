@@ -1,0 +1,62 @@
+{
+  "status": "Phase 1 common configuration. Written 2026-12-14 BEFORE the expanded dataset was collected and before any model was evaluated on games outside the original 66. Internal freeze; SHA-256 recorded in research_extension/logs/experiment_log.md.",
+
+  "universe": {
+    "league": "NBA 2026-27 regular season (including NBA Cup group and knockout games)",
+    "local_dates_inclusive": ["2026-10-20", "2026-12-13"],
+    "source_of_candidates": "Polymarket Gamma closed events with tag 'nba' and slug nba-<away>-<home>-<YYYY-MM-DD>"
+  },
+
+  "eligibility": {
+    "E1_market": "Exactly one moneyline market; outcome labels equal the two team nicknames; both outcome token ids present (existing candidate_table rule).",
+    "E2_espn": "ESPN event matched by full team names and home/away; play-by-play retrieved; at least 95% of plays carry a wall-clock timestamp; first and last timestamped play inside the fixed 330-minute window (2 h before to 3.5 h after scheduled tip).",
+    "E3_trades": "Polymarket v2 trades retrieved; trade identity checks pass (no wrong-market or unknown-token trades); at least 80% of in-game minutes contain at least one trade (a last-trade price must exist). Data-quality rule fixed before collection; not related to social activity or forecasting performance.",
+    "E4_bluesky": "Every standardized query window returned status ok or truncated. A game with any failed window is excluded from social-media analyses but retained for market-only analyses. Truncated windows make that minute's counts lower bounds and are flagged.",
+    "not_criteria": "Games are never excluded for low posting activity, low trading volume beyond E3, game outcome, or forecasting results."
+  },
+
+  "split": {
+    "development": "The original 66 games (pilot 8 + October 24 + November 34), exact slugs.",
+    "validation": "All other eligible games with local date <= 2026-11-10 (chronologically interleaved with development, entirely before test).",
+    "test": "All eligible games with local date >= 2026-11-11. The 110 games chosen by the frozen fresh_holdout_design.json rule (first four per date) are flagged as the pre-registered core test subset.",
+    "rule": "Assignment depends only on slug membership and date. The manifest is written once eligibility is known and before any model is scored on validation or test games. Test outcomes are not examined in Phase 1."
+  },
+
+  "bluesky_queries": {
+    "version": "std1",
+    "per_team": "Every team receives the same query types: (Q_full) the quoted full team name; (Q_nick) the bare nickname ('Trail Blazers' -> 'Blazers'); (Q_alias) one widely used short name where one exists.",
+    "aliases": {"phi": "Sixers", "cle": "Cavs", "dal": "Mavs", "min": "Wolves", "okc": "OKC", "gsw": "Dubs", "nop": "Pels", "mem": "Grizz"},
+    "full_name_source": "Full names exactly as in src/pmsocial/config.py TEAMS (e.g. 'Los Angeles Clippers'); variants such as 'LA Clippers' are covered by the nickname query.",
+    "excluded_query_types": "Hashtags: the API rejects '#'-prefixed queries; bare hashtag words work but official team hashtags change by season and cannot be verified historically. Boolean OR is not supported by the search API.",
+    "windows": "One-hour windows over the 330-minute game window, recursively split (15, 5, 1 min) when a page is full; a window still full at one minute is 'truncated'; a failed request makes the whole window missing, never zero.",
+    "deduplication": "One record per (game, side, post uri), listing every query that returned it. A post returned for both teams is kept on both sides and flagged both_teams.",
+    "relevance": "All retrieved posts are stored. Posts from Q_full are retained. Posts found only via Q_nick/Q_alias must pass a uniform basketball-context rule (defined in code/rx_relevance.py) that is identical for every team. The rule is validated against the existing 100 human-labelled posts and a newly drawn review sample; validation uses relevance labels only, never forecasting outcomes."
+  },
+
+  "timestamps": {
+    "post_observable_at": "max(created_at, indexed_at). A post is counted in minute t only if observable_at < end of minute t.",
+    "original_rule": "min(created_at, indexed_at) (sort_at); retained for the original-versus-corrected comparison only.",
+    "espn": "Play wall-clock timestamps (1 s). A play is known at the end of minute t if its wall-clock time is inside or before minute t. ESPN feed latency is unknown; the 66-game event study shows prices moving ~0.2 pp before recorded scoring timestamps, consistent with ESPN timestamps lagging events by seconds.",
+    "polymarket": "Trade timestamps (1 s). Price at minute t = last trade inside or before minute t."
+  },
+
+  "price": {
+    "primary": "End-of-minute last-trade price expressed as home-win probability; minutes without a trade carry the previous trade price forward and are flagged price_observed = false. The retired CLOB 1-minute history is no longer used as a fallback for any game, so all games use one rule.",
+    "alternatives_for_sensitivity": ["minute VWAP lagged one minute (no look-ahead: features use VWAP of minute t, target uses last trade)", "median of the last up-to-5 trades in the minute (bounce-robust)", "last trade of minute t with targets measured from the median of the last 5 trades"],
+    "reference_only": "Polymarket data-api v2 prices-history at 300-second buckets, used only to validate trade-based prices, never as a feature or target.",
+    "logit_clip": [0.01, 0.99],
+    "order_books": "Historical order books / bid-ask quotes are unavailable; no midpoint is constructed."
+  },
+
+  "forecasting": {
+    "primary_target": "Next-minute change in home-win log-odds (end-of-minute last trade).",
+    "horizons_min": [1, 5, 15],
+    "boundaries": "A forecast cutoff (end of minute t) must be after ESPN's first play and no later than ESPN's final play; targets ending after the final play are excluded.",
+    "models": {"M0": "no change", "M1": "market features", "M2": "market + game state", "M3": "market + game state + original Bluesky activity features (counts, abnormal, imbalance, injury keyword)"},
+    "estimator": "Ridge, alpha = 1 (original), training-only standardization. OLS as sensitivity.",
+    "primary_metric": "Out-of-sample pooled RMSE",
+    "secondary_metric": "MAE",
+    "inference": "Paired whole-game bootstrap of percentage RMSE change, 10,000 draws, seed 473; date-cluster bootstrap sensitivity; Holm correction within each declared family.",
+    "phase1_use_of_data": "Benchmarks are fitted on development and evaluated on validation. Test games are collected and their data quality checked, but no forecasting outcome on test games is computed in Phase 1."
+  }
+}

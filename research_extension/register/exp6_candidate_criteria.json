@@ -1,0 +1,18 @@
+{
+  "status": "Experiment 6 (cross-market) candidate-selection criteria, written 2026-12-14 BEFORE any political or cultural market was listed, downloaded or examined. Feasibility only: no forecasting performance is evaluated.",
+  "categories": {
+    "political": "Elections (including the Nov 3, 2026 US midterms), appointments/confirmations, legislation and other government decisions",
+    "cultural": "Entertainment awards, entertainment releases/rankings, person-of-the-year style selections, other culture events"
+  },
+  "eligibility": {
+    "C1_resolved_window": "Market closed with resolution date between 2026-10-01 and 2026-12-13 (same season as the NBA sample; historical data retrievable; Bluesky search window covered).",
+    "C2_binary": "A binary (Yes/No) Polymarket market; markets inside multi-outcome events are treated individually.",
+    "C3_resolution": "Market description states a resolution source and rule (e.g. official result, named organisation's announcement).",
+    "C4_liquidity": "Lifetime volume >= USD 500,000 as listed by Gamma (data-quality threshold, fixed in advance).",
+    "C5_history": "At least 14 days of trading before resolution.",
+    "C6_searchable": "The market's subject has a distinctive name usable as a Bluesky query (candidate, nominee, bill or office name).",
+    "not_criteria": "Never selected on observed price behaviour, social-media volume relationships, or forecasting results."
+  },
+  "selection_for_feasibility_probe": "Within each category, rank eligible markets by listed volume and probe the top 5 for data availability (trades, prices, Bluesky counts). Volume is a liquidity criterion only.",
+  "probe_measurements": ["trade count and time span (data-api v2 trades)", "v2 price-history buckets available (300 s, 3600 s)", "Bluesky posts per hour for the primary query (sampled hours)", "resolution text", "identifiable scheduled announcements"]
+}

@@ -1,0 +1,4 @@
+cohort,posts_after_tip,indexed_minus_created_median_s,indexed_more_than_60s_after_created,created_after_indexed,created_after_indexed_by_60s_plus,minute_changes_under_observable_at,share_minute_changes
+pilot,1509,0.647,22,92,4,48,0.03180914512922465
+oct24,2332,0.672,36,121,8,89,0.03816466552315609
+nov34,3631,0.694113,38,213,8,107,0.029468465987331313

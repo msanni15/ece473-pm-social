@@ -1,0 +1,18 @@
+{
+  "sort_at_rebuild_matches_original_counts": true,
+  "std_posts_total": 29835,
+  "std_posts_retained": 18053,
+  "std_windows_not_ok": 0,
+  "timing": {
+    "in_game_posts": 7472,
+    "posts_moved_to_later_minute": 244,
+    "share_moved": 0.032655246252676656,
+    "indexed_minus_created_seconds_quantiles": {
+      "0.01": -1.86364,
+      "0.5": 0.678,
+      "0.9": 2.7880000000000003,
+      "0.99": 278.5032899999971
+    },
+    "created_after_indexed": 426
+  }
+}

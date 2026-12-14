@@ -1,0 +1,31 @@
+{
+  "manifest_sha256_now": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1",
+  "manifest_sha256_frozen": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1",
+  "manifest_unchanged": true,
+  "candidates_total": 368,
+  "candidates_by_date_rule": {
+    "<=2026-11-10": 160,
+    ">=2026-11-11": 208
+  },
+  "original66_all_dated_before_nov11": true,
+  "original66_all_in_development": true,
+  "development_equals_original66": true,
+  "core110_in_manifest": 110,
+  "core110_by_split": {
+    "test": 110
+  },
+  "core110_missing_from_universe": [],
+  "core110_ineligible": [
+    "nba-bkn-nop-2026-11-11",
+    "nba-mil-mia-2026-11-18",
+    "nba-tor-sas-2026-12-03"
+  ],
+  "core110_overlap_with_original66": [],
+  "shared_dates_dev_val": 12,
+  "shared_dates_dev_test": 0,
+  "shared_dates_val_test": 0,
+  "last_nontest_final_play_utc": "2026-11-11 06:30:30+00:00",
+  "first_test_tip_utc": "2026-11-12 00:10:24+00:00",
+  "test_strictly_after_dev_and_val": true,
+  "validation_games_overlapping_in_time_with_a_development_game": 60
+}

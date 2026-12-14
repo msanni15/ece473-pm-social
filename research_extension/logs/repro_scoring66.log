@@ -1,0 +1,12 @@
+cohort             status                   
+final_replication  eligible                     3831
+                   no_in_game_baseline_trade      15
+                   window_after_final             70
+                   window_before_tip              37
+final_social       eligible                     2735
+                   no_in_game_baseline_trade      11
+                   window_after_final             54
+                   window_before_tip              28
+pilot              eligible                      885
+                   window_after_final             17
+                   window_before_tip               9

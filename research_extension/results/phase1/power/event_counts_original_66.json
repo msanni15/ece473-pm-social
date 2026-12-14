@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "in_game_posts": 9182,
+    "availability_or_lineup_keyword_posts": 429,
+    "breaking_or_report_style_posts": 108,
+    "injury_keyword_posts_original_regex": 246,
+    "games_with_any_availability_post": 61,
+    "scoring_plays": 7692
+  },
+  "sd_abs_5min_change": 0.42596239831353067,
+  "sd_signed_5min_change": 0.5438227054291279
+}

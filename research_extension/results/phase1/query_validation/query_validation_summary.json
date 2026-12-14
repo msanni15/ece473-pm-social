@@ -1,0 +1,36 @@
+{
+  "original_games_with_std_collection": 66,
+  "std_windows": 1800,
+  "std_windows_status": {
+    "ok": 1800
+  },
+  "std_posts": 29835,
+  "std_posts_retained": 18053,
+  "human_labelled_in_collected_games": 100,
+  "human_labelled_found_by_std": 100,
+  "human_relevant": 73,
+  "rule_recall_on_human_relevant": 0.8356164383561644,
+  "rule_precision_among_retained": 0.7261904761904762,
+  "human_irrelevant_rejected_share": 0.15384615384615385,
+  "baseline_precision_original_queries": 0.73,
+  "stratum_sizes": {
+    "nick_alias_only_rejected": 11657,
+    "nick_alias_only_kept": 11653,
+    "Q_full": 2164
+  },
+  "rerun_same_query_recovery_share": 0.9806438672149232,
+  "rerun_same_query_new_posts": 10,
+  "posts_per_ingame_minute_by_original_query_type": {
+    "false": {
+      "orig_per_min": 0.531,
+      "std_retained_per_min": 0.624
+    },
+    "true": {
+      "orig_per_min": 0.041,
+      "std_retained_per_min": 0.384
+    }
+  },
+  "ratio_nickname_to_fullname_teams_original": 12.788322298018223,
+  "ratio_nickname_to_fullname_teams_std": 1.6232099681078676,
+  "team_games_zero_retained_ingame_posts": 0
+}

@@ -1,0 +1,73 @@
+{
+  "search_windows_by_status": {
+    "nov34": {
+      "ok": 408
+    },
+    "oct24": {
+      "ok": 288
+    },
+    "pilot": {
+      "ok": 96
+    }
+  },
+  "posts_per_ingame_min_by_query_type": {
+    "false": {
+      "count": 55.0,
+      "mean": 0.531,
+      "std": 0.446,
+      "min": 0.031,
+      "25%": 0.17,
+      "50%": 0.464,
+      "75%": 0.748,
+      "max": 2.618
+    },
+    "true": {
+      "count": 77.0,
+      "mean": 0.041,
+      "std": 0.032,
+      "min": 0.0,
+      "25%": 0.019,
+      "50%": 0.037,
+      "75%": 0.051,
+      "max": 0.173
+    }
+  },
+  "share_team_games_with_zero_ingame_posts": 0.015151515151515152,
+  "in_game_rows_with_1min_target": 9345,
+  "share_in_game_minutes_price_observed": 0.9907972177635099,
+  "share_sse_from_top_1pct_rows": 0.36033611784683284,
+  "share_sse_from_top_0.1pct_rows": 0.09782175941596662,
+  "share_rows_price_outside_5_95": 0.19978598180845372,
+  "share_sse_rows_price_outside_5_95": 0.2459615184528984,
+  "share_rows_at_logit_clip": 0.11342964151952915,
+  "share_zero_1min_change": 0.18694489031567682,
+  "lag1_autocorr_dlogit_pooled": -0.04622317947340733,
+  "corr_next_change_with_current_change": -0.04833902482562188,
+  "games_with_negative_lag1_autocorr": "43/66",
+  "games": 66,
+  "dates": 17,
+  "distinct_teams": 30,
+  "games_per_team_max": 8,
+  "polymarket_listed_volume_median_by_cohort": {
+    "nov34": 1083350.0,
+    "oct24": 1760645.0,
+    "pilot": 3918116.0
+  },
+  "tip_hour_utc_by_cohort": {
+    "nov34": {
+      "min": 0.0,
+      "50%": 0.0,
+      "max": 23.0
+    },
+    "oct24": {
+      "min": 0.0,
+      "50%": 2.0,
+      "max": 23.0
+    },
+    "pilot": {
+      "min": 1.0,
+      "50%": 21.5,
+      "max": 23.0
+    }
+  }
+}

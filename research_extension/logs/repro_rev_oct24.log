@@ -1,0 +1,7 @@
+estimator  horizon_min              model          vs    n  games  dates  rmse_model  rmse_reference  rmse_change_pct  games_improved  game_low_pct  game_high_pct  date_low_pct  date_high_pct
+    ridge            5        social_game persistence 3265     24      3    0.602057        0.708094       -14.975002              22    -18.231663     -11.408389    -16.152551     -13.841044
+    ridge            5  social_game_price social_game 3265     24      3    0.603287        0.602057         0.204444               8      0.080768       0.324324      0.036580       0.563608
+    ridge            5 social_game_market social_game 3265     24      3    0.596347        0.602057        -0.948344              16     -1.840829      -0.094559     -1.674908       1.091722
+    ridge           15        social_game persistence 3025     24      3    0.662047        0.693838        -4.581841              20     -6.499958      -2.266572     -8.023844      -1.596916
+    ridge           15  social_game_price social_game 3025     24      3    0.664145        0.662047         0.316862               8      0.077910       0.577844      0.092781       0.821845
+    ridge           15 social_game_market social_game 3025     24      3    0.657522        0.662047        -0.683458              15     -1.681873       0.408053     -1.109531       0.731488

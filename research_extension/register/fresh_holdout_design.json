@@ -1,0 +1,10 @@
+{
+  "status": "Frozen selection rule for a NEW chronological holdout, written 2026-12-14 before any data for these games were downloaded or examined. Internal freeze (hash recorded in the collection manifest), not external preregistration.",
+  "test_dates_inclusive": ["2026-11-11", "2026-12-12"],
+  "selection_mode": "per_day",
+  "max_per_day": 4,
+  "selection": "Within each local game date, the first four valid closed NBA moneyline games on Polymarket by scheduled tip time then slug; all games if fewer than four. Same validity rules as the November replication (unique moneyline market, known teams, outcome labels matching team nicknames). No volume, posting-activity, or outcome thresholds. No backfilling or replacement of games that fail collection; failures are recorded.",
+  "rationale": "The original 34-game November test set has been examined, so new feature sets developed in this extension cannot be confirmed on it. Games from Nov 11 onward have not been downloaded or analysed by the project.",
+  "collection": "Identical sources, 330-minute windows (2 h before scheduled tip to 3.5 h after), query terms, timestamp conventions, and caching as the November replication collector. Raw payloads retained.",
+  "evaluation": "No model is scored on these games until the confirmatory specification (research_extension/register/confirmatory_spec.json) is written and its SHA-256 is recorded in the experiment log. That specification is chosen using only the 66 earlier games."
+}

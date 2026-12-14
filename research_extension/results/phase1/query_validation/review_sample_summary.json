@@ -1,0 +1,31 @@
+{
+  "by_stratum": [
+    {
+      "stratum": "Q_full",
+      "n": 40,
+      "relevant": 38,
+      "share_relevant": 0.95
+    },
+    {
+      "stratum": "nick_alias_only_kept",
+      "n": 40,
+      "relevant": 33,
+      "share_relevant": 0.825
+    },
+    {
+      "stratum": "nick_alias_only_rejected",
+      "n": 40,
+      "relevant": 18,
+      "share_relevant": 0.45
+    }
+  ],
+  "weighted_precision_retained": 0.8443150190701989,
+  "weighted_precision_if_no_rule_all_posts": 0.668548248871622,
+  "est_recall_of_rule_among_relevant_nick_alias_only": 0.6583913481325803,
+  "est_relevant_posts_lost_by_rule": 3510.9,
+  "stratum_population": {
+    "nick_alias_only_kept": 8202,
+    "nick_alias_only_rejected": 7802,
+    "Q_full": 1499
+  }
+}

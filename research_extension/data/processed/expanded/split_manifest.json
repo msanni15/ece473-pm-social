@@ -1,0 +1,41 @@
+{
+  "sha256_split_manifest_csv": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1",
+  "created_utc": "2026-12-14T22:20:46.732795+00:00",
+  "rule": {
+    "development": "The original 66 games (pilot 8 + October 24 + November 34), exact slugs.",
+    "validation": "All other eligible games with local date <= 2026-11-10 (chronologically interleaved with development, entirely before test).",
+    "test": "All eligible games with local date >= 2026-11-11. The 110 games chosen by the frozen fresh_holdout_design.json rule (first four per date) are flagged as the pre-registered core test subset.",
+    "rule": "Assignment depends only on slug membership and date. The manifest is written once eligibility is known and before any model is scored on validation or test games. Test outcomes are not examined in Phase 1."
+  },
+  "summary": [
+    {
+      "split": "development",
+      "games": 66,
+      "eligible_market": 62,
+      "eligible_social": 62,
+      "first_date": "2026-10-21",
+      "last_date": "2026-11-10",
+      "dates": 17
+    },
+    {
+      "split": "test",
+      "games": 208,
+      "eligible_market": 202,
+      "eligible_social": 202,
+      "first_date": "2026-11-11",
+      "last_date": "2026-12-13",
+      "dates": 31
+    },
+    {
+      "split": "validation",
+      "games": 94,
+      "eligible_market": 87,
+      "eligible_social": 87,
+      "first_date": "2026-10-20",
+      "last_date": "2026-11-10",
+      "dates": 16
+    }
+  ],
+  "core110_in_test": 110,
+  "status": "Frozen before any model is scored on validation or test games."
+}
