@@ -1,10 +1,10 @@
 # Social media and prediction markets · Experiment results
 
-**The evidence does not establish a forecasting advantage for political markets or for either social platform.** In the three-race Senate pilot, Bluesky increased one-hour forecast error in both searches. A 24-hour improvement appeared only with broader search coverage. On the NBA validation set, neither platform reliably improved on the market and game-state baseline. All 202 test games remain reserved.
+**The evidence does not establish a forecasting advantage for political markets or for either social platform.** In the three-race Senate pilot, Bluesky increased one-hour forecast error in both searches. At 24 hours, broader coverage reduced RMSE 3.27% versus a weak fitted baseline, while error remained 38.25% above a no-change forecast. At six hours the model beat both benchmarks but failed a race-specificity check. On the NBA validation set, neither platform reliably improved on the market and game-state baseline. All 202 test games remain reserved.
 
-[Offline report](misimi_results.html) · [Methods, controls and reproduction](14_misimi_methods.md) · [Decision log](../logs/experiment_log.md)
+[Professor review note](16_design_review.md) · [Additional benchmarks and controls](17_review_checks.md) · [Offline report](misimi_results.html) · [Methods, controls and reproduction](14_misimi_methods.md) · [Decision log](../logs/experiment_log.md)
 
-**Reading the tables.** Positive gains mean lower pooled log-odds RMSE. Each comparison uses identical rows. All CSVs include both models' MAE and probability-scale errors. The analysis is exploratory.
+**Reading the tables.** Positive gains mean lower pooled log-odds RMSE. Each comparison uses identical rows. The performance tables include both models’ MAE and probability-scale errors. The analysis is exploratory.
 
 ## Experiment 6 · Senate markets
 
@@ -26,7 +26,7 @@ The initial 12-hour search missed many records even below the API cap. Repeating
 
 - **One hour.** All three races worsened with the broader search. The pooled MAE rose from 0.042485 to 0.043109. Probability RMSE rose from 0.012507 to 0.012607.
 - **Six hours.** The broader-search gain becomes a 0.216% loss when Michigan is omitted from evaluation.
-- **24 hours.** Broader-search RMSE improved in Michigan (+4.06%) and Texas (+2.46%), while Alaska worsened (−0.77%). Omitting each race in turn left gains between 2.11% and 3.73%. Probability RMSE fell from 0.038341 to 0.037042. The reversal relative to the initial search matters more than the precision of these estimates.
+- **24 hours.** Holding the price fixed yielded RMSE 0.144786, well below 0.200168 with social features. Against the fitted baseline, broader-search RMSE improved in Michigan (+4.06%) and Texas (+2.46%), while Alaska worsened (−0.77%). Omitting each race in turn left gains between 2.11% and 3.73%. Probability RMSE fell from 0.038341 to 0.037042. The reversal relative to the initial search matters more than the precision of these estimates.
 - **Timing.** All 1,440 GDELT files were retrieved. Five publisher timestamps covered a poll story, an endorsement, debate coverage and two reports of one legal action. One timestamp was later than the model's lagged proxy. The underlying first release times remain unverified. Removing the news control from both models yielded broader-search gains of −0.96%, +0.83% and +3.47% at 1, 6 and 24 hours.
 - **Inference.** There is one shared election, only three contracts and overlapping targets. No election-level confidence interval or category-level significance claim is warranted. These models forecast market prices.
 

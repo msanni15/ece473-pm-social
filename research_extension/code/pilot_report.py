@@ -118,16 +118,42 @@ def build():
     )
     fwd = nba("forward", "all").iloc[0]
     tests = read("platform_expanded").holm.dropna()
+    review = OUT.parent / "misimi_review"
+    horizons = pd.read_csv(review / "senate_horizons.csv")
+    carry = horizons[
+        (horizons.search == "union")
+        & (horizons.scheme == "original")
+        & (horizons.model == "full")
+        & (horizons.reference == "no_change")
+    ]
+    bench = table(
+        ["Horizon", "Hold price fixed", "Market + news", "With social", "Gain vs fixed price"],
+        [
+            [
+                f"{r.hours} h",
+                f"{r.rmse_base:.6f}",
+                f"{u.loc[u.horizon == str(r.hours) + 'h', 'rmse_base'].iloc[0]:.6f}",
+                f"{r.rmse:.6f}",
+                f"{r.rmse_gain:+.2f}%",
+            ]
+            for r in carry.itertuples()
+        ],
+    )
     content = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forecasting with social media | ECE 473</title><style>{STYLE}</style><main>
 <header><div class="label">ECE 473 &nbsp; / &nbsp; December 14, 2026 &nbsp; / &nbsp; Exploratory results</div>
 <h1>Does social activity help predict market moves?</h1>
-<p class="intro">At one hour, adding Bluesky increased Senate forecast RMSE by {-initial.rmse_gain:.2f}% in the initial search and {-union.rmse_gain:.2f}% with combined searches. The NBA comparison found just {e.loc[~e.fit, "matched_Bluesky_minutes"].sum()} validation game-minutes with both platforms active.</p>
+<p class="intro">At one hour, adding Bluesky increased Senate forecast RMSE by {-initial.rmse_gain:.2f}% in the initial search and {-union.rmse_gain:.2f}% with combined searches. At 24 hours, the broader social model had <b>38.25% higher RMSE than holding price fixed</b>. The NBA comparison found just {e.loc[~e.fit, "matched_Bluesky_minutes"].sum()} validation game-minutes with both platforms active.</p>
 <nav><a href="#politics">Senate pilot</a><a href="#platforms">NBA platforms</a><a href="#common">Shared horizons</a><a href="#method">Methods</a></nav></header>
 <p class="note"><b>Reading the tables</b> &nbsp; Positive gain means lower error. Baseline and With social show log-odds RMSE. The last three error columns describe the augmented model. Each pair uses identical observations. No final NBA test games were scored.</p>
 <h2 id="politics">06 &nbsp; Senate markets</h2>
 <p>One contract per state from the three highest-volume eligible state Senate events. Training ends October 30 at 00:00 UTC. Evaluation runs through November 4 at 00:00 UTC. The sample ends before most election returns. Three races share one national election, so their results do not support a population confidence interval.</p>
 {summary}
+<h3>Does the model beat the current price?</h3>
+<p>Post-score check using the broader search. At 24 hours the model recovered part of a weak baseline’s error. Only the six-hour social forecast beat both benchmarks.</p>
+{bench}
+<p>At six hours, with extra controls for volatility and movements in the other races, correctly paired posts improved RMSE by 0.98%. One wrong-state pairing improved it by 1.37%. The data cannot establish a race-specific signal.</p>
+<p>After controlling for activity and timing, adding topic, first-seen text, linked-source and tone proxies together improved 24-hour RMSE by 0.09% with broader retrieval but worsened it by 1.28% in the initial search. These checks reuse the evaluation data.</p>
 {image("politics", "Full social model gain at three hourly horizons and by state")}
 <h3>Initial search · full social features</h3>{performance(p)}
 <p>The baseline uses trading history, market timing, state and lagged news mentions. The added variables capture activity, candidate imbalance, topic keywords, directional tone, first-seen text, linked domains and recent activity.</p>
@@ -136,6 +162,7 @@ def build():
 <h2 id="platforms">02 &nbsp; NBA social platforms</h2>
 <p><a href="https://support.reddithelp.com/hc/en-us/articles/49381918834964-Reddit-for-Researchers-Program">Reddit for Researchers</a> delays access by six months. These games were too recent. All validation targets matched the original study. Recollected Bluesky posts yielded slightly different individual forecasts. The alternative compares Bluesky with public hashtag timelines on mastodon.social. Mastodon coverage is sparse and represents one instance.</p>
 {by_split}
+<p>After filtering for valid one-minute targets, 55 of 12,529 validation rows had posts from both sites (0.44%). Across 100 equal-volume draws, neither platform beat the baseline at one minute. Randomly reducing Bluesky to development-set Mastodon posting rates also produced tiny median changes. The data are too sparse to rank platforms.</p>
 {image("platforms_expanded", "Model gains and paired bootstrap intervals with raw and matched post counts")}
 <h3>All qualifying posts · 87 validation games</h3>{performance(nba("expanded", "all"), True)}
 <p>Intervals are pointwise percentages. {int((tests < 0.05).sum())} of {len(tests)} planned contrasts passed the Holm-adjusted 5% threshold. The planned joint contrast adds Mastodon to Bluesky. Both versus baseline is descriptive.</p>
