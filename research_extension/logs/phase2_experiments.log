@@ -1,0 +1,51 @@
+    experiment                         comparison hypothesis         target  horizon  n_games  rmse_change_pct  rmse_ci_low  rmse_ci_high  p_holm_primary  mae_change_pct  prob_rmse_change_pct  games_improved
+      baseline                M3 (activity) vs M2  reference logodds_change        1       87            0.053        0.006         0.106             NaN           0.190                 0.070              37
+      baseline                    M2 vs no change  reference logodds_change        1       87           -2.168       -2.950        -1.288             NaN           4.472                -1.881              74
+    E1_content                   M3+CONTENT vs M3    primary logodds_change        1       87            0.080        0.006         0.159           0.127           0.481                 0.083              40
+    E3_novelty                     M3+NOVEL vs M3    primary logodds_change        1       87            0.000       -0.005         0.006           1.000           0.015                 0.002              41
+E4_credibility      M3+CONTENT+CRED vs M3+CONTENT    primary logodds_change        1       87            0.079        0.023         0.141           0.024           0.317                 0.103              33
+     E5_timing                    M3+TIMING vs M3    primary logodds_change        1       87            0.083        0.006         0.162           0.050           0.244                 0.109              35
+   E8_combined                       M2+ALL vs M2    primary logodds_change        1       87            0.308        0.156         0.470           0.000           1.323                 0.396              26
+      baseline                M3 (activity) vs M2  reference logodds_change        5       87            0.320        0.090         0.556             NaN           0.191                 0.304              36
+      baseline                    M2 vs no change  reference logodds_change        5       87           -1.969       -2.993        -0.979             NaN           2.510                -0.066              68
+    E1_content                   M3+CONTENT vs M3    primary logodds_change        5       87            0.051       -0.197         0.314           0.707           0.411                 0.153              47
+    E3_novelty                     M3+NOVEL vs M3    primary logodds_change        5       87            0.003       -0.025         0.033           1.000           0.017                -0.012              40
+E4_credibility      M3+CONTENT+CRED vs M3+CONTENT    primary logodds_change        5       87            0.130       -0.022         0.287           0.136           0.239                 0.199              40
+     E5_timing                    M3+TIMING vs M3    primary logodds_change        5       87            0.342        0.121         0.590           0.010           0.664                 0.419              32
+   E8_combined                       M2+ALL vs M2    primary logodds_change        5       87            0.994        0.488         1.527           0.001           1.941                 1.308              32
+      baseline                M3 (activity) vs M2  reference logodds_change       15       87            1.232        0.431         2.106             NaN           1.548                 1.201              34
+      baseline                    M2 vs no change  reference logodds_change       15       87           -0.721       -3.118         1.402             NaN           1.208                 2.359              56
+    E1_content                   M3+CONTENT vs M3    primary logodds_change       15       87            0.522       -0.214         1.372           0.377           1.283                 0.402              43
+    E3_novelty                     M3+NOVEL vs M3    primary logodds_change       15       87            0.126       -0.121         0.409           1.000           0.323                 0.151              41
+E4_credibility      M3+CONTENT+CRED vs M3+CONTENT    primary logodds_change       15       87           -0.101       -0.207         0.006           0.136          -0.131                -0.168              49
+     E5_timing                    M3+TIMING vs M3    primary logodds_change       15       87            0.533        0.110         1.079           0.047           0.705                 0.587              34
+   E8_combined                       M2+ALL vs M2    primary logodds_change       15       87            2.088        0.949         3.350           0.001           3.465                 1.975              28
+    E7_trading A1 market history vs training mean  reference           vol5        5       87          -22.935      -25.979       -19.714             NaN         -23.692                   NaN              76
+    E7_trading            A2 (+ game state) vs A1  reference           vol5        5       87           -0.997       -1.519        -0.508             NaN          -1.274                   NaN              52
+    E7_trading               A2+ACT+CONTENT vs A2    primary           vol5        5       87            1.074       -0.094         2.649           0.476           1.310                   NaN              42
+    E7_trading    A2 vs persistence (past volume)  reference           vol5        5       87          -19.414      -20.804       -17.916             NaN         -18.828                   NaN              85
+    E7_trading A1 market history vs training mean  reference           ntr5        5       87          -33.932      -37.294       -30.352             NaN         -34.885                   NaN              85
+    E7_trading            A2 (+ game state) vs A1  reference           ntr5        5       87           -2.771       -3.372        -2.206             NaN          -3.480                   NaN              74
+    E7_trading               A2+ACT+CONTENT vs A2    primary           ntr5        5       87            0.799       -0.277         2.313           0.512           0.898                   NaN              41
+    E7_trading A1 market history vs training mean  reference            rv5        5       87          -20.268      -22.468       -17.977             NaN         -19.182                   NaN              84
+    E7_trading            A2 (+ game state) vs A1  reference            rv5        5       87           -5.175       -5.908        -4.473             NaN          -4.643                   NaN              78
+    E7_trading               A2+ACT+CONTENT vs A2    primary            rv5        5       87            0.022       -0.426         0.494           0.921           0.617                   NaN              45
+    E7_trading A1 market history vs training mean  reference          flow5        5       87           -9.056      -11.050        -6.944             NaN         -12.094                   NaN              68
+    E7_trading            A2 (+ game state) vs A1  reference          flow5        5       87            1.027        0.009         2.108             NaN           0.567                   NaN              44
+    E7_trading               A2+ACT+CONTENT vs A2    primary          flow5        5       87            1.064        0.309         1.808           0.027           1.068                   NaN              27
+    E7_trading A1 market history vs training mean  reference          vol15       15       87          -25.868      -29.132       -22.359             NaN         -27.662                   NaN              71
+    E7_trading            A2 (+ game state) vs A1  reference          vol15       15       87           -2.257       -3.673        -0.751             NaN          -2.796                   NaN              56
+    E7_trading    A2 vs persistence (past volume)  reference          vol15       15       87          -17.211      -19.959       -14.205             NaN         -17.093                   NaN              76
+    E7_trading A1 market history vs training mean  reference          ntr15       15       87          -31.369      -35.258       -26.910             NaN         -33.364                   NaN              73
+    E7_trading            A2 (+ game state) vs A1  reference          ntr15       15       87           -6.846       -8.246        -5.463             NaN          -8.469                   NaN              74
+    E7_trading A1 market history vs training mean  reference           rv15       15       87          -24.639      -28.002       -20.889             NaN         -23.006                   NaN              78
+    E7_trading            A2 (+ game state) vs A1  reference           rv15       15       87          -12.289      -13.609       -10.879             NaN         -12.624                   NaN              83
+experiment       group horizon base  actual_change_pct  placebo_mean  placebo_q025  placebo_q975  p_placebo_le_actual  n_placebo
+ E5_timing      TIMING       1   M3              0.083         0.061         0.003         0.162                0.760        200
+   placebo     CONTENT       1   M3              0.080         0.114         0.008         0.229                0.330        200
+   placebo         ACT       1   M2              0.053         0.052         0.009         0.109                0.565        200
+ E5_timing      TIMING       5   M3              0.342         0.149        -0.056         0.454                0.905        200
+   placebo     CONTENT       5   M3              0.051         0.293        -0.029         0.741                0.085        200
+   placebo         ACT       5   M2              0.320         0.336         0.261         0.441                0.330        200
+E7_trading ACT+CONTENT    vol5   A2              1.074         0.449         0.047         0.941                0.995        200
+E7_trading ACT+CONTENT     rv5   A2              0.022         0.387         0.015         0.883                0.030        200

@@ -1,0 +1,181 @@
+{
+ "SENT": [
+  "sent_net5",
+  "sent_intensity5",
+  "sent_disagree5"
+ ],
+ "PRED": [
+  "pred_net15",
+  "pred_count15"
+ ],
+ "AVAIL": [
+  "avail_net15",
+  "avail_count15"
+ ],
+ "TACT": [
+  "tact_count5",
+  "tact_net5"
+ ],
+ "BREAK": [
+  "break_count15",
+  "break_net15"
+ ],
+ "OPIN": [
+  "opin_count5",
+  "opin_net5"
+ ],
+ "REACT": [
+  "react_count5",
+  "react_net5"
+ ],
+ "NOVEL": [
+  "novel_count15",
+  "novel_net15"
+ ],
+ "REPEAT": [
+  "repeat_count5",
+  "repeat_share5"
+ ],
+ "PUBLIC": [
+  "public_count5",
+  "public_net5"
+ ],
+ "CRED": [
+  "cred_count5",
+  "cred_net15",
+  "cred_avail15"
+ ],
+ "FAN": [
+  "fan_count5",
+  "fan_net5"
+ ],
+ "AUTO": [
+  "auto_count5"
+ ],
+ "RECENCY": [
+  "n_t0",
+  "n_t1_4",
+  "n_t5_14",
+  "net_t0"
+ ],
+ "NONSCORE": [
+  "nonreact_count5",
+  "nonreact_net5"
+ ],
+ "DECAY": [
+  "decay_attn",
+  "decay_net"
+ ],
+ "CONTENT": [
+  "sent_net5",
+  "sent_intensity5",
+  "sent_disagree5",
+  "pred_net15",
+  "pred_count15",
+  "avail_net15",
+  "avail_count15",
+  "tact_count5",
+  "tact_net5",
+  "break_count15",
+  "break_net15",
+  "opin_count5",
+  "opin_net5",
+  "react_count5",
+  "react_net5"
+ ],
+ "TIMING": [
+  "n_t0",
+  "n_t1_4",
+  "n_t5_14",
+  "net_t0",
+  "nonreact_count5",
+  "nonreact_net5",
+  "decay_attn",
+  "decay_net"
+ ],
+ "ACT": [
+  "abn_away",
+  "abn_home",
+  "imbalance",
+  "imbalance_lag1",
+  "injury_away",
+  "injury_home",
+  "log_posts_away",
+  "log_posts_home"
+ ],
+ "ALL": [
+  "abn_away",
+  "abn_home",
+  "imbalance",
+  "imbalance_lag1",
+  "injury_away",
+  "injury_home",
+  "log_posts_away",
+  "log_posts_home",
+  "sent_net5",
+  "sent_intensity5",
+  "sent_disagree5",
+  "pred_net15",
+  "pred_count15",
+  "avail_net15",
+  "avail_count15",
+  "tact_count5",
+  "tact_net5",
+  "break_count15",
+  "break_net15",
+  "opin_count5",
+  "opin_net5",
+  "react_count5",
+  "react_net5",
+  "novel_count15",
+  "novel_net15",
+  "repeat_count5",
+  "repeat_share5",
+  "public_count5",
+  "public_net5",
+  "cred_count5",
+  "cred_net15",
+  "cred_avail15",
+  "fan_count5",
+  "fan_net5",
+  "auto_count5",
+  "n_t0",
+  "n_t1_4",
+  "n_t5_14",
+  "net_t0",
+  "nonreact_count5",
+  "nonreact_net5",
+  "decay_attn",
+  "decay_net"
+ ],
+ "TRADE_A1": [
+  "lv1",
+  "lv5",
+  "lv15",
+  "lt1",
+  "lt5",
+  "rv_past5",
+  "rv_past15",
+  "abs_logit",
+  "p_var",
+  "flow_ratio_past5"
+ ],
+ "TRADE_A2": [
+  "lv1",
+  "lv5",
+  "lv15",
+  "lt1",
+  "lt5",
+  "rv_past5",
+  "rv_past15",
+  "abs_logit",
+  "p_var",
+  "flow_ratio_past5",
+  "time_left",
+  "abs_score_diff",
+  "abs_score_diff_scaled",
+  "pts_last1",
+  "pts_last5",
+  "abs_espn_gap"
+ ]
+}

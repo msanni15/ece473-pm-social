@@ -21,6 +21,10 @@ data/processed/expanded/*
 !data/processed/fresh_holdout/
 data/processed/fresh_holdout/*
 !data/processed/fresh_holdout/selected_games.csv
+!data/processed/social/
+data/processed/social/*
+!data/processed/social/feature_groups.json
+!data/processed/social/posts_features_summary.json
 
 # Sealed AI labels and sample design for the human relevance review (do not share with annotators)
 review_sealed/
@@ -30,5 +34,3 @@ results/phase1/query_validation/review_sample_labels.csv
 # Large file kept in the dataset archive instead
 results/exp6_feasibility/candidate_markets_all.csv
 
-# Phase 2 work in progress (pushed separately when complete)
-logs/build_social_posts.log

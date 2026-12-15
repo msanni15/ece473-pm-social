@@ -1,0 +1,30 @@
+{
+  "status": "PROPOSED - NOT APPROVED. Final holdout specification for the 202 test games, drafted 2026-12-14 after development->validation analyses. The test split must not be evaluated until Alicia (and Misimi for Experiments 2/6) approve this file; on approval its SHA-256 is recorded in logs/experiment_log.md and it is never edited again.",
+  "data": {
+    "split_manifest_sha256": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1",
+    "train": "all eligible development + validation games (62 + 87 = 149), refit once",
+    "test": "all 202 eligible test games, evaluated once; pre-registered core-110 subset (107 eligible) reported as a sensitivity",
+    "features": "exactly as config/phase2_feature_spec.json (sha cd3b0a09...) and code/phase2_features.py (rules social_rules_v1); no feature, window or rule changes after validation",
+    "rows": "identical rows within each target/horizon: in-game minutes with all features of the largest model observed"
+  },
+  "estimator": "Ridge alpha = 1, training-only standardization (unchanged; no tuning on validation)",
+  "primary_hypotheses": {
+    "H1_content": "M3 + CONTENT vs M3 (1, 5, 15 min)",
+    "H3_novelty": "M3 + NOVEL vs M3 (1, 5, 15 min)",
+    "H4_credibility": "M3 + CONTENT + CRED vs M3 + CONTENT (1, 5, 15 min)",
+    "H5_timing": "M3 + TIMING vs M3 (1, 5, 15 min)",
+    "H8_combined": "M2 + ALL vs M2 (1, 5, 15 min)",
+    "H7_trading": "A2 + ACT + CONTENT vs A2 for vol5, ntr5, rv5, flow5",
+    "reference": "M2 vs M0 and M3 vs M2 (1, 5, 15 min); A2 vs A1 for trading targets"
+  },
+  "decision_rule": "A hypothesis is 'supported' only if the % RMSE change is negative, its 95% whole-game bootstrap interval excludes 0, and the Holm-adjusted sign-flip p (within the hypothesis's 3 horizons, or 4 trading targets) is < 0.05. A significant positive change is reported as 'social features worsen forecasts'. Otherwise 'no detectable effect', reported with the interval and the minimum detectable effect (about 0.08% at 1 minute).",
+  "secondary": "every individual group (add-one vs M3 and vs M2), drop-one from ALL, scoring vs non-scoring periods, credible vs fan, novel vs repeated, 15-minute trading targets; Benjamini-Hochberg within each experiment; labelled secondary",
+  "metrics": "RMSE (log-odds) primary; MAE (log-odds), probability-scale RMSE and MAE, games improved; all on identical rows",
+  "inference": "paired whole-game bootstrap (10,000 draws, seed 473), game-level sign-flip p; date-cluster bootstrap and date-or-team sandwich SE sensitivities",
+  "sensitivities": ["core-110 subset", "exclude the 7 ESPN-flagged test games", "OLS", "all retrieved posts instead of relevance-retained", "event studies and placebo tests repeated on test games with the same definitions"],
+  "human_validation": "Human labels (relevance, content/sentiment, novelty, author roles) are reported as measurement-validity evidence alongside results. They do NOT change features before the test unless the team decides so before approving this file.",
+  "options_requiring_decision_before_approval": {
+    "A_keep_as_is": "Recommended: evaluate the frozen Phase 2 specification unchanged.",
+    "B_add_secondary_regularized_variant": "Add, as clearly labelled SECONDARY, a ridge model whose alpha is chosen on validation for M2 + ALL (grid 1, 10, 100, 1000), because validation showed overfitting. This is a post-validation decision and cannot replace the primary result."
+  }
+}

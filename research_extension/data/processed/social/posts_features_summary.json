@@ -1,0 +1,38 @@
+{
+  "posts": 97124,
+  "authors": 13187,
+  "content_category": {
+    "opinion": 47778,
+    "reaction": 16532,
+    "score_update": 12618,
+    "availability": 7819,
+    "tactical": 5852,
+    "prediction": 3773,
+    "promo": 2294,
+    "breaking_report": 458
+  },
+  "novelty_class": {
+    "general_opinion": 55106,
+    "reaction_to_public_event": 30672,
+    "repeated_information": 5614,
+    "potentially_novel": 3514,
+    "other": 2218
+  },
+  "source_category_posts": {
+    "general_fan": 46198,
+    "automated_feed": 20596,
+    "journalist": 15892,
+    "independent_commentator": 6547,
+    "unknown": 4222,
+    "analyst": 3225,
+    "official": 444
+  },
+  "sentiment_target": {
+    "both": 46601,
+    "home": 26274,
+    "away": 24249
+  },
+  "near_duplicate_share": 0.03221654791812528,
+  "repeated_info": 4135,
+  "profiles_missing": 2
+}
