@@ -1,0 +1,7 @@
+# Expansion decision, December 14, after the 62-game exploratory run
+
+Because the local pilot had just 23 in-game minutes with both platforms active, reconstruct all 149 eligible non-test games as a separate exploratory replication using the frozen Phase 1 std1 collector. Keep the registered E2 contrasts and feature code fixed. Use the original 62 → 87 game assignment, acknowledging calendar overlap. Check reconstructed target membership against stored validation predictions. Do not substitute or silently fill failed games. Use the same four activity features as an additional descriptive comparison against political activity at common horizons. The 62-game result is nested, not independent evidence. Political sensitivity removes GDELT from both models after seeing a publication-time discrepancy.
+
+To separate the calendar overlap issue, also report a forward-only subset using October development games to predict November validation games. This check keeps games on their original side of the split. Check the timestamp and team filtering without regard to model performance.
+
+Post-score search audit. Many 12-hour windows ended at 90–99 hits, raising a truncation concern. Repeat with 3-hour starts and recursively split windows with at least 85 hits until under 85 or down to one minute. Compare the resulting search to the initial search, and score the deduplicated union with unchanged model definitions as a coverage sensitivity. Retain initial estimates. Do not infer that either search is exhaustive.
