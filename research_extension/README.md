@@ -1,5 +1,16 @@
 # Research extension: Phase 1
 
+> **Final status (Dec 15, 2026):** Phase 1, Phase 2 and the single final holdout evaluation (149 → 202 test games) are complete.
+> - **Start with:** [`FINAL_HANDOVER.md`](FINAL_HANDOVER.md) for every file path and the outstanding human tasks, then [`FINAL_SUMMARY.md`](FINAL_SUMMARY.md).
+> - **Full results:** [`docs/15_final_holdout_results.md`](docs/15_final_holdout_results.md).
+> - **Consolidated table:** [`docs/final_consolidated_table.md`](docs/final_consolidated_table.md).
+> - **Volatility finding:** [`docs/final_volatility_finding.md`](docs/final_volatility_finding.md).
+> - **Integrity disclosures:** [`docs/final_research_integrity.md`](docs/final_research_integrity.md).
+> - **Human validation:** [`review/human_validation/`](review/human_validation/README.md).
+> - **Outputs:** `results/final/` and `figures/final/`.
+>
+> The Phase 1 text below is kept as written. Its statement that the test split was not evaluated was true at the time; it no longer is.
+
 **Purpose:** Phase 1 corrects methodological weaknesses in the original 66-game study, expands the dataset to the 2026-27 NBA season to date, and freezes a common experimental framework for the five Phase 2 experiments:
 1. content;
 2. cross-platform;

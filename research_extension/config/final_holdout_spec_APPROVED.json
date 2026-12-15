@@ -1,0 +1,83 @@
+{
+  "status": "APPROVED - frozen final holdout specification. Approved by Alicia Cheng on 2026-12-14 (message: 'I approve the proposed frozen evaluation plan ... subject to the following final checks'), option A (no heavier-regularization variant, no additional models). Frozen at 2026-12-15T00:18:00Z, before any model was fitted or scored on a test game. Its SHA-256 is recorded in logs/experiment_log.md. Never edited after freezing.",
+  "derived_from": {"final_holdout_spec_PROPOSED.json": "05c048e477755615b15f24aaf4875eb3faebca73bc7dfd33a78a91ab9afd14ff"},
+  "frozen_inputs_sha256": {
+    "config/phase1_config.json": "7da485d617c632517cf1bef57644dc5a2d0a015ee428b5e6e53d7230d7b7ffde",
+    "config/phase2_feature_spec.json": "cd3b0a09f8107c76752e942156ffd55393de12ce3845f4f81c1bd010e5831309",
+    "config/phase2_metrics_addendum.json": "70fd9e56db3c6bd971170da9574f879a5fedf2154bb580d249fee3434994b754",
+    "data/processed/social/feature_groups.json": "dbc1d4db3c1c1ff1bde80b37ff296216ae0935e09a702978688467c2fcaf5900",
+    "code/build_social_posts.py": "1faa61bcbbd847bb20705df5e7cc6be86bdfd8d4dd4d16ffd35452ebec135ff8",
+    "code/phase2_features.py": "a5100cdd61444a894dd07feae978e6c1e1989e76eaa14d0bb87d04d1bd340bfb",
+    "data/processed/expanded/split_manifest.csv": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1"
+  },
+  "human_validation_dependency": "No human Phase 2 labels were available at freezing; no feature definition was changed. Automated labels remain unverified; results using them are reported as based on unverified automated classifications.",
+
+  "samples": {
+    "train": "all eligible development (62) + validation (87) games = 149, refit once",
+    "test": "all 202 eligible test games (local dates 2026-11-11 to 2026-12-13), evaluated once",
+    "rows": "per target/horizon, in-game minutes where every feature of the largest model (M2 + ALL, or A2 + ALL for trading) and the target are observed; identical rows for all models compared"
+  },
+  "estimator": "Ridge regression, alpha = 1, StandardScaler fitted on training rows only. No tuning, no additional models.",
+
+  "feature_groups": {
+    "MARKET": ["dlogit_lag0..dlogit_lag4", "log_trades", "log_volume", "flow", "flow_lag1"],
+    "GAME": ["score_diff", "score_diff_scaled", "pts_net", "pts_net_lag1", "time_left", "espn_gap"],
+    "ACT (original activity)": ["log_posts_home", "log_posts_away", "abn_home", "abn_away", "imbalance", "imbalance_lag1", "injury_home", "injury_away"],
+    "CONTENT": "SENT + PRED + AVAIL + TACT + BREAK + OPIN + REACT (15 features)",
+    "NOVEL": ["novel_count15", "novel_net15"], "REPEAT": ["repeat_count5", "repeat_share5"], "PUBLIC": ["public_count5", "public_net5"],
+    "CRED": ["cred_count5", "cred_net15", "cred_avail15"], "FAN": ["fan_count5", "fan_net5"], "AUTO": ["auto_count5"],
+    "TIMING": "RECENCY (n_t0, n_t1_4, n_t5_14, net_t0) + NONSCORE (nonreact_count5, nonreact_net5) + DECAY (decay_attn, decay_net)",
+    "ALL": "ACT + CONTENT + NOVEL + REPEAT + PUBLIC + CRED + FAN + AUTO + TIMING (45 features)",
+    "TRADE_A1": ["lv1", "lv5", "lv15", "lt1", "lt5", "rv_past5", "rv_past15", "abs_logit", "p_var", "flow_ratio_past5"],
+    "TRADE_A2": "TRADE_A1 + time_left, abs_score_diff, abs_score_diff_scaled, pts_last1, pts_last5, abs_espn_gap",
+    "definitions": "data/processed/social/feature_groups.json and code/phase2_features.py"
+  },
+  "models": {"M0": "no change", "M2": "MARKET + GAME", "M3": "M2 + ACT", "T0": "training mean", "A1": "TRADE_A1", "A2": "TRADE_A2"},
+
+  "primary_hypotheses": {
+    "H1_content": {"comparison": "M3 + CONTENT vs M3", "target": "next-h-minute change in home-win log-odds", "horizons_min": [1, 5, 15]},
+    "H3_novelty": {"comparison": "M3 + NOVEL vs M3", "target": "log-odds change", "horizons_min": [1, 5, 15], "note": "novelty is automated/unverified"},
+    "H4_credibility": {"comparison": "M3 + CONTENT + CRED vs M3 + CONTENT", "target": "log-odds change", "horizons_min": [1, 5, 15], "note": "source roles are automated/unverified"},
+    "H5_timing": {"comparison": "M3 + TIMING vs M3", "target": "log-odds change", "horizons_min": [1, 5, 15]},
+    "H8_combined": {"comparison": "M2 + ALL vs M2", "target": "log-odds change", "horizons_min": [1, 5, 15]},
+    "H7_trading": {"comparison": "A2 + ACT + CONTENT vs A2", "targets": ["vol5 (log 5-min USDC volume)", "ntr5 (log 5-min trade count)", "rv5 (5-min realised log-odds volatility)", "flow5 (5-min net home buying pressure)"]}
+  },
+  "reference_comparisons": {
+    "R1": "M2 vs M0 (1, 5, 15 min)",
+    "R2_original_activity": "M3 vs M2 (1, 5, 15 min) - the original activity-based Bluesky features",
+    "R7": "A1 vs T0 and A2 vs A1 for each trading target"
+  },
+  "holm_families": {
+    "F_H1": "H1 at 1, 5, 15 min (3 tests)", "F_H3": "H3 at 1, 5, 15 (3)", "F_H4": "H4 at 1, 5, 15 (3)",
+    "F_H5": "H5 at 1, 5, 15 (3)", "F_H8": "H8 at 1, 5, 15 (3)", "F_H7": "H7 over vol5, ntr5, rv5, flow5 (4)",
+    "F_R2": "R2 at 1, 5, 15 (3; reported for the original-activity question)",
+    "test_statistic": "two-sided game-level sign-flip randomization test of the pooled squared-error difference (10,000 draws)"
+  },
+  "secondary": {
+    "comparisons": ["each content group (SENT, PRED, AVAIL, TACT, BREAK, OPIN, REACT) added to M3", "M2 + CONTENT vs M2", "REPEAT, PUBLIC, NOVEL+REPEAT+PUBLIC vs M3; NOVEL vs REPEAT", "CRED, FAN, AUTO vs M3; CRED vs FAN", "RECENCY, NONSCORE, DECAY vs M3", "scoring vs non-scoring minutes (M3 vs M2, M3+TIMING vs M3, M3+CONTENT vs M3)", "add-one (each group + M2 vs M2) and drop-one (ALL vs ALL minus group) for 17 groups", "A2+ACT vs A2, A2+ACT+CONTENT vs A2+ACT, A2+ACT+TIMING vs A2+ACT, A2+ALL vs A2; 15-minute trading targets"],
+    "correction": "Benjamini-Hochberg within each experiment; labelled secondary/exploratory"
+  },
+  "metrics": "Primary: pooled RMSE of the target (log-odds for price). Always also: MAE, probability-scale RMSE and MAE (price), games improved, absolute errors of both models.",
+  "inference": {
+    "within_game_dependence": "all intervals resample whole games (paired whole-game bootstrap, 10,000 draws, seed 473) and p-values flip whole games, so any dependence among minutes of a game (including overlapping 5/15-minute targets) is allowed",
+    "between_game_dependence_sensitivities": ["date-cluster bootstrap (games sharing a date resampled together)", "date-or-team sandwich SE ratio (correlation allowed between games sharing a date or a team)"]
+  },
+  "decision_rules": {
+    "supported": "% RMSE change < 0, 95% whole-game interval entirely below 0, and Holm-adjusted p < 0.05",
+    "significantly_worse": "% change > 0 with interval entirely above 0 and Holm-adjusted p < 0.05",
+    "negligible_effect": "95% interval entirely within [-0.5%, +0.5%] of RMSE (pre-specified practical threshold): evidence that any effect is economically negligible",
+    "inconclusive": "otherwise (interval includes 0 but extends beyond +/-0.5%)"
+  },
+  "sensitivities": {
+    "core110": "test games from the frozen 110-game preregistered cohort that are eligible (107)",
+    "exclude_espn_flagged": "test games without ESPN play-by-play discrepancies (202 - 7 = 195)",
+    "ols": "OLS instead of ridge for primary hypotheses",
+    "all_retrieved_posts": "social features rebuilt from all retrieved standardized posts instead of relevance-retained posts, using the frozen functions unchanged (code/phase3_allposts.py)"
+  },
+  "placebo_and_event_studies": {
+    "placebo": "TIMING, CONTENT (vs M3) and ACT (vs M2) circularly shifted within game (>= 30 min), 200 draws, 1 and 5 min; ACT+CONTENT vs A2 for vol5 and rv5",
+    "event_studies": "code/phase2_events.py definitions applied to test games (thresholds fixed from development data)",
+    "credible_injury_replication": "single pre-specified window: mean signed 1-minute log-odds move after in-game credible-source availability posts in test games, 95% game-cluster interval, vs placebo. Events remain automated/unverified; labelled an exploratory replication, not confirmatory evidence."
+  },
+  "no_changes_after_test": "No model, feature, sample, metric or decision rule may change after test results are seen. Genuine code errors found afterwards are fixed only with full disclosure of both versions."
+}

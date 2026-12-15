@@ -1,0 +1,41 @@
+train games 149 | test games 202
+                      comparison         target  horizon  n_rows  n_games  rmse_change_pct  rmse_ci_low  rmse_ci_high  p_holm                                              verdict
+             R1: M2 vs no change logodds_change        1   27892      202          -1.3428      -1.7063       -0.9959  0.0000                                 supported (improves)
+R2: M3 (original activity) vs M2 logodds_change        1   27892      202           0.1043       0.0582        0.1519  0.0000                                  significantly worse
+                M3+CONTENT vs M3 logodds_change        1   27892      202           0.0355      -0.0030        0.0754  0.1412 no detectable effect; negligible (CI within +/-0.5%)
+                  M3+NOVEL vs M3 logodds_change        1   27892      202           0.0072      -0.0028        0.0172  0.4968 no detectable effect; negligible (CI within +/-0.5%)
+   M3+CONTENT+CRED vs M3+CONTENT logodds_change        1   27892      202           0.0087      -0.0084        0.0254  0.6560 no detectable effect; negligible (CI within +/-0.5%)
+                 M3+TIMING vs M3 logodds_change        1   27892      202           0.0401       0.0184        0.0633  0.0003                                  significantly worse
+                    M2+ALL vs M2 logodds_change        1   27892      202           0.2050       0.1290        0.2843  0.0000                                  significantly worse
+             R1: M2 vs no change logodds_change        5   27084      202          -1.6196      -2.2554       -1.0249  0.0000                                 supported (improves)
+R2: M3 (original activity) vs M2 logodds_change        5   27084      202           0.2303       0.1093        0.3575  0.0000                                  significantly worse
+                M3+CONTENT vs M3 logodds_change        5   27084      202           0.0708      -0.0277        0.1709  0.1674 no detectable effect; negligible (CI within +/-0.5%)
+                  M3+NOVEL vs M3 logodds_change        5   27084      202           0.0199      -0.0117        0.0509  0.4968 no detectable effect; negligible (CI within +/-0.5%)
+   M3+CONTENT+CRED vs M3+CONTENT logodds_change        5   27084      202           0.0235      -0.0463        0.0932  0.6560 no detectable effect; negligible (CI within +/-0.5%)
+                 M3+TIMING vs M3 logodds_change        5   27084      202           0.0475       0.0029        0.0938  0.0380                                  significantly worse
+                    M2+ALL vs M2 logodds_change        5   27084      202           0.4566       0.2560        0.6628  0.0000                                  significantly worse
+             R1: M2 vs no change logodds_change       15   25064      202          -2.5082      -3.5865       -1.4706  0.0000                                 supported (improves)
+R2: M3 (original activity) vs M2 logodds_change       15   25064      202           0.4236       0.1505        0.7049  0.0035                                  significantly worse
+                M3+CONTENT vs M3 logodds_change       15   25064      202           0.5485       0.2184        0.8913  0.0057                                  significantly worse
+                  M3+NOVEL vs M3 logodds_change       15   25064      202           0.0297      -0.0569        0.1181  0.5071 no detectable effect; negligible (CI within +/-0.5%)
+   M3+CONTENT+CRED vs M3+CONTENT logodds_change       15   25064      202           0.2541       0.0958        0.4144  0.0054                                  significantly worse
+                 M3+TIMING vs M3 logodds_change       15   25064      202           0.1145       0.0193        0.2072  0.0360                                  significantly worse
+                    M2+ALL vs M2 logodds_change       15   25064      202           1.1861       0.6791        1.7128  0.0000                                  significantly worse
+         R7: A1 vs training mean           vol5        5   27072      202         -19.8100     -21.4573      -18.1313     NaN                                 supported (improves)
+                    R7: A2 vs A1           vol5        5   27072      202          -1.3868      -1.6998       -1.0778     NaN                                 supported (improves)
+            A2+ACT+CONTENT vs A2           vol5        5   27072      202           0.0849      -0.0879        0.2579  1.0000 no detectable effect; negligible (CI within +/-0.5%)
+         R7: A1 vs training mean           ntr5        5   27072      202         -35.0598     -37.1190      -32.8958     NaN                                 supported (improves)
+                    R7: A2 vs A1           ntr5        5   27072      202          -4.6921      -5.1712       -4.2036     NaN                                 supported (improves)
+            A2+ACT+CONTENT vs A2           ntr5        5   27072      202           0.1608      -0.2089        0.5327  1.0000     inconclusive (CI includes 0 and exceeds +/-0.5%)
+         R7: A1 vs training mean            rv5        5   27072      202         -18.9948     -20.5385      -17.5524     NaN                                 supported (improves)
+                    R7: A2 vs A1            rv5        5   27072      202          -5.0969      -5.7154       -4.4631     NaN                                 supported (improves)
+            A2+ACT+CONTENT vs A2            rv5        5   27072      202          -0.3543      -0.5979       -0.1131  0.0152                                 supported (improves)
+         R7: A1 vs training mean          flow5        5   27072      202          -9.8312     -11.2736       -8.3632     NaN                                 supported (improves)
+                    R7: A2 vs A1          flow5        5   27072      202           0.0769      -0.1521        0.3152     NaN no detectable effect; negligible (CI within +/-0.5%)
+            A2+ACT+CONTENT vs A2          flow5        5   27072      202          -0.0049      -0.3129        0.3122  1.0000 no detectable effect; negligible (CI within +/-0.5%)
+         R7: A1 vs training mean          vol15       15   25063      202         -17.8545     -20.1925      -15.4039     NaN                                 supported (improves)
+                    R7: A2 vs A1          vol15       15   25063      202          -4.8229      -5.4195       -4.2236     NaN                                 supported (improves)
+         R7: A1 vs training mean          ntr15       15   25063      202         -28.6194     -31.3368      -25.6625     NaN                                 supported (improves)
+                    R7: A2 vs A1          ntr15       15   25063      202         -10.0202     -11.0316       -8.9767     NaN                                 supported (improves)
+         R7: A1 vs training mean           rv15       15   25063      202         -20.5051     -23.3407      -17.7286     NaN                                 supported (improves)
+                    R7: A2 vs A1           rv15       15   25063      202         -12.1278     -13.1204      -11.0921     NaN                                 supported (improves)

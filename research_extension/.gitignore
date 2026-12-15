@@ -34,3 +34,6 @@ results/phase1/query_validation/review_sample_labels.csv
 # Large file kept in the dataset archive instead
 results/exp6_feasibility/candidate_markets_all.csv
 
+
+# Row-level prediction files from the final holdout and its rehearsals (large; regenerable with code/phase3_holdout.py)
+results/final*/*.parquet
