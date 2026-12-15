@@ -1,0 +1,87 @@
+{
+  "status": "FROZEN before any model was fitted or any forecasting, event-study or social-feature result was computed on a historical game. Written while data collection was running (Dec 15, 2026). SHA-256 recorded in logs/experiment_log.md. Never edited after freezing; genuine code errors found later are fixed only with full disclosure of both versions.",
+  "purpose": "Large-scale historical replication of the NBA experiments with the frozen feature definitions and pipeline. Independent replication of (a) the fragile 5-minute volatility result and (b) the credible-source injury 1-minute signal. Political, cultural and cross-platform work is Misimi's and is not duplicated.",
+  "unchanged_frozen_inputs_sha256": {
+    "config/final_holdout_spec_APPROVED.json": "032e8d82d3d5a731bfc0676d5e4d7bf0298f38a661b9a05ec46f3d87fefd7011",
+    "config/phase1_config.json": "7da485d617c632517cf1bef57644dc5a2d0a015ee428b5e6e53d7230d7b7ffde",
+    "config/phase2_feature_spec.json": "cd3b0a09f8107c76752e942156ffd55393de12ce3845f4f81c1bd010e5831309",
+    "config/phase2_metrics_addendum.json": "70fd9e56db3c6bd971170da9574f879a5fedf2154bb580d249fee3434994b754",
+    "data/processed/social/feature_groups.json": "dbc1d4db3c1c1ff1bde80b37ff296216ae0935e09a702978688467c2fcaf5900",
+    "code/build_social_posts.py": "1faa61bcbbd847bb20705df5e7cc6be86bdfd8d4dd4d16ffd35452ebec135ff8",
+    "code/phase2_features.py": "a5100cdd61444a894dd07feae978e6c1e1989e76eaa14d0bb87d04d1bd340bfb",
+    "code/phase3_holdout.py": "7e1683ff07fe65e611b80ca68a21daaccdb8e36ca61865b7aa53dc36598139ac",
+    "data/processed/expanded/split_manifest.csv": "d7bb41991c8a2b4ea112931792b500a7d37ee7b74ee4d2d2001aebfe96972fe1"
+  },
+  "original_holdout": "The 202-game final holdout and all its outputs are not rerun or modified. The 351 games of 2026-27 are PREVIOUSLY EVALUATED; any result on them is labelled 're-evaluation of previously evaluated games', never 'unseen'.",
+
+  "data_sources": {
+    "candidate_universe": "Moneyline markets in the public snapshot huggingface.co/datasets/epinnock/polymarket-nba (CC-BY-4.0, snapshot 2026-10-08) for seasons 2023-24, 2024-25, 2025-26; used for identifiers (condition ids, token ids, outcome labels, scheduled start) only.",
+    "trades": "Polymarket data-api /v2/trades by condition id, cursor chain paged back past the window start (frozen polymarket.fetch_trades). The snapshot's trades are NOT used: its Data API source returns only the latest ~2,000 trades per market and 1,023 of its game moneylines are capped.",
+    "prices": "Trade-only end-of-minute last-trade prices (frozen collect_expanded.market_minutes_trades_only). The snapshot's CLOB minute prices may be used only as an external consistency check, never as model input.",
+    "game_state": "ESPN site API scoreboard + summary (play-by-play with wall-clock timestamps), frozen espn.plays_table.",
+    "social": "Bluesky app.bsky.feed.searchPosts with the frozen std1 queries and windows (collect_expanded.collect_bluesky), public API within its rate limit (0.12 s spacing). Author profiles from app.bsky.actor.getProfiles (present-day) exactly as in build_social_posts.fetch_profiles.",
+    "queries_note": "The frozen std1 query set (quoted full team name; bare nickname; one widely used alias for 8 teams) is used unchanged so features are identical to the 351-game study. Hashtag queries are rejected by the API ('#') and official hashtags are not verifiable historically; player-name queries are NOT added because they would change the feature definitions being replicated and require date-specific rosters. Recall therefore matches, not exceeds, the original design."
+  },
+
+  "universe_and_candidate_rules": {
+    "game_types": "ESPN season type 2 (regular season, incl. NBA Cup), 5 (play-in) and 3 (playoffs). Preseason, All-Star and Summer League are excluded.",
+    "periods": {"P1": "2023-24 postseason (Apr-Jun 2024)", "P2": "2024-25 regular season", "P3": "2024-25 postseason", "P4": "2025-26 regular season", "P5": "2025-26 postseason", "P6": "2026-27 regular season Oct 20 - Dec 13, 2026 (the existing 351 eligible games; previously evaluated)"},
+    "matching": "Outcome labels must be the two team nicknames; token ids mapped by label, never position. ESPN event matched by both teams on the Eastern date of the scheduled tip (then the slug date; play-in markets without a start time also try the next day); slug home/away must agree with ESPN; ESPN's current 'LA Clippers' display name maps to the Clippers.",
+    "E1_per_game": "Polymarket sometimes re-lists a game ('-v2'). The listing with the largest listed volume is the game's market if all other listings together hold < 1% of its volume; otherwise the game is excluded as ambiguous. Listings with zero listed volume are kept as candidates (E3 decides).",
+    "candidate_counts_at_freeze": "3,110 moneyline markets; 2,661 valid candidate games (P1 72, P2 1,191, P3 77, P4 1,230, P5 91); every exclusion recorded in data/historical/processed/candidate_games.csv."
+  },
+
+  "eligibility": {
+    "E2_espn_E3_trades_E4_bluesky": "Identical to config/phase1_config.json and code/build_dataset.py: E2 >= 95% of plays with wall-clock time and first/last play inside the 330-minute window; E3 no wrong-market or unknown-token trades and >= 80% of in-game minutes with a trade; E4 no failed Bluesky query window.",
+    "trade_completeness": "Per game, the v2 cursor chain must reach a trade earlier than the window start (tip - 2 h) or the market's first trade. Recorded as chain_covers_window_start / chain_reached_market_start.",
+    "samples": {
+      "price_market_sample": "E1-E3 (market + game state). Used for reference comparisons (R1, R7) when social data are missing.",
+      "full_social_sample": "E1-E4. Includes games with zero relevant posts (successful searches with no posts are zeros; failed windows are missing, never zero). PRIMARY sample for all hypotheses.",
+      "trading_behaviour_sample": "full_social_sample AND chain_covers_window_start (complete trade history for the window). Used for H7 and R7.",
+      "social_media_active_sample": "full_social_sample games with >= 1 relevant (retained) post observable between ESPN's first and last play.",
+      "attention_thresholds": "Games with >= 5, >= 10, >= 25 and >= 50 such posts (cumulative). Fixed here, never chosen by results.",
+      "attention_groups": "zero-post games; low attention = 1-9 posts; medium = 10-49; high attention = >= 50.",
+      "conditional_note": "Game-level post totals are known only after the game. Attention groups and thresholds are retrospective CONDITIONAL analyses, not real-time rules; zero-post minutes inside selected games are kept; predictive features use only information observable at each minute."
+    },
+    "social_collection_gating": "To respect the Bluesky rate limit, social data are collected only for games that already passed E2 and E3 (social data cannot enter any analysis of an E3-failing game).",
+    "collection_order_and_data_freeze": "All games are processed in one seeded random order (seed 473). The analysis uses every game whose market and social collection completed by the data-freeze time; the freeze time and game counts are written to the log BEFORE any model is fitted. No game is dropped for any other reason. If collection is incomplete, the analysed games are a random subset of each period."
+  },
+
+  "features_and_timing": {
+    "definitions": "Unchanged frozen definitions: build_social_posts.classify / novelty / author_table (social_rules_v1), phase2_features.minute_features / trading_features, rx_framework.build_panel, feature_groups.json. Relevance rule std1 (rx_relevance) unchanged.",
+    "observability": "A post enters minute t only if observable_at = max(created_at, indexed_at) is before the end of minute t. Checked before freezing on 14,143 historical posts: median indexed - created delay about 1 s, 90th percentile 3-6 s (live indexing, not archival re-indexing); the small long-delay tail is handled conservatively by the max rule.",
+    "retrieval_vs_publication": "Every query window stores its retrieval timestamp (Dec 2026). Posts deleted before retrieval are missing (survivorship); retrieval time never enters a feature.",
+    "author_history": "Author prior-game counts and novelty use only earlier games in chronological order across all periods."
+  },
+
+  "evaluation_design": {
+    "forward_chaining": "Expanding-window forward chaining by calendar month over P1-P5: every eligible game in month m is predicted by models fitted on all eligible games from months before m. A month is tested only if at least 30 eligible games precede it (burn-in months are training-only). Training sets never contain later games.",
+    "primary_pool": "HISTORICAL FORWARD-CHAINING POOL = all tested games of P1-P5. None of these games was used in any earlier model; this is the primary replication sample.",
+    "previously_evaluated": "P6 (2026-27, 351 games) is predicted by the same procedure (models fitted on all earlier games) and reported SEPARATELY as a re-evaluation of previously evaluated games.",
+    "estimator": "Ridge, alpha = 1, intercept, StandardScaler fitted on each training set only. No tuning. OLS as a pre-specified sensitivity for ALL primary hypotheses including the trading targets.",
+    "rows": "Per target/horizon, in-game minutes where every feature of the largest model and the target are observed; identical rows for every compared model."
+  },
+
+  "hypotheses": {
+    "primary": "Identical to final_holdout_spec_APPROVED.json: H1 content (M3+CONTENT vs M3), H3 novelty (M3+NOVEL vs M3), H4 credibility (M3+CONTENT+CRED vs M3+CONTENT), H5 timing (M3+TIMING vs M3), H8 combined (M2+ALL vs M2) at 1, 5 and 15 minutes; H7 trading (A2+ACT+CONTENT vs A2) for vol5, ntr5, rv5, flow5. References R1 (M2 vs M0), R2 original activity (M3 vs M2), R7 (A1 vs T0, A2 vs A1).",
+    "holm_families": "As in the approved spec: F_H1, F_H3, F_H4, F_H5, F_H8 (3 tests each), F_H7 (4), F_R2 (3).",
+    "priority_replications": {
+      "volatility": "H7 rv5: A2+ACT+CONTENT vs A2, 5-minute realised volatility. Original: -0.43% [-0.70, -0.16], Holm p 0.014, absent in validation, fragile to team dependence. Replication = the same two-sided test and decision rule in the historical pool; additionally reported with the team-dependence Holm conversion and its placebo.",
+      "credible_injury": "Signed 1-minute log-odds move after automated credible-source availability posts (single pre-specified window, phase2_events definitions unchanged), game-cluster interval and placebo p. Original: +0.049 in development/validation ([+0.002, +0.103]) and on test ([-0.004, +0.106], placebo p 0.055)."
+    },
+    "secondary_and_conditional": ["each primary comparison within the social-media-active sample and the >= 5 / 10 / 25 / 50 post thresholds", "zero / low / medium / high attention groups", "regular season vs postseason", "each period (season) separately", "add-one and drop-one ablations, content groups, trading secondary comparisons (as in Phase 2)", "comparison with the 66-game and 351-game studies (descriptive)"],
+    "secondary_correction": "Benjamini-Hochberg within each experiment; all conditional and subgroup results labelled exploratory."
+  },
+
+  "inference": {
+    "intervals": "Paired whole-game bootstrap, 10,000 draws (primary) / 2,000 (secondary and subgroups), seed 473.",
+    "tests": "Two-sided game-level sign-flip randomisation test, 10,000 draws (primary) / 2,000 (secondary).",
+    "dependence": "Date-cluster bootstrap; date / shared-team / date-or-team sandwich SE ratios AND their Holm conversion (normal approximation, ratios below 1 set to 1) - pre-specified here (it was post hoc in the 351-game study).",
+    "placebo": "Within-game circular shift >= 30 minutes, 200 draws: TIMING, CONTENT (vs M3) and ACT (vs M2) at 1 and 5 minutes; ACT+CONTENT vs A2 for vol5 and rv5.",
+    "metrics": "RMSE (primary), MAE, probability-scale RMSE and MAE; games improved.",
+    "decision_rules": "Unchanged: supported = change < 0, interval below 0, Holm p < 0.05; significantly worse = mirror; negligible = interval within +/-0.5% RMSE (pre-specified practical threshold); otherwise inconclusive."
+  },
+
+  "reporting": ["eligible game counts by season and stage, coverage and exclusion statistics", "full and social-media-active datasets (aggregate tables public; post-level data private)", "primary results with intervals, raw and adjusted p", "cross-season and regular-vs-postseason comparisons", "volatility and injury-signal replication", "66-game vs 351-game vs historical comparison", "scripts, figures and logs"],
+  "privacy": "Raw posts, handles, account IDs and bios stay in research_extension/data/historical/ (git-ignored). Only aggregate tables, code, configuration and figures are committed."
+}
