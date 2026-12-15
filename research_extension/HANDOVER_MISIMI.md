@@ -1,5 +1,10 @@
 # Handover for Misimi: Phase 1 research extension → Experiments 2 and 6
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 Hi Misimi. This branch has everything from Phase 1:
 - the audit;
 - the corrections;
@@ -66,7 +71,7 @@ cd research_extension/code
   - **62 development** games (the original 66 minus 4 thinly traded);
   - **87 validation** games;
   - **202 test** games (Nov 11 – Dec 13; includes the pre-registered core 110).
-- **Don't fit or score any model on the 202 test games** until Alicia and you approve the final frozen specifications.
+- **Don't fit or score any model on the 202 test games** until Alicia and you approve the final frozen specifications. *(Update, Dec 15, 2026: the test games were evaluated once for the Bluesky hypotheses under the specification approved by Alicia; Experiments 2 and 6 were not evaluated on them.)*
 - **Configuration:**
   - `config/phase1_config.json` (frozen);
   - `config/phase2_metrics_addendum.json`: RMSE primary; MAE and probability-scale RMSE/MAE always reported; game bootstrap plus date/team sensitivity; Holm for primary families.

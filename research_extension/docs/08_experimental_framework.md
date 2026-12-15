@@ -1,5 +1,10 @@
 # Common experimental framework (frozen for Phase 2)
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 **Source of truth:** the machine-readable configuration is `config/phase1_config.json`. Its SHA-256 hash is recorded in `logs/experiment_log.md`.
 - It was written **before** the expanded data was collected and before any evaluation outside the original 66 games.
 - This page summarises it, and records the one place where the data forced a deviation from the proposed design: the size of the test sample.

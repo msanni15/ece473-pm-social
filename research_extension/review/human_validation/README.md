@@ -1,77 +1,81 @@
-# Human validation: start here
+# Human validation (streamlined): start here
 
 **Who this is for:** Alicia and Misimi, as annotators.
 
-**Why it exists:**
-- Every content, sentiment, novelty, credibility and author-role feature in the experiments was produced by automated rules.
-- None of them has been checked by a person.
-- This package measures how reliable those automated classifications are.
+**Time:** about **110 minutes each** for the core tasks.
+
+**What it is:** an independent check of how reliable the automated social-media classifications are.
 
 ## Ground rules
-1. **Independent assessment only.**
-   - The forecasting models have already been evaluated once on the 202 test games.
-   - Your labels **will not be used to change any feature, model or result** of that evaluation.
-2. **Any re-analysis that uses corrected labels is exploratory.**
-   - It must be labelled as exploratory.
-   - It would need a new, untouched sample of games for any confirmatory claim.
-3. **Label blind and independently.**
-   - The automated labels are stored separately in `research_extension/review_sealed/`. That folder is on Alicia's machine only and is never committed to git.
-   - Don't open them. Don't discuss items with each other until you have both finished a file.
-4. **Only edit your own folder:** `alicia/` or `misimi/`.
-   - Fill in only the empty label columns plus `notes`. Don't edit IDs, text or evidence columns.
-   - Leave a cell blank if you can't decide, and say why in `notes`.
+1. **Reliability only.** Your labels will **not** be used to change, refit or re-evaluate any forecasting model. Any re-analysis with corrected labels is exploratory and would need new, untouched games for confirmation.
+2. **Same rows for both of you.** Each annotator gets identical rows in the same order. Label **independently**, and don't discuss items until you've both finished a task.
+3. **Blind.** Automated labels, sampling strata and weights are sealed in `review_sealed/validation_v2/`. That folder is on Alicia's machine only and is never committed.
+4. **Private.** The annotation files contain public Bluesky post text, handles and bios, so they are **not in GitHub**.
+   - They are shared privately as `ece473_human_validation_private.tar.gz`; checksums are in `SHA256SUMS_private.txt`.
+   - Extract the archive into `research_extension/review/human_validation/private/`. That folder is git-ignored.
+   - Return your completed folder privately (Drive or email), never by commit.
+5. **The sampling procedure was frozen before any sample was drawn:** `config/human_validation_sampling_protocol.json`. Its SHA-256 is in `logs/experiment_log.md`.
+6. **Identical samples are verifiable.** `sample_manifest.csv` lists each item's ID and a hashed key, so you can check you both received the same rows.
 
-## What to label, in priority order
+## Core tasks, in priority order (`private/<your name>/`)
 
-| Priority | File (in your folder) | Items | Who labels | Time each | Why it matters |
+| # | File | Items | Time | Sample | Why it matters |
 |---|---|---|---|---|---|
-| **P1a** | `P1a_content_sentiment.csv` | 200 posts | **Both**, all rows | ~45 min | CONTENT features are part of the only supported test result (5-minute volatility, `A2 + ACT + CONTENT`). Most of that gain appears when CONTENT is added to ACT (−0.38%, versus −0.05% for ACT alone). CONTENT is also in H1 and H8. |
-| **P1b** | `P1b_relevance.csv` | 120 posts | **Both**, all rows | ~20 min | The relevance rule decides which posts enter **every** social feature. Without it, the original activity features become significantly worse. The 120-post check has only AI labels so far. |
-| **P2a** | `P2a_credible_injury_devval.csv` | 76 posts | Stage A: **both**, all rows. Stage B: **Alicia** | ~25 min + B | These are the development/validation events behind the exploratory +0.049 one-minute signal. |
-| **P2b** | `P2b_credible_injury_test.csv` | 103 posts | Stage A: **both**, all rows. Stage B: **Misimi** | ~30 min + B | These are the test events behind the replication, which was not confirmed (+0.049 [−0.004, +0.107], placebo p = 0.055). The labels tell us whether those events were real credible injury news. |
-| **P3a** | `P3a_novelty.csv` | 150 candidates, in priority order | **Alicia** all rows; **Misimi** rows 1–40 (for agreement) | 60–90 min / ~20 min | This tells us how to read the null novelty result (H3). |
-| **P3b** | `P3b_author_roles.csv` | 200 accounts, in priority order | **Misimi** all rows; **Alicia** rows 1–40 (for agreement) | ~45 min / ~10 min | This tells us how to read the null credibility result (H4) and checks the "credible source" rule used in P2. |
+| **T1** | `T1_content_sentiment.csv` | 80 posts | ~40 min | Stratified random sample of all 37,286 in-game posts in the 351 games. Each of the 8 automated content categories has at least 6 posts; the rest are allocated proportionally. Weighted back to the population. | CONTENT features drive most of the fragile 5-minute volatility result. They are also in H1 and H8. |
+| **T2** | `T2_relevance.csv` | 120 posts | ~20 min | The existing stratified relevance sample, unchanged | The relevance rule decides which posts enter **every** social feature. So far it has only AI labels. |
+| **T3** | `T3_credible_injury.csv` | 30 posts | ~20 min | Random: 20 of the 101 test posts behind the event-study replication, plus 10 of the 76 development/validation candidates | Tells us whether the "credible-source injury" events were real (the replication was not confirmed). |
+| **T4** | `T4_novelty.csv` | 20 posts | ~15–20 min | Simple random sample of all 698 "potentially novel" in-game posts | Tells us how to read the null novelty result (H3). |
+| **T5** | `T5_author_roles.csv` | 20 accounts | ~12 min | Random: 10 of 397 automated-"credible" authors, plus 10 of 7,159 others | Tells us how to read the null credibility result (H4), and checks the rule used in T3. |
 
-**If time is short:**
-- Finish P1a and P1b, then Stage A of P2b, then Stage A of P2a.
-- P3 files are in priority order, so a partial file is still useful.
+**If you have less time:** do T1 and T2 first. They cover the classifications behind the one supported result.
 
-**Stage A and Stage B (P2 files):**
-- **Stage A** has the four columns starting `A_`. They are quick and need only the post and its link.
-- **Stage B** has the columns starting `B_`. It is the source search. Do it only for rows where *you* answered `A_is_injury_or_availability_news = yes` **and** `A_author_is_credible_nba_source = yes`.
+## Optional tasks (`private/optional/<your name>/`; only if time allows)
+- **What they are:** ambiguous or consequential cases, chosen deliberately.
+- **How they are analysed:** separately from the core samples, because they are **not representative**.
+
+| File | Items | Content |
+|---|---|---|
+| `T1_content_sentiment_optional.csv` | 30 | Test-game posts with low category confidence (15), and posts with strong sentiment about both teams (15) |
+| `T3_credible_injury_optional.csv` | 79 | The remaining test event-study candidates, plus an optional source check |
+| `T4_novelty_optional.csv` | 20 | Highest-priority novelty candidates, with a 2–3 minute web search for an earlier source |
+| `T5_author_roles_optional.csv` | 20 | The 20 most active automated-"credible" accounts |
+
+**Why T3 optional has 79 rows, not 81:** three test posts were each linked to two games by the frozen event-study rule. The optional file leaves out both copies of any post already in the core sample, so no post is labelled twice.
 
 **Instructions for every column:** [`ANNOTATION_GUIDE.md`](ANNOTATION_GUIDE.md).
 
-## When you've finished
-1. **Commit or send your folder to Alicia.** Your labels go in `alicia/` or `misimi/` only. They are kept separate from the automated labels.
-2. **Disagreements (optional).** After you have both finished a file, you may settle disagreements together.
-   - Put only the settled rows, with the same columns, in `resolved/<same file name>`.
-   - Unsettled disagreements are left out of the consensus. They are not guessed.
-3. **Scoring** (Alicia's machine, because it needs the sealed automated labels), run from `research_extension/code`:
-   ```bash
-   ../.venv/bin/python score_human_validation.py      # P1a, P2a, P2b, P3a, P3b
-   ../.venv/bin/python score_relevance_review.py ../review/human_validation/alicia/P1b_relevance.csv \
-       ../review/human_validation/misimi/P1b_relevance.csv   # add --resolved ../review/human_validation/resolved/P1b_relevance.csv if used
-   ```
-4. **Outputs:**
-   - `results/human_validation/human_validation_metrics.{json,md}`: agreement and Cohen's kappa between you, plus accuracy, precision and recall of each automated classification against your consensus.
-   - `results/phase1/query_validation/human_review_metrics.json`: relevance.
-   - These are reported *next to* the forecasting results as reliability evidence. They don't replace any forecasting result.
+## After labelling (Alicia's machine, because it needs the sealed automated labels)
 
-## Folder layout
-```
-human_validation/
-  README.md             this file
-  ANNOTATION_GUIDE.md   column-by-column instructions for all five tasks
-  alicia/               Alicia's label files (P1a, P1b, P2a, P2b, P3a, P3b)
-  misimi/               Misimi's label files (same rows and IDs)
-  resolved/             optional: rows you settled together after labelling
-../archive/             the original blank files from Phases 1 and 2, kept unchanged (same rows and IDs)
-../../review_sealed/    automated labels and sampling strata (Alicia's machine only; not in git)
+Run from `research_extension/code`:
+```bash
+../.venv/bin/python score_human_validation.py          # T1, T3, T4, T5 (+ optional files)
+../.venv/bin/python score_relevance_review.py ../review/human_validation/private/alicia/T2_relevance.csv \
+    ../review/human_validation/private/misimi/T2_relevance.csv
 ```
 
-**How the files were built:** `code/prepare_final_human_validation.py`.
-- Every existing sample keeps its rows, IDs and order. Labels already typed into an old copy in `../archive/` can be pasted across row for row.
-- **P2b is new.** It contains the 103 test-game posts, making up 100 event-minutes in 64 games, that make up the pre-specified credible-source replication. They were selected with exactly the event-study rule.
+**Settling disagreements (optional).** After you've both finished, you may settle disagreements together. Save only the settled rows, with the same columns, as `private/resolved/<task>.csv`. Unsettled disagreements are left out; nothing is guessed.
 
-**Privacy:** these files contain public Bluesky post text, handles and account bios. Don't post them outside the project, and don't add follower counts or other personal details.
+**Outputs:**
+- `results/human_validation/reliability_metrics.json`, `reliability_summary.md` and `confusion_*.csv`. These hold aggregate metrics only and can be committed.
+- Relevance: `results/phase1/query_validation/human_review_metrics.json`.
+
+**Metrics:**
+- **Between the two of you:** % agreement, Cohen's κ and Gwet's AC1, plus quadratic-weighted κ for the sentiment scales, all with 95% bootstrap intervals.
+- **Automated labels vs your consensus:** design-weighted accuracy with 95% intervals; per-class precision, recall and F1; confusion matrices.
+
+## Limitations of the reduced samples (pre-stated in the protocol)
+
+**How precise the estimates can be:**
+
+| Task | n | Precision |
+|---|---|---|
+| T1 | 80 | Overall accuracy near 0.8 has a 95% interval of about ±0.09 to ±0.12 (wider after weighting) |
+| T1, per category | 6–20 posts each | Reveals only gross failures |
+| T3–T5 | 20–30 | Proportions with intervals of about ±0.15 to ±0.22 |
+| κ | 80 items | Standard error of about 0.06–0.08 |
+
+**What the samples can and can't show:**
+- They can show whether a classification is broadly reliable or clearly unreliable.
+- They can't rank categories, or validate small differences between them.
+- T4 judges novelty only against the evidence shown, not against all public sources (those are in the optional web-search sample). So T4 measures "new relative to this game's earlier posts and plays", not first publication.
+- T5 uses present-day profiles, not profiles as they were in Oct–Dec 2026.

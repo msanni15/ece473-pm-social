@@ -1,13 +1,19 @@
 # Research extension: Phase 1
 
-> **Final status (Dec 15, 2026):** Phase 1, Phase 2 and the single final holdout evaluation (149 → 202 test games) are complete.
-> - **Start with:** [`FINAL_HANDOVER.md`](FINAL_HANDOVER.md) for every file path and the outstanding human tasks, then [`FINAL_SUMMARY.md`](FINAL_SUMMARY.md).
-> - **Full results:** [`docs/15_final_holdout_results.md`](docs/15_final_holdout_results.md).
-> - **Consolidated table:** [`docs/final_consolidated_table.md`](docs/final_consolidated_table.md).
+> **Final status (Dec 15, 2026), branch `final-research-integration`:** all six experiments are integrated. That covers Alicia's Experiments 1, 3, 4 and 5, trading and the final NBA holdout, and Misimi's Experiments 2 and 6.
+> - **Start with:**
+>   - [`MASTER_RESEARCH_SUMMARY.md`](MASTER_RESEARCH_SUMMARY.md): all six experiments;
+>   - [`FINAL_HANDOVER.md`](FINAL_HANDOVER.md): every path and the outstanding human tasks.
+> - **Tables:**
+>   - [`docs/master_results_table.md`](docs/master_results_table.md): master table;
+>   - [`docs/final_consolidated_table.md`](docs/final_consolidated_table.md): NBA detail.
 > - **Volatility finding:** [`docs/final_volatility_finding.md`](docs/final_volatility_finding.md).
-> - **Integrity disclosures:** [`docs/final_research_integrity.md`](docs/final_research_integrity.md).
-> - **Human validation:** [`review/human_validation/`](review/human_validation/README.md).
-> - **Outputs:** `results/final/` and `figures/final/`.
+> - **Integrity and privacy:**
+>   - [`docs/final_research_integrity.md`](docs/final_research_integrity.md);
+>   - [`docs/privacy/PRIVACY_REVIEW.md`](docs/privacy/PRIVACY_REVIEW.md).
+> - **Human validation:** [`review/human_validation/`](review/human_validation/README.md). Its files are shared privately.
+> - **Convention:** all percentages are changes in forecasting error; negative = improvement.
+> - **Consistency check:** `code/verify_final_consistency.py`.
 >
 > The Phase 1 text below is kept as written. Its statement that the test split was not evaluated was true at the time; it no longer is.
 

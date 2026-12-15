@@ -1,9 +1,9 @@
 """Score the human relevance review (run AFTER human labelling is complete).
 
 Usage (from research_extension/code):
-    ../.venv/bin/python score_relevance_review.py ../review/human_validation/alicia/P1b_relevance.csv \
-        [../review/human_validation/misimi/P1b_relevance.csv] [--resolved ../review/human_validation/resolved/P1b_relevance.csv]
-    (the original copies are unchanged in review/archive/phase1_relevance/)
+    ../.venv/bin/python score_relevance_review.py ../review/human_validation/private/alicia/T2_relevance.csv \
+        [../review/human_validation/private/misimi/T2_relevance.csv] [--resolved ../review/human_validation/private/resolved/T2_relevance.csv]
+    (label files are private and git-ignored; see review/human_validation/README.md)
 
 Each label file is a filled copy of review/relevance_review_TEMPLATE.csv with `label` in
 {relevant, irrelevant, ambiguous}. With two files: inter-rater agreement is reported and the

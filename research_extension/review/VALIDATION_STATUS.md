@@ -1,26 +1,20 @@
 # Classification status: automated vs human-verified vs unverified
 
-**Rule for every result:** anything labelled **automated** is unverified information. It must not be described as verified until the matching human file below has been labelled and scored.
+**Rule for every result:** anything labelled **automated** is unverified. It must not be described as verified until the matching human task below has been labelled and scored.
 
-**Status at the final handover (Dec 15, 2026):**
-- **The final holdout evaluation is complete.** It used the frozen rule-based features as they were. No human Phase 2 labels existed, so no feature definition was changed because of human review.
-- **Future human labels are an independent reliability assessment.** They will not be used to modify any evaluated model. Any re-analysis with corrected labels is exploratory and would need a new, untouched sample for confirmation.
-- **Where things are:**
-  - Everything to label: [`human_validation/`](human_validation/README.md), with priorities, workload split and instructions.
-  - The original blank files: `archive/`, kept unchanged.
+**Status at integration (Dec 15, 2026):**
+- **What the final evaluation used:** the frozen rule-based features, unchanged. No human Phase 2 labels existed, so no feature definition was changed because of human review.
+- **What human labels are for:** an **independent reliability assessment**. They will never be used to modify an evaluated model. Any re-analysis with corrected labels is exploratory and would need new, untouched games.
+- **Where the package is:** [`human_validation/README.md`](human_validation/README.md), about 110 minutes per researcher. Its sampling protocol (`config/human_validation_sampling_protocol.json`) was frozen before any sample was drawn.
+- **Where the files are:** annotation files are shared privately, not in git. The earlier, longer package was never labelled and was superseded; it is kept privately.
 
-| Priority | Classification | How it was produced | Human verification so far | Status | File to label (`review/human_validation/<name>/`) |
+| Priority | Classification | How it was produced | Human verification so far | Status | Streamlined task |
 |---|---|---|---|---|---|
-| — | Game relevance of the 100 pilot posts (original queries) | Joint human review, Nov 2026 | **Human-verified** (Misimi and Alicia, jointly) | Verified (one shared label per post; no agreement statistic) | Complete (`data/processed/social_validation_review/`) |
-| P1a | Content category, team sentiment, predictions, availability, reactions | Automated (VADER, sports lexicon, regular expressions) | None | **Unverified** | `P1a_content_sentiment.csv` (200 posts) |
-| P1b | Relevance rule (`std1`) on standardized-query posts | Automated rule | 120-post blind sample, AI-labelled only | **Unverified** | `P1b_relevance.csv` (120 posts) |
-| P2a | Credible-source injury events, development/validation (exploratory +0.049 one-minute observation) | Automated (availability rule × automated author role) | None | **Unverified** | `P2a_credible_injury_devval.csv` (76 posts, 50 games) |
-| P2b | Credible-source injury events, test (replication +0.049 [−0.004, +0.107], placebo p 0.055, **not confirmed**) | As above | None | **Unverified** | `P2b_credible_injury_test.csv` (103 posts; 100 event-minutes; 64 games) |
-| P3a | Potential novelty (new vs repeated vs reaction) | Automated (timing, duplicate detection, name matching) | None | **Unverified**. "Verified new information" is empty. | `P3a_novelty.csv` (150 candidates) |
-| P3b | Author source roles (official, journalist, analyst, …) | Automated (handle, name, present-day bio, Bluesky verification) | None | **Unverified**. Bios are present-day. | `P3b_author_roles.csv` (200 accounts) |
+| — | Relevance of the 100 pilot posts (original queries) | Joint human review, Nov 2026 | **Human-verified** (Misimi and Alicia, jointly) | Verified; one shared label per post, no agreement statistic | Complete; public file redacted (`docs/privacy/`) |
+| 1 | Content category, team sentiment, predictions, availability, reactions | Automated (VADER, sports lexicon, regular expressions) | None | **Unverified** | T1: 80 posts, stratified, weighted |
+| 2 | Relevance rule (`std1`) on standardized-query posts | Automated rule | 120-post blind sample, AI-labelled only | **Unverified** | T2: the existing 120 posts |
+| 3 | Credible-source injury events (exploratory +0.049; test replication not confirmed) | Automated (availability rule × automated author role) | None | **Unverified** | T3: 30 posts (20 test event-study, 10 development/validation) |
+| 4 | Potential novelty | Automated (timing, duplicate detection, name matching) | None | **Unverified**. "Verified new information" is empty. | T4: 20 posts, simple random sample |
+| 5 | Author source roles | Automated (handle, name, present-day bio, Bluesky verification) | None | **Unverified**; bios are present-day | T5: 20 accounts (10 credible, 10 other) |
 
-**Guide:** [`human_validation/ANNOTATION_GUIDE.md`](human_validation/ANNOTATION_GUIDE.md). It covers all five tasks and supersedes the two archived guides.
-
-**Sealed automated labels:**
-- They are in `research_extension/review_sealed/`, on Alicia's machine only and git-ignored. This includes the AI-assisted relevance labels.
-- `code/score_human_validation.py` and `code/score_relevance_review.py` compare human labels against them once labelling is complete.
+**Sealed automated labels:** `review_sealed/` (Alicia's machine only; git-ignored). The streamlined package uses `review_sealed/validation_v2/`, and the AI-assisted relevance labels are in `review_sealed/SEALED_ai_labels.csv`.

@@ -1,4 +1,7 @@
-"""Verification 3: blind human-review package for the 120-post relevance sample + per-team coverage.
+"""SUPERSEDED (Dec 15, 2026) by code/build_validation_samples.py (streamlined protocol). Kept for the record; its CSV
+outputs contain post text and are git-ignored (docs/privacy/PRIVACY_REVIEW.md).
+
+Verification 3: blind human-review package for the 120-post relevance sample + per-team coverage.
 
 Writes research_extension/review/:
   relevance_review_TEMPLATE.csv   blind sheet (no stratum, query type, rule decision or AI label)

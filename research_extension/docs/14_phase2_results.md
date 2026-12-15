@@ -1,5 +1,10 @@
 # Phase 2 results: Experiments 1, 3, 4, 5, the trading extension and combined models
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 **Status: development → validation only.**
 - **Training:** the 62 eligible development games.
 - **Evaluation:** the 87 validation games, from 16 dates. The validation split was used once before, for the M0–M3 benchmarks.
@@ -158,7 +163,7 @@ Development + validation games, in-game minutes only (`results/phase2/event_stud
 | (a) Attention bursts with no scoring in t−2…t, vs matched control minutes; outcome = difference in \|5-min move\| | 343 matched (103) | — | same-minute \|move\| −0.020 [−0.039, −0.002] | **−0.005 [−0.072, +0.062]** | — |
 | (b) Potentially novel availability posts (unverified) | 165 (98) | +0.068 [−0.019, +0.154] | −0.013 [−0.048, +0.022] | **−0.001 [−0.060, +0.066]** | +0.024 (−0.057, +0.137) |
 | (b′) Repeated availability information | 155 (76) | −0.028 | +0.035 | −0.020 [−0.138, +0.093] | −0.004 (−0.092, +0.102) |
-| (c) Availability posts from credible sources | 76 (50) | −0.033 | **+0.049 [+0.003, +0.103]** | −0.092 [−0.298, +0.088] | −0.017 (−0.141, +0.134) |
+| (c) Availability posts from credible sources | 76 (50) | −0.033 | **+0.049 [+0.002, +0.103]** | −0.092 [−0.298, +0.088] | −0.017 (−0.141, +0.134) |
 | (c′) Availability posts from general fans | 191 (100) | +0.044 | −0.010 | −0.049 [−0.106, +0.004] | +0.004 (−0.082, +0.106) |
 | (d) Strong team sentiment with no recent scoring | 220 (88) | +0.044 [−0.014, +0.107] | +0.013 | +0.014 [−0.056, +0.079] | +0.033 (−0.032, +0.111) |
 

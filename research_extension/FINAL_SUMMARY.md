@@ -51,7 +51,7 @@ During live NBA games, do public Bluesky posts help forecast the next 1, 5 or 15
 - **Treat it as a lead to replicate**, not as an established effect.
 - **Other trading targets:** no effect on volume, trade count or buying pressure.
 
-**Exploratory credible-source injury signal: not confirmed.** The 1-minute move after automated "credible availability" posts was +0.049 log-odds [−0.004, +0.107], placebo p = 0.055. That is the same point estimate as in development, but it fails the pre-specified test.
+**Exploratory credible-source injury signal: not confirmed.** The 1-minute move after automated "credible availability" posts was +0.049 log-odds [−0.004, +0.106], placebo p = 0.055. That is the same point estimate as in development, but it fails the pre-specified test.
 
 ## What this means
 - At minute resolution, Polymarket's NBA game markets already reflect what public Bluesky posts contain.
@@ -61,7 +61,7 @@ During live NBA games, do public Bluesky posts help forecast the next 1, 5 or 15
 - Last-trade minute prices; no order books.
 - One-minute resolution.
 - One sparse platform.
-- Content, novelty, credibility and author-role features are **automated and not human-verified**. The review files are in `review/phase2/`.
+- Content, novelty, credibility and author-role features are **automated and not human-verified**. The streamlined validation package is `review/human_validation/`; annotation files are shared privately.
 - One part of one season.
 - Linear models only.
 - Holm correction only within each hypothesis.
@@ -69,5 +69,7 @@ During live NBA games, do public Bluesky posts help forecast the next 1, 5 or 15
 Full list: section 8 of `docs/15`.
 
 ## Not covered here
-- Experiment 2 (Reddit cross-platform) and Experiment 6 (political markets) are Misimi's.
+- **Experiments 2 and 6 (Misimi):** covered in [`MASTER_RESEARCH_SUMMARY.md`](MASTER_RESEARCH_SUMMARY.md), which summarizes all six experiments.
+  - Experiment 2 is a cross-platform comparison: Bluesky vs Mastodon, validation only. Reddit was unavailable.
+  - Experiment 6 is a descriptive political-markets pilot.
 - Human verification of the automated labels is outstanding (`review/VALIDATION_STATUS.md`).

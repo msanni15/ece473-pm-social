@@ -37,3 +37,10 @@ results/exp6_feasibility/candidate_markets_all.csv
 
 # Row-level prediction files from the final holdout and its rehearsals (large; regenerable with code/phase3_holdout.py)
 results/final*/*.parquet
+
+# Privacy (Dec 15, 2026; docs/privacy/PRIVACY_REVIEW.md): identifiable materials are shared privately, never committed
+private_identifiable/
+review/human_validation/private/
+review/**/*.csv
+!review/human_validation/sample_manifest.csv
+results/human_validation/

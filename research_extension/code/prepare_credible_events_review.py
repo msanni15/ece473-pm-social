@@ -1,4 +1,7 @@
-"""Human-verification file for the credible-source availability (injury) events behind the preliminary
+"""SUPERSEDED (Dec 15, 2026) by code/build_validation_samples.py (streamlined protocol). Kept for the record; its CSV
+outputs contain post text and are git-ignored (docs/privacy/PRIVACY_REVIEW.md).
+
+Human-verification file for the credible-source availability (injury) events behind the preliminary
 event-study observation (+0.049 log-odds 1 minute after; 1 of 18 windows tested; exploratory).
 
 Development + validation events only (the same 76 event-minutes as phase2_events.py study c).

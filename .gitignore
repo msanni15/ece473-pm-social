@@ -7,3 +7,14 @@ __pycache__/
 .pytest_cache/
 .env.*
 !.env.example
+
+# Privacy (Dec 15, 2026): post-level social-media data (post text, handles, account IDs) is shared privately between
+# the researchers, never committed. See research_extension/docs/privacy/PRIVACY_REVIEW.md and PRIVATE_DATA.md.
+data/raw/bluesky/
+data/raw/bluesky_ingame/
+data/raw/final_social/bluesky/
+data/raw/social_validation/
+data/processed/bluesky_posts.parquet
+data/processed/ingame_bluesky_posts.parquet
+data/processed/final_social/bluesky_posts.parquet
+data/processed/final_replication/bluesky_posts.parquet

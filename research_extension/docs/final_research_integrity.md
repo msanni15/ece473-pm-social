@@ -25,7 +25,7 @@ Everything below must be carried into the paper. It is written so it can be quot
   - volume and buying pressure: negligible;
   - trade count: inconclusive;
   - volatility: the only supported primary, and fragile (`docs/final_volatility_finding.md`).
-- **Event studies:** no confirmed post-event price move. The credible-source 1-minute replication was **not confirmed** (+0.049 [−0.004, +0.107], placebo p = 0.055).
+- **Event studies:** no confirmed post-event price move. The credible-source 1-minute replication was **not confirmed** (+0.049 [−0.004, +0.106], placebo p = 0.055).
 - **Phase 1 and Phase 2 results** remain in their original files and docs (`docs/09`, `docs/14`). Several Phase 2 validation comparisons were significantly worse; none improved.
 
 **Non-significant does not mean negligible.**
@@ -71,9 +71,10 @@ Everything below must be carried into the paper. It is written so it can be quot
 - A first look at the candidate files suggests the availability rule has false positives. Some flagged "injury/availability" posts describe scoring runs. The human check will measure how many.
 
 **What happens next:**
-- The human validation package is `review/human_validation/`.
-- Its results will be reported as an **independent reliability assessment**. They will not be used to change any evaluated model.
-- Any re-analysis with corrected labels will be labelled exploratory and would need new, untouched games for confirmation.
+- **The package:** the streamlined human-validation package is `review/human_validation/`, about 110 minutes per researcher. Its sampling protocol (`config/human_validation_sampling_protocol.json`) was frozen and hashed before any sample was drawn. Both researchers get identical blinded samples, and the automated labels are sealed.
+- **How results will be reported:** as an **independent reliability assessment**. They will not be used to change any evaluated model.
+- **Re-analysis:** any re-analysis with corrected labels will be labelled exploratory and would need new, untouched games for confirmation.
+- **Sample-size limits:** reduced samples (80, 120, 30, 20 and 20 items) can reveal gross unreliability but not small differences between categories. Per-category precision rests on 6–20 items, and T3–T5 proportions carry intervals of about ±0.15–0.22.
 
 ## 4. Log-odds scale versus probability scale
 
@@ -99,14 +100,21 @@ The final test was run once, at 00:26 UTC on Dec 15, 2026. Its specification was
 - **Figure layout fixes** in `code/phase3_report.py`.
 - **Export of the 200 rv5 placebo values** (`code/export_rv5_placebo_draws.py`). It deterministically re-executes the pre-specified placebo: same data, rows, models and seed. It writes nothing unless the logged summary reproduces exactly (to within 10⁻⁹), which it did.
 - **The consolidated table** (`code/final_consolidated_table.py`) and the docs `docs/15_final_holdout_results.md`, `docs/final_*.md` and `FINAL_SUMMARY.md`.
-- **The test-period credible-source verification file** (`review/human_validation/*/P2b_credible_injury_test.csv`). It is material for human validation, not an analysis.
+- **The test-period credible-source verification file** (now inside the streamlined package, task T3). It is material for human validation, not an analysis.
+
+**Added at integration (Dec 15, 2026, branch `final-research-integration`).** Presentation, privacy and validation material only. No model was refitted and no result changed:
+- **Misimi's E2 and E6 percentages** were converted to the project convention by sign reversal. Her CSVs are unchanged; standardized copies are in `results/misimi_standardized/`, with an exact-negation check.
+- **The master results table and summary** (`code/master_results_table.py`, `MASTER_RESEARCH_SUMMARY.md`) and the E2/E6 figure.
+- **The privacy clean-up** (`docs/privacy/`). Removing post text and URIs from nine row-level CSVs changes no aggregate result. The original hashes are recorded.
+- **The streamlined human-validation samples**, drawn under a protocol frozen beforehand.
+- **A consistency check** (`code/verify_final_consistency.py`). It confirms that frozen files and all original result files are byte-identical to their pre-integration commits.
 
 ## 6. A pre-specified sensitivity that was not run
 
 - **What's missing:** the approved spec lists "OLS instead of ridge for primary hypotheses". The final run applied it to the 15 price primaries and to R2, but **not to the four H7 trading targets**. The gap was found while preparing this handover.
 - **Why it wasn't run:** running it now would be an extra evaluation on the test games after the results are known. Under the instruction not to rerun the test sample, it was not done.
 - **How much it likely matters:** for price, OLS and ridge agreed to two decimals. With about 21,000 training rows, α = 1 barely shrinks the coefficients.
-- **Status:** recorded as an open item. If it is ever run, it must be reported as a late-completed sensitivity.
+- **Status:** Alicia instructed (Dec 15, 2026) that it is **not to be run at this stage**. It stays a disclosed omission. If it is ever run, it must be reported as a late-completed sensitivity.
 
 ## 7. Other limitations to disclose
 
@@ -126,31 +134,39 @@ The final test was run once, at 00:26 UTC on Dec 15, 2026. Its specification was
 - **Claims:** no causal claim. Forecasting gains are not trading profits.
 
 **Data sharing**
-- **The repository is public** (github.com/msanni15/ece473-pm-social). The review files contain public Bluesky post text, handles and present-day bios. Misimi's notes recommend sharing only aggregates.
-- Whether to keep the review files public is a human decision (see the handover).
+- **The repository is public** (github.com/msanni15/ece473-pm-social).
+- **On the integrated branch:** post text, handles, account IDs and bios have been removed or redacted.
+- **Still public:** that material remains in earlier public commits on every branch. See `docs/privacy/PRIVACY_REVIEW.md`. Making the repository private, or rewriting its history, needs explicit approval and has not been done.
 
-## 8. Outstanding cross-platform and cross-market experiments (Misimi)
+## 8. Cross-platform and cross-market experiments (Misimi): status and nature
 
-**Where her work is:** Experiments 2 (cross-platform) and 6 (political markets) are Misimi's. Her exploratory results are on the branch `misimi/experiments-6-2`, in her `docs/14`–`17` there. They are not part of this branch's final evaluation.
+Both are integrated on `final-research-integration`. Her original commits and authorship are preserved; her docs are now `docs/16`–`19`, converted to the project convention.
 
-**Experiment 6 (three Senate markets):**
-- The 1-hour primary got worse with Bluesky.
-- The 24-hour gain over the fitted baseline (+3.27%) is still 38% worse than no change.
-- The 6-hour gain fails a wrong-race check.
-- With one election, there is no significance testing.
+**Experiment 6 (political markets) is descriptive:**
+- **The setting:** three Senate contracts in one election, with overlapping targets.
+- **No inference:** no confidence interval, significance test or market-type comparison is valid.
+- **The primary 1-hour model got worse** (+0.44% with the initial search, +0.70% with the broader search).
+- **The broader search improved on the fitted baseline at 6 and 24 hours** (−1.13%, −3.27%), but:
+  - the 6-hour gain fails a wrong-race check;
+  - the 24-hour model is 38.25% worse than no change.
+- **The broader search was a post-score sensitivity.** Every finding is exploratory.
 
-**Experiment 2 (platforms):**
-- Reddit was not feasible: its research access has a six-month delay.
-- The Mastodon substitute was too sparse: only 55 of 12,529 validation minutes had both platforms.
-- No platform beat the market + game-state model after Holm correction.
-- She also rebuilt the 149 training games independently, and they matched our Phase 1 targets exactly.
+**Experiment 2 (cross-platform) is validation-only:**
+- **Design:** development (62) → validation (87) games, which overlap in dates, plus a forward October → November check.
+- **The test games were not used.**
+- **Result:** no planned contrast passed Holm.
+- **Coverage:** Reddit was unavailable (six-month delay on research data), and the Mastodon substitute was too sparse (55 of 12,529 rows with both platforms) to rank platforms.
+- **Any confirmatory platform comparison** would need a newly frozen plan, ideally on new games, because the test games have now been used for overlapping Bluesky activity features.
 
-**Things to coordinate with Misimi:**
-- **Her docs are out of date on the test games.** They say the 202 test games are "reserved" or "sealed", and that they should be used only after both partners freeze specifications. The test evaluation has now been run, with Alicia's approval of the spec, for Experiments 1, 3, 4, 5, H7 and H8. Her platform comparison was not part of it.
-- **Any confirmatory test of her platform comparison** should freeze its plan first. Ideally it should use new, untouched games, because the test games have already been used for Bluesky activity features that overlap hers.
-- **Her branch conflicts with ours in one file,** `logs/experiment_log.md` (both appended entries).
-- **Her doc numbers 14–17 collide with ours** (14, 15).
-- **Her sign convention is the opposite of ours:** her "gain" is positive when forecasts are better; our Δ RMSE is negative when they are better. The paper needs one convention.
+**Her independent reproduction:**
+- She rebuilt all 149 development and validation games.
+- All 36,021 validation targets matched the Phase 1 files exactly, and market forecasts agreed to within 1.11 × 10⁻¹⁶.
+
+**Resolved at integration:**
+- **Logs:** combined chronologically.
+- **Doc numbers:** 14–17 renumbered to 16–19, with references updated.
+- **Sign convention:** standardized.
+- **Out-of-date test-game statements:** updated with dated notes.
 
 ## 9. AI assistance
 

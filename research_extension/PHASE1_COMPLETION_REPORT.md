@@ -1,5 +1,10 @@
 # Phase 1 completion report
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 **Date:** December 14, 2026. **Scope:** corrections, data expansion and a frozen framework. **None of the five Phase 2 experiments has been started**, and no forecasting result has been computed on any test game.
 
 ## 1. What Phase 1 established

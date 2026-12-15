@@ -1,5 +1,10 @@
 # Phase 1 verification report
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 **Scope.** This report covers the targeted checks requested after Phase 1.
 
 **Test games stay untouched.** No test game was used for evaluation, feature selection, tuning or redesign in this verification. Test games appear only in row counts and data-integrity checks.

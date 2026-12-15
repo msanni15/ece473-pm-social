@@ -1,5 +1,10 @@
 # Standardised Bluesky search: method, coverage and validation status
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 ## Method (frozen in `config/phase1_config.json`, version `std1`)
 1. **Same query types for every team:**
    - the quoted full name, e.g. `"Miami Heat"`;

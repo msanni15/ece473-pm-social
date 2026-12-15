@@ -1,0 +1,65 @@
+{
+  "status": "Frozen before any sample was drawn and before any human label exists (Dec 15, 2026). Its SHA-256 is recorded in logs/experiment_log.md and checked by code/build_validation_samples.py. Supersedes the 3-5 hour package of commit 55f737a (no labels had been entered in it).",
+  "purpose": "Independent assessment of the reliability of the automated social-media classifications. Labels are never used to modify, refit or re-evaluate any forecasting model; any re-analysis with corrected labels is exploratory and would need a new untouched sample for confirmation.",
+  "seed": 473,
+  "time_budget_minutes_per_researcher": {"core": "about 110", "optional": "about 60 more, only if time allows"},
+  "design_rules": [
+    "Both researchers receive identical samples (same rows, same order) in separate files.",
+    "Automated labels, strata and design weights are stored only in review_sealed/validation_v2/ (git-ignored).",
+    "Within each stratum, items are a simple random sample without replacement (numpy default_rng(473), one generator per task in the order listed).",
+    "Row order within each file is randomised (seed 473) so that strata are not visible from position.",
+    "Population-level estimates use inverse-probability weights (stratum population / stratum sample size); per-stratum precision is reported unweighted.",
+    "Optional samples never repeat a core item and are analysed separately (they are not representative)."
+  ],
+  "tasks": {
+    "T1_content_sentiment": {
+      "priority": 1,
+      "population": "all unique (game, post) in-game posts (observable_at between tip and final play) among relevance-retained standardized-query posts in the 351 eligible games (development, validation and test): data/processed/social/posts_features.parquet",
+      "strata": "automated content_category (8 categories)",
+      "n": 80,
+      "allocation": "6 per stratum (48), remaining 32 allocated proportionally to stratum population (largest remainder)",
+      "labels": ["content_category", "sentiment_toward_home", "sentiment_toward_away", "explicit_prediction", "availability_info", "reaction_to_game_event"],
+      "optional_sample": {"n": 30, "definition": "test-game posts only: 15 with category_confidence <= 0.35 and 15 with sentiment_target == both and abs_compound >= 0.4 (ambiguous cases in the period of the volatility result)"}
+    },
+    "T2_relevance": {
+      "priority": 2,
+      "population": "unchanged: the existing 120-post stratified relevance sample (Phase 1, sealed design review_sealed/SEALED_sample_design.csv)",
+      "n": 120,
+      "labels": ["label"],
+      "optional_sample": null
+    },
+    "T3_credible_injury": {
+      "priority": 3,
+      "population": "the 179 automated credible-source availability candidates: 76 development/validation posts (exploratory +0.049 observation) and 103 test posts, of which 101 fall in the 100 test event-minutes of the pre-specified replication",
+      "strata": {"test_event_study": "101 test posts in event-study minutes", "devval": "76 development/validation posts"},
+      "n": 30,
+      "allocation": {"test_event_study": 20, "devval": 10},
+      "labels": ["is_injury_or_availability_news", "team_affected", "implied_effect_on_team", "author_is_credible_nba_source"],
+      "optional_sample": {"n": "all remaining candidates in the test event-study stratum (81)", "definition": "same four labels, plus a source check (is_new_information, first source URL and time) for items judged genuine and credible"}
+    },
+    "T4_novelty": {
+      "priority": 4,
+      "population": "all unique in-game posts with automated novelty_class == potentially_novel in the 351 eligible games",
+      "strata": "none (simple random sample)",
+      "n": 20,
+      "labels": ["contains_game_information_beyond_score", "new_relative_to_shown_evidence", "information_type"],
+      "evidence_shown": "up to 3 earlier availability or report posts from the same game (text only, no handles) and ESPN plays from 5 minutes before to 2 minutes after",
+      "optional_sample": {"n": 20, "definition": "highest-priority candidates (credible author and availability direction), with a 2-3 minute web search for an earlier public source"}
+    },
+    "T5_author_roles": {
+      "priority": 5,
+      "population": "all authors with at least one in-game post in the 351 eligible games",
+      "strata": {"credible": "automated credible_source == True (official, journalist, analyst, including unverified variants)", "other": "all other authors"},
+      "n": 20,
+      "allocation": {"credible": 10, "other": 10},
+      "labels": ["role", "nba_specific"],
+      "optional_sample": {"n": 20, "definition": "the 20 automated-credible authors with the most in-game posts not already in the core sample"}
+    }
+  },
+  "reliability_metrics": {
+    "human_human": "percent agreement, Cohen's kappa and Gwet's AC1 (nominal labels); quadratic-weighted kappa for the -2..+2 sentiment scales; 95% item-bootstrap intervals (2,000 draws, seed 473)",
+    "automated_vs_human": "consensus = both researchers agree (or a jointly resolved label); accuracy (design-weighted where stratified) with 95% intervals; per-class precision, recall and F1; confusion matrices (automated rows x human columns); sentiment: sign agreement and Spearman correlation with the VADER compound",
+    "relevance": "existing code/score_relevance_review.py (weighted precision and recall of the relevance rule, kappa)"
+  },
+  "reduced_sample_limitations": "With n = 80 posts, an overall accuracy near 0.8 has a 95% interval of roughly +/-0.09 to +/-0.12 (wider after weighting); per-category precision rests on 6-20 posts and can only reveal gross failures; T3-T5 (n = 20-30) give proportions with intervals of roughly +/-0.15 to +/-0.22. Kappa from 80 items has a standard error of about 0.06-0.08. These samples describe reliability; they cannot validate small differences between categories."
+}

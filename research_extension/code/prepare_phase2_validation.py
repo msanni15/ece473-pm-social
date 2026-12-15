@@ -1,4 +1,7 @@
-"""Phase 2, Task 1: human-validation files (blind) + separately stored automated labels.
+"""SUPERSEDED (Dec 15, 2026) by code/build_validation_samples.py (streamlined protocol). Kept for the record; its CSV
+outputs contain post text and are git-ignored (docs/privacy/PRIVACY_REVIEW.md).
+
+Phase 2, Task 1: human-validation files (blind) + separately stored automated labels.
 
 Samples come from DEVELOPMENT and VALIDATION games only (test games are not reviewed now).
 Outputs:

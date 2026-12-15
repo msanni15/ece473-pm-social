@@ -1,5 +1,10 @@
 # Benchmark models on the corrected dataset (development → validation)
 
+> **Status update (Dec 15, 2026):**
+> - The 202 NBA test games have since been evaluated **once**, for the pre-specified hypotheses, under `config/final_holdout_spec_APPROVED.json` (`docs/15_final_holdout_results.md`).
+> - Statements below about the test games, and paths to review files, describe the state when this document was written. The current human-validation package is `review/human_validation/`.
+> - The master summary is `MASTER_RESEARCH_SUMMARY.md`.
+
 ## Design
 - **Training:** the 62 eligible development games.
 - **Evaluation:** the 87 eligible validation games, evaluated **once**.

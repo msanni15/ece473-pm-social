@@ -29,7 +29,7 @@
   - But it did not appear in validation (+0.02%). It is smaller than the pre-specified 0.5% practical threshold. And its Holm p rises to 0.12–0.18 when games that share a team are allowed to be correlated (section 6.3).
   - Volume, trade count and buying pressure showed no detectable effect.
 - **Exploratory credible-source replication: not confirmed.**
-  - The 1-minute move after automated "credible-source availability" posts was +0.049 log-odds [−0.004, +0.107], placebo p = 0.055. That is the same point estimate as in development, but the interval now includes 0. The events are automated and unverified.
+  - The 1-minute move after automated "credible-source availability" posts was +0.049 log-odds [−0.004, +0.106], placebo p = 0.055. That is the same point estimate as in development, but the interval now includes 0. The events are automated and unverified.
 
 ## 2. Decision rules (frozen) and how to read the verdicts
 
@@ -188,7 +188,7 @@ These are exploratory. In validation, the same comparisons were +0.24, −0.43 a
 | CONTENT (M3) | 1-min price | +0.050 | +0.049 [+0.007, +0.109] | 0.59 |
 | ACT (M2) | 1-min price | +0.010 | +0.014 [−0.007, +0.046] | 0.44 |
 | TIMING (M3) | 5-min price | +0.027 | +0.055 [−0.004, +0.152] | 0.26 |
-| CONTENT (M3) | 5-min price | +0.056 | +0.159 [+0.034, +0.345] | 0.075 |
+| CONTENT (M3) | 5-min price | +0.055 | +0.159 [+0.033, +0.345] | 0.075 |
 | ACT (M2) | 5-min price | +0.006 | +0.020 [−0.003, +0.062] | 0.21 |
 | ACT + CONTENT (A2) | vol5 | +0.204 | +0.216 [+0.078, +0.384] | 0.49 |
 | **ACT + CONTENT (A2)** | **rv5** | **−0.432** | **+0.022 [−0.131, +0.242]** | **<0.005 (0 of 200)** |
@@ -213,14 +213,14 @@ These are exploratory. In validation, the same comparisons were +0.24, −0.43 a
 |---|---|---|---|---|
 | Potentially novel availability posts | 204 (116) | +0.004 [−0.046, +0.050] | −0.008 [−0.095, +0.087] | 0.60 |
 | Repeated availability posts | 308 (100) | +0.002 [−0.024, +0.031] | −0.017 [−0.081, +0.043] | 0.78 |
-| **Credible-source availability posts** | 100 (64) | **+0.049 [−0.004, +0.107]** | +0.026 [−0.082, +0.136] | 0.46 |
-| Fan availability posts | 348 (131) | +0.009 [−0.022, +0.042] | +0.004 [−0.061, +0.067] | 0.48 |
+| **Credible-source availability posts** | 100 (64) | **+0.049 [−0.004, +0.106]** | +0.026 [−0.082, +0.135] | 0.46 |
+| Fan availability posts | 348 (131) | +0.009 [−0.022, +0.042] | +0.004 [−0.061, +0.066] | 0.48 |
 | Strong sentiment, no recent scoring | 286 (121) | −0.008 [−0.031, +0.017] | −0.059 [−0.153, +0.021] | 0.88 |
 | Attention bursts, no recent scoring (vs matched controls) | 330 (128), 314 matched | — | \|Δ\| difference −0.054 [−0.100, −0.005] | — |
 
 **Credible-source replication** (pre-specified single window):
-- **Development + validation:** +0.049 [+0.003, +0.103] on 76 events.
-- **Test:** +0.049 [−0.004, +0.107] on 100 events, 1-minute placebo p = 0.055.
+- **Development + validation:** +0.049 [+0.002, +0.103] on 76 events.
+- **Test:** +0.049 [−0.004, +0.106] on 100 events, 1-minute placebo p = 0.055.
 - The point estimate is identical, but the interval includes 0 and the placebo p is just above 0.05. So it is **not confirmed at the pre-specified level**.
 - It also rests on automated, unverified events: availability detected by regex, author roles by rule.
 - It stays an exploratory lead for human-verified events, not evidence that the market under-reacts to credible injury news.
@@ -336,7 +336,7 @@ These are exploratory. In validation, the same comparisons were +0.24, −0.43 a
 **Classification (automated, unverified)**
 
 6. **All content, sentiment, novelty, credibility and author-role features are rule-based** (VADER plus a sports lexicon, regex, handle/name/bio rules) and **none is human-verified**.
-   - The review files exist (`review/phase2/`) but are unlabelled.
+   - A streamlined validation package exists (`review/human_validation/`; files shared privately) but is unlabelled.
    - H3 and H4 therefore test *automated proxies*. A null for "novelty" does not show that verified new information is unhelpful.
    - Author bios are present-day, not as of the game.
 

@@ -1,4 +1,7 @@
-"""Consolidated human-validation package (independent reliability assessment of the automated classifications).
+"""SUPERSEDED (Dec 15, 2026) by code/build_validation_samples.py (streamlined protocol). Kept for the record; its CSV
+outputs contain post text and are git-ignored (docs/privacy/PRIVACY_REVIEW.md).
+
+Consolidated human-validation package (independent reliability assessment of the automated classifications).
 
 Builds review/human_validation/{alicia,misimi}/ from the original blind files (kept unchanged in review/archive/)
 plus one new file: the test-period credible-source availability candidates behind the pre-specified
