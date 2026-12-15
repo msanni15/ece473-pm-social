@@ -1,0 +1,35 @@
+{
+ "y1": {
+  "months_total": 21,
+  "months_tested": 19,
+  "first_tested_month": "2024-12",
+  "hist_test_games": 1972,
+  "hist_test_rows": 273044,
+  "P6_games": 351,
+  "P6_rows": 49208
+ },
+ "y5": {
+  "months_total": 21,
+  "months_tested": 19,
+  "first_tested_month": "2024-12",
+  "hist_test_games": 1972,
+  "hist_test_rows": 265156,
+  "P6_games": 351,
+  "P6_rows": 47804
+ },
+ "y15": {
+  "months_total": 21,
+  "months_tested": 19,
+  "first_tested_month": "2024-12",
+  "hist_test_games": 1972,
+  "hist_test_rows": 245436,
+  "P6_games": 351,
+  "P6_rows": 44294
+ },
+ "rv5": {
+  "months_tested": 19,
+  "first_tested_month": "2024-12",
+  "hist_test_games": 1972,
+  "hist_test_rows": 264959
+ }
+}

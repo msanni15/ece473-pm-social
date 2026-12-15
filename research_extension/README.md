@@ -15,6 +15,12 @@
 > - **Convention:** all percentages are changes in forecasting error; negative = improvement.
 > - **Consistency check:** `code/verify_final_consistency.py`.
 >
+> **Historical replication (branch `historical-nba-replication`, Dec 15, 2026):** the frozen NBA experiments were rerun with forward chaining on 2,071 eligible 2024-25 and 2025-26 games (1,972 test games).
+> - **Results:** [`docs/historical/HISTORICAL_REPLICATION_RESULTS.md`](docs/historical/HISTORICAL_REPLICATION_RESULTS.md). The rv5 volatility result does not replicate (+0.03% [−0.02, +0.09]). No social feature improves price forecasts.
+> - **Specification:** `config/historical_replication_spec.json`.
+> - **Aggregates and figures:** `results/historical/`, `figures/historical/`.
+> - **Notes for integrating Misimi's branch:** [`docs/historical/COORDINATION_MISIMI.md`](docs/historical/COORDINATION_MISIMI.md).
+>
 > The Phase 1 text below is kept as written. Its statement that the test split was not evaluated was true at the time; it no longer is.
 
 **Purpose:** Phase 1 corrects methodological weaknesses in the original 66-game study, expands the dataset to the 2026-27 NBA season to date, and freezes a common experimental framework for the five Phase 2 experiments:

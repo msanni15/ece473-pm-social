@@ -1,0 +1,21 @@
+slug,period,n_trades_hf,n_trades_cached,equal,abs_diff
+nba-lac-sac-2024-11-08,2024-25 regular,492,492,True,0
+nba-mem-lal-2024-11-13,2024-25 regular,836,836,True,0
+nba-mem-chi-2024-11-23,2024-25 regular,887,887,True,0
+nba-por-hou-2024-11-23,2024-25 regular,937,937,True,0
+nba-was-ind-2024-11-24,2024-25 regular,405,405,True,0
+nba-orl-cha-2024-11-25,2024-25 regular,922,922,True,0
+nba-mia-cha-2024-11-27,2024-25 regular,930,930,True,0
+nba-hou-phi-2024-11-27,2024-25 regular,911,911,True,0
+nba-hou-lac-2024-12-08,2024-25 regular,896,896,True,0
+nba-por-lal-2024-12-08,2024-25 regular,799,799,True,0
+nba-mia-hou-2024-12-29,2024-25 regular,1284,1284,True,0
+nba-lal-cha-2025-01-27,2024-25 regular,871,871,True,0
+nba-sac-bkn-2025-01-27,2024-25 regular,997,997,True,0
+nba-det-atl-2025-02-23,2024-25 regular,1496,1496,True,0
+nba-cha-atl-2025-03-12,2024-25 regular,917,917,True,0
+nba-lac-cle-2025-03-30,2024-25 regular,988,988,True,0
+nba-mia-bos-2025-04-02,2024-25 regular,792,792,True,0
+nba-mem-det-2025-04-05,2024-25 regular,1339,1339,True,0
+nba-was-ind-2025-04-08,2024-25 regular,833,833,True,0
+nba-det-mil-2025-04-13,2024-25 regular,707,707,True,0

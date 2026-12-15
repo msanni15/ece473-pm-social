@@ -1,0 +1,44 @@
+{
+ "A_independent_recomputation": {
+  "games": 2072,
+  "minutes_with_trade": 523381,
+  "exact_matches": 523381,
+  "share_exact": 1.0,
+  "games_all_exact": 2072,
+  "max_abs_diff": 0.0
+ },
+ "B_points_compared": 288547,
+ "B_games": 2072,
+ "B_all_points": {
+  "vs_our_end_of_minute": {
+   "median": 0.01,
+   "share_le_0.01": 0.479,
+   "share_le_0.03": 0.808
+  },
+  "vs_our_previous_minute": {
+   "median": 0.005,
+   "share_le_0.01": 0.638,
+   "share_le_0.03": 0.93
+  },
+  "vs_our_last_trade_at_snapshot_time": {
+   "median": 0.005,
+   "share_le_0.01": 0.642,
+   "share_le_0.03": 0.936
+  }
+ },
+ "B_points_gt_3c_vs_end_of_minute": {
+  "n": 55384,
+  "share": 0.1919,
+  "same_points_vs_last_trade_at_snapshot_time": {
+   "median": 0.0114,
+   "share_le_0.01": 0.415,
+   "share_le_0.03": 0.796
+  },
+  "median_intra_minute_range": 0.06,
+  "median_intra_minute_range_other_points": 0.0108,
+  "median_trades_in_minute": 14.0,
+  "median_secs_since_trade_at_snapshot": 3.0
+ },
+ "B_games_possible_token_inversion": 0,
+ "B_games_with_majority_points_gt_3c": 6
+}

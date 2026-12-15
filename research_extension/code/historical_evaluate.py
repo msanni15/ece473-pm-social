@@ -227,17 +227,19 @@ def placebo_fc(p, groups):
         rows = rows[rows.period != P6].reset_index(drop=True)
         base_feats = G["TRADE_A2"] if base == "A2" else (M3 if base == "M3" else M2)
 
+        folds = [m for m in sorted(rows.month.unique()) if rows[rows.month < m].slug.nunique() >= MIN_PRIOR_GAMES]
+        # the reference model uses no shifted feature, so (as in rx_framework.placebo_test) it is fitted once per fold
+        base_pred = {m: fw.fit_predict(rows[rows.month < m].reset_index(drop=True), rows[rows.month == m].reset_index(drop=True),
+                                       base_feats, target, "ridge") for m in folds}
+
         def run(rr, shift_rng=None):
             preds_b, preds_a, ys = [], [], []
-            for m in sorted(rr.month.unique()):
-                prior = rr[rr.month < m]
-                if prior.slug.nunique() < MIN_PRIOR_GAMES:
-                    continue
+            for m in folds:
                 te = rr[rr.month == m].reset_index(drop=True)
-                tr = prior.reset_index(drop=True)
+                tr = rr[rr.month < m].reset_index(drop=True)
                 if shift_rng is not None:
                     tr, te = fw.placebo_shift(tr, extra, shift_rng), fw.placebo_shift(te, extra, shift_rng)
-                preds_b.append(fw.fit_predict(tr, te, base_feats, target, "ridge"))
+                preds_b.append(base_pred[m])
                 preds_a.append(fw.fit_predict(tr, te, base_feats + extra, target, "ridge"))
                 ys.append(te[target].to_numpy())
             b, a, y = map(np.concatenate, (preds_b, preds_a, ys))
@@ -248,7 +250,7 @@ def placebo_fc(p, groups):
         res.append({"group": name, "base": base, "target": target, "actual_change_pct": actual, "placebo_mean": dist.mean(),
                     "placebo_q025": np.quantile(dist, .025), "placebo_q975": np.quantile(dist, .975), "placebo_min": dist.min(),
                     "p_placebo_le_actual": float((dist <= actual).mean()), "n_placebo": 200})
-        pd.DataFrame(res).to_csv(OUT / "placebo_tests.csv", index=False)
+        pd.DataFrame(res).to_csv(OUT / f"placebo_{name}_{target}.csv", index=False)
         print(res[-1], flush=True)
     return pd.DataFrame(res)
 
@@ -278,6 +280,7 @@ def rehearsal():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["rehearsal", "main", "placebo"])
+    ap.add_argument("--group", type=int, default=None, help="placebo: run only this group index (parallel processes)")
     a = ap.parse_args()
     assert hashlib.sha256(SPEC.read_bytes()).hexdigest() == SPEC_SHA, "historical spec changed"
     OUT.mkdir(parents=True, exist_ok=True)
@@ -287,9 +290,10 @@ def main():
     p, meta = load()
     dates = meta.game_date_local
     if a.mode == "placebo":
-        placebo_fc(p, [("ACT+CONTENT", "A2", G["ACT"] + G["CONTENT"], "rv5"), ("ACT+CONTENT", "A2", G["ACT"] + G["CONTENT"], "vol5"),
+        groups = [("ACT+CONTENT", "A2", G["ACT"] + G["CONTENT"], "rv5"), ("ACT+CONTENT", "A2", G["ACT"] + G["CONTENT"], "vol5"),
                        ("TIMING", "M3", G["TIMING"], "y1"), ("CONTENT", "M3", G["CONTENT"], "y1"), ("ACT", "M2", G["ACT"], "y1"),
-                       ("TIMING", "M3", G["TIMING"], "y5"), ("CONTENT", "M3", G["CONTENT"], "y5"), ("ACT", "M2", G["ACT"], "y5")])
+                  ("TIMING", "M3", G["TIMING"], "y5"), ("CONTENT", "M3", G["CONTENT"], "y5"), ("ACT", "M2", G["ACT"], "y5")]
+        placebo_fc(p, groups if a.group is None else [groups[a.group]])
         return
     trading(p, meta, dates)
     price(p, meta, dates)

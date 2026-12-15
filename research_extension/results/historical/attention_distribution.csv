@@ -1,0 +1,17 @@
+period,attention_group,games
+2024-25 postseason,zero,0
+2024-25 postseason,low (1-9),0
+2024-25 postseason,medium (10-49),0
+2024-25 postseason,high (>=50),72
+2024-25 regular,zero,0
+2024-25 regular,low (1-9),0
+2024-25 regular,medium (10-49),44
+2024-25 regular,high (>=50),695
+2025-26 postseason,zero,0
+2025-26 postseason,low (1-9),0
+2025-26 postseason,medium (10-49),0
+2025-26 postseason,high (>=50),91
+2025-26 regular,zero,0
+2025-26 regular,low (1-9),0
+2025-26 regular,medium (10-49),200
+2025-26 regular,high (>=50),969

@@ -127,6 +127,9 @@ def panel(keep, m, p, w, c):
     m = m.copy()
     m["minute"] = rx.utc(m.minute)
     m["game_start_utc"] = m.slug.map(info.game_start_utc).pipe(rx.utc)
+    for col in ("espn_wp_home", "p_home", "logit_p", "p_last", "p_vwap", "p_med5"):   # typing only (all-missing columns arrive as object)
+        if col in m:
+            m[col] = pd.to_numeric(m[col], errors="coerce")
     std = p[p.retained] if len(p) else p
     cov = dd.std_coverage(w, m[["slug", "minute"]])
     act = dd.social_minutes(std, m, "observable_at", cov)

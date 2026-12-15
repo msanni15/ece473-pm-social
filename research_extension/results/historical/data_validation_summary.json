@@ -1,0 +1,28 @@
+{
+ "games_checked_prices": 707,
+ "matched_minutes": 94064,
+ "median_of_game_median_abs_diff": 0.010871890600000045,
+ "mean_share_within_0.01": 0.4732149544824284,
+ "mean_share_within_0.03": 0.802129741876273,
+ "by_period": {
+  "2024-25 postseason": {
+   "median_abs_diff": 0.01,
+   "share_within_0.01": 0.4793
+  },
+  "2024-25 regular": {
+   "median_abs_diff": 0.015,
+   "share_within_0.01": 0.3396
+  },
+  "2025-26 postseason": {
+   "median_abs_diff": 0.005,
+   "share_within_0.01": 0.5629
+  },
+  "2025-26 regular": {
+   "median_abs_diff": 0.01,
+   "share_within_0.01": 0.4963
+  }
+ },
+ "games_checked_trades": 20,
+ "trade_counts_equal_share": 1.0,
+ "trade_count_median_abs_diff": 0.0
+}

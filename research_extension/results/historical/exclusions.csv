@@ -1,0 +1,26 @@
+candidate_exclusion,n,stage,market_failure,index
+duplicate re-listing of a game (other listing holds >= 99% of volume),195,E1/candidate,,
+no matching ESPN event,95,E1/candidate,,
+"not a regular-season, play-in or playoff game (ESPN season type 1)",64,E1/candidate,,
+"outcome labels ['Yes', 'No'] are not two team nicknames",51,E1/candidate,,
+more than one substantive moneyline market for this game,24,E1/candidate,,
+no game date,6,E1/candidate,,
+slug home/away disagrees with ESPN,2,E1/candidate,,
+"outcome labels ['Holmgren', 'Wembanyama'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['SGA', 'Giannis'] are not two team nicknames",1,E1/candidate,,
+"outcome labels [""Kenny's Young Stars"", ""Chuck's Global Stars""] are not",1,E1/candidate,,
+"outcome labels [""Shaq's OGs"", ""Candace's Rising Stars""] are not two te",1,E1/candidate,,
+"outcome labels ['Twolves', 'Lakers'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['Lakers', 'Twolves'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['Siakam', 'Williams'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['Nets', 'PHO'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['Lakers', 'PHO'] are not two team nicknames",1,E1/candidate,,
+"outcome labels ['Team World', 'Team USA Stars'] are not two team nickn",1,E1/candidate,,
+"outcome labels ['Team World', 'Team USA Stripes'] are not two team nic",1,E1/candidate,,
+"outcome labels ['Team USA Stars', 'Team USA Stripes'] are not two team",1,E1/candidate,,
+,12,market collection,unknown: IndexError('single positional indexer is out-of-bounds'),
+,6,market collection,trades: RuntimeError('no trades returned'),
+,6,market collection,"unknown: AttributeError(""'DataFrame' object has no attribute 'ts'"")",
+,24,eligibility,,E2 fail
+,541,eligibility,,E3 fail (<80% in-game minutes with a trade or identity check)
+,1,eligibility,,E4 fail (failed Bluesky window)
