@@ -1,0 +1,4 @@
+state,market_id,question,volume,trades,days,hours,minutes,news,eligible,query_records,unique_dated,in_window,posts,authors,topic,source,novel,directional_tone
+Texas,630963,Will the Democrats win the Texas Senate race in 2026?,10065616.121968,8991,15,359,4043,380,True,30372,17499,17488,10987,5880,977,321,10067,1014
+Michigan,630805,Will the Democrats win the Michigan Senate race in 2026?,7920536.942460999,7008,15,341,3300,994,True,56303,39655,39629,22418,10419,4214,523,20406,2246
+Alaska,634976,Will Mary Peltola win the Alaska Senate race in 2026?,6319556.536276001,2687,15,284,1221,490,True,29010,17594,17582,10854,5738,2656,739,9596,1661

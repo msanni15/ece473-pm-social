@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-14",
+  "status": "Exploratory, specified before pilot collection or scoring. No final testing.",
+  "E6": {
+    "selection": "Top three state Senate events by summed eligible volume in Phase 1, one Democratic Yes contract each. Retain only with complete cursor chain back to start, trades on >=12 UTC dates, >=50% hours traded and complete search windows. Report exclusions. No performance-based substitutions.",
+    "queries": {
+      "Texas": ["James Talarico", "Ken Paxton", "Texas Senate"],
+      "Michigan": ["Abdul El-Sayed", "Mike Rogers", "Michigan Senate"],
+      "Alaska": ["Mary Peltola", "Dan Sullivan", "Alaska Senate"]
+    },
+    "start": "2026-10-20T00:00:00Z",
+    "split": "2026-10-30T00:00:00Z",
+    "end": "2026-11-04T00:00:00Z",
+    "grid": "UTC hourly, horizons 1 (primary), 6 and 24 hours. UTC minute, horizons 1,5,15 minutes as descriptive comparisons. Forecast at right edge, no target crossing split or sample end. Same time split across states.",
+    "market": "Last trade, forward carry only, 0.01 clip, Yes logit change. Five most recent changes, log trades, log USD, normalized signed USD flow and lag, price level, staleness, elapsed market age, time to Nov 4 UTC (scheduled endpoint proxy), daily cycle, election day, state indicators. Include independent news counts if complete timestamp coverage.",
+    "social": "Quoted search, literal case-insensitive full candidate or race phrase, max(created,indexed), deduplicate by URI. Current bar log count and distinct authors, candidate imbalance and lag, log poll/endorsement/results terms, directional lexical sentiment, log first-seen normalized text, log links to government or major news domains, prior four bars log count. Also activity alone (first four).",
+    "evaluation": "Paired ridge alpha 1 training-only scaling, primary pooled logit RMSE, logit MAE and both on probability scale. Improvement = 100*(1-augmented/base). Race breakdown and leave-one-race-out evaluation sensitivity; one shared election precludes population intervals. Compare to published Phase 1 validation M3 vs M2 at common horizons only."
+  },
+  "E2": {
+    "sample": "Only eligible development and validation, never test. Official r/nba and home/away subreddit game threads with both teams and game date. Require complete tree and time coverage. Exclude edits, deleted text, bot scoreboards. If blocked probe historical public Mastodon team and NBA hashtags.",
+    "rules": "UTC creation time for Reddit, later of creation and indexing for Bluesky. Deduplicate by ID per game. Explicit home/away team names or nicknames, ambiguous references neutral. Same log post counts, log distinct authors, signed imbalance and lag for both. Add separately and jointly to M2 at 1,5,15 minutes. Volume sensitivity sample min platform count per game-minute without replacement seed 473. Phase 2 metrics and game/date resampling."
+  }
+}

@@ -1,0 +1,7 @@
+split,minutes,rows,games,shared_minutes,shared_games,shared_pct,pairs,Bluesky_posts,Bluesky_author_count,Bluesky_active_minutes,Bluesky_games,Bluesky_shared_authors,Mastodon_posts,Mastodon_author_count,Mastodon_active_minutes,Mastodon_games,Mastodon_shared_authors
+development,1,8787,62,27,13,0.3072721065209969,27,5114,1863,3432,62,36,40,9,39,18,7
+validation,1,12529,87,55,24,0.43898156277436345,57,8562,2810,5374,87,92,81,22,79,28,18
+development,5,8539,62,26,13,0.30448530272865676,26,4892,1785,3310,62,27,39,9,38,18,7
+validation,5,12181,87,53,24,0.43510385025859943,55,8284,2746,5207,87,87,78,22,76,27,18
+development,15,7919,62,23,13,0.29044071221113776,23,4515,1672,3061,62,23,34,9,34,18,7
+validation,15,11311,87,51,23,0.450888515604279,53,7606,2584,4793,87,84,76,21,74,26,17
