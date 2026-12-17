@@ -1,0 +1,16 @@
+social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
+
+2026-12-17 · contract 1.1.0 · private verification only · 2024-25
+
+| Local game date | Source | Windows | Failed | Truncated | Query rows | Unique posts | Claim posts | Claim clusters |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Mar 10 LAL–BKN | Bluesky | 7 | 0 | 0 | 524 | 320 | 5 | 4 |
+| Mar 10 LAL–BKN | Mastodon | 4 | 0 | 0 | 98 | 95 | 0 | 0 |
+| Apr 21 LAC–DEN | Bluesky | 5 | 0 | 0 | 225 | 173 | 0 | 0 |
+| Apr 21 LAC–DEN | Mastodon | 3 | 0 | 0 | 104 | 102 | 0 | 0 |
+
+- Partial rosters only. March used two players and April used one. Both used team searches and public hashtags. Counts measure search returns. No full-archive coverage or manual claim validation is implied.
+- A preliminary Bluesky cursor request returned HTTP 403. The final searches used time subdivision. Social reruns made zero new requests. The synthetic 30-day test covered 210 queries.
+- Apr 21 Kalshi returned 388 one-minute closes across two team markets over the 48-hour window. Both windows succeeded. A preliminary inventory probe combining event and series filters returned HTTP 400. The pilot used the event filter alone. The full collector uses the series filter alone.
+- Reddit access pending. No application submitted, credentials created, requests scheduled or posts collected.
+- Full reference shards, confirmatory coverage, Kalshi mapping rate and independent labels pending. Verification files stay under the ignored data root.
