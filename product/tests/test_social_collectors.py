@@ -1,0 +1,159 @@
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+import requests
+
+from product import contract
+from product.collectors.social import bluesky, mastodon
+from product.collectors.social.common import iso, roster, table_path, utc
+from product.collectors.social.run_shards import collect_query, records, social_shard
+
+FIX = Path(__file__).resolve().parents[1] / "fixtures"
+END = utc("2025-04-22T01:00:00Z")
+START = END - timedelta(hours=24)
+
+
+def result(key, ts):
+    return {"uri": "at://did:plc:example/app.bsky.feed.post/" + key,
+            "author": {"did": "did:plc:example"}, "indexedAt": iso(ts),
+            "record": {"createdAt": iso(ts - timedelta(days=2)), "text": "Sample Player out"}}
+
+
+def test_roster_and_queries():
+    g = records(FIX / "games.csv", "games")[0]
+    players = records(FIX / "players.csv", "players")
+    players.append(dict(players[0], name="Old Player", valid_to="2025-10-31"))
+    players.append(dict(players[0], name="New Player", valid_from="2025-11-02"))
+    queries = bluesky.queries(g, roster(g, players))
+    assert queries['"Jordan Doe"'] == queries['"jdoe"'] == "player"
+    assert queries['"Boston Celtics"'] == queries["Magic"] == "team"
+    assert not any("Player" in q or "Poe" in q for q in queries)
+
+
+def test_split_without_cursor_and_truncation():
+    calls = []
+
+    def get(url, **params):
+        assert "cursor" not in params
+        start, end = utc(params["since"]), utc(params["until"])
+        calls.append((end - start).total_seconds() / 60)
+        return {"posts": [result(str(i), start) for i in range(100)] if start == START else []}
+
+    rows, status = bluesky.collect(get, "test", START, END)
+    assert calls[:5] == [1440, 60, 15, 5, 1]
+    assert status == "truncated" and len(rows) == 100
+
+
+def test_failure_during_subdivision_is_missing():
+    def get(url, **params):
+        if utc(params["until"]) == END:
+            return {"posts": [result("1", START)] * 100}
+        raise requests.Timeout()
+
+    data = collect_query(bluesky, get, "test", "bluesky", "test", "player", START, END)
+    assert data["window"]["status"] == "failed"
+    assert data["window"]["n_items"] == ""
+    assert not data["posts"]
+
+
+def test_observable_time_is_indexed_not_author_time():
+    def get(url, **params):
+        return {"posts": [result("1", START), result("2", END), result("1", START)]}
+
+    rows, status = bluesky.collect(get, "test", START, END)
+    assert len(rows) == 1 and rows[0]["observable_utc"] == iso(START)
+    assert rows[0]["created_utc"] < iso(START)
+
+
+def test_month_round_trip_and_restart(tmp_path):
+    games = records(FIX / "games.csv", "games")
+    players = records(FIX / "players.csv", "players")
+    args = (games, players, "2025-26", "2025-11")
+
+    def get(url, **p):
+        if p["q"] == "Magic":
+            raise requests.Timeout()
+        if p["q"] not in ('"Jordan Doe"', '"jdoe"'):
+            return {"posts": []}
+        item = result("1", utc(p["since"]))
+        item["record"]["text"] = "Jordan Doe (ankle) will not play tonight vs Boston"
+        return {"posts": [item]}
+
+    count, states = social_shard(tmp_path, bluesky, get, *args)
+    assert count == 2 and states == {"ok": 12, "failed": 1}
+    path = table_path(tmp_path, "social_posts", "bluesky", *args[-2:])
+    posts = contract.read(path, "social_posts")
+    assert set(posts.availability_claim) == {"out"}
+    assert set(posts.near_duplicate.str.lower()) == {"false"}
+    before = path.read_bytes()
+    assert social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args) == (count, states)
+    assert path.read_bytes() == before
+
+
+def test_same_news_across_sources(tmp_path):
+    games = records(FIX / "games.csv", "games")[:1]
+    players = records(FIX / "players.csv", "players")
+    key = "2025-26", "2025-11"
+    ts = utc(games[0]["tipoff_utc"]) - timedelta(hours=1)
+    text = "Jordan Doe out tonight " + "example " * 40
+
+    def get(url, **p):
+        if "bsky.app" in url:
+            item = result("news", ts)
+            item["record"]["text"] = text
+            return {"posts": [item] if p["q"] == '"Jordan Doe"' else []}
+        earlier = ts - timedelta(minutes=5)
+        sid = int(earlier.timestamp() * 1000) << 16
+        if not url.endswith("/nba") or int(p["max_id"]) <= sid:
+            return []
+        return [dict(id=str(sid), uri="https://example.invalid/m", account={"id": "1"},
+                     visibility="public", created_at=iso(earlier), content=text)]
+
+    for service in (bluesky, mastodon):
+        social_shard(tmp_path, service, get, games, players, *key)
+    b, m = [records(table_path(tmp_path, "social_posts", service, *key), "social_posts")[0]
+            for service in ("bluesky", "mastodon")]
+    assert len(b["text_excerpt"]) == 280
+    assert b["duplicate_of"] == m["post_id"]
+    assert b["cluster_id"] == m["cluster_id"] != ""
+
+
+def test_restriction_stops_and_records_missing(tmp_path):
+    games = records(FIX / "games.csv", "games")
+    players = records(FIX / "players.csv", "players")
+    key = "2025-26", "2025-11"
+
+    def get(url, **params):
+        assert not get.blocked
+        get.blocked = True
+        raise requests.HTTPError()
+
+    get.blocked = False
+    with pytest.raises(SystemExit):
+        social_shard(tmp_path, bluesky, get, games, players, *key)
+    row, = records(table_path(tmp_path, "collection_windows", "bluesky", *key),
+                   "collection_windows")
+    assert row["status"] == "failed" and row["n_items"] == ""
+
+
+def test_full_synthetic_month_restarts_without_requests(tmp_path):
+    base = records(FIX / "games.csv", "games")[0]
+    players = records(FIX / "players.csv", "players")
+    games = []
+    for day in range(1, 31):
+        date = f"2025-11-{day:02d}"
+        games.append(dict(base, game_id=f"nba-bos-orl-{date}", game_date_local=date,
+                          tipoff_utc=f"{date}T23:00:00Z"))
+
+    def get(url, **params):
+        if params["q"] != '"Jordan Doe"':
+            return {"posts": []}
+        item = result(params["since"][:10], utc(params["since"]))
+        item["record"]["text"] = "Jordan Doe out"
+        return {"posts": [item]}
+
+    args = games, players, "2025-26", "2025-11"
+    expected = (30, {"ok": 210})
+    assert social_shard(tmp_path, bluesky, get, *args) == expected
+    assert social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args) == expected

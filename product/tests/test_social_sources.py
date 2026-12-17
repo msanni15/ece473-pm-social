@@ -1,0 +1,85 @@
+from datetime import timedelta
+
+import requests
+
+from product import contract
+from product.collectors.social import mastodon, kalshi
+from product.collectors.social.common import iso, table_path, utc
+
+GAME = dict(game_id="nba-lac-den-2025-04-21", game_date_local="2025-04-21",
+            away="lac", home="den", tipoff_utc="2025-04-22T02:00:00Z")
+END = utc(GAME["tipoff_utc"])
+START = END - timedelta(hours=48)
+EVENT = "KXNBAGAME-25APR21LACDEN"
+
+
+def test_inventory_both_apis_pagination_and_game_date(caplog):
+    def get(url, **params):
+        if "historical" in url:
+            return dict(markets=[dict(event_ticker=EVENT, ticker=EVENT + "-LAC")])
+        if "cursor" in params:
+            return dict(markets=[dict(event_ticker=EVENT, ticker=EVENT + "-XYZ")])
+        return dict(markets=[dict(event_ticker=EVENT, ticker=EVENT + "-DEN")], cursor="next")
+
+    mapped = kalshi.map_markets([GAME], kalshi.inventory(get))
+    assert set(mapped[GAME["game_id"]]) == {
+        (EVENT + "-DEN", "den", False), (EVENT + "-LAC", "lac", True)}
+    assert EVENT + "-XYZ" in caplog.text
+
+
+def test_candle_prices_and_restart(tmp_path):
+    calls = []
+
+    def get(url, **params):
+        if url.endswith("/markets"):
+            return dict(markets=[dict(event_ticker=EVENT, ticker=EVENT + "-DEN")])
+        calls.append(url)
+        assert "historical" in url and params["period_interval"] == 1
+        assert params["start_ts"] == int(START.timestamp())
+        bar = dict(end_period_ts=int(END.timestamp()), price={"close": "0.56"},
+                   yes_bid={"close": "0.55"}, yes_ask={"close": "0.57"}, volume="1.25")
+        return dict(candlesticks=[bar, dict(bar, end_period_ts=bar["end_period_ts"]+60),
+                                  dict(bar, price={"close": None})])
+
+    key = ("2024-25", "2025-04")
+    for _ in range(2):
+        kalshi.collect_prices(tmp_path, {key: [GAME]}, get)
+    assert len(calls) == 1
+    rows = contract.read(table_path(tmp_path, "market_prices", "kalshi", *key), "market_prices")
+    assert len(rows) == 1
+    row = rows.iloc[0]
+    assert (row.price, row.bid, row.ask, row.volume) == ("0.56", "0.55", "0.57", "1.25")
+    assert row.outcome_team == "den" and row.ts_utc == iso(END)
+    assert kalshi.close({"close": 1}) == .01
+    assert kalshi.close({"close_dollars": "1.0000"}) == 1
+    assert kalshi.close({}) == ""
+
+
+def test_failed_candles_are_missing():
+    def timeout(*args, **kwargs):
+        raise requests.Timeout()
+
+    result = kalshi.fetch_market(timeout, GAME, EVENT + "-DEN", "den", True, START, END)
+    assert result["window"]["status"] == "failed"
+    assert result["window"]["n_items"] == ""
+
+
+def test_mastodon_timestamp_visibility_and_paging():
+    mid = END - timedelta(hours=1)
+    sid = int(mid.timestamp() * 1000) << 16
+    row = dict(id=str(sid), uri="https://example.invalid/1", visibility="public",
+               created_at=iso(mid), content="<p>A &amp; B<br>status</p>", account={"id": "123"})
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        if len(calls) > 1:
+            return []
+        return [row, row, dict(row, uri="2", edited_at=iso(END)),
+                dict(row, uri="3", visibility="private"), dict(row, uri="4", created_at=iso(END)),
+                dict(row, uri="5", reblog={"id": "another"})]
+
+    rows, status = mastodon.collect(get, "#nba", START, END)
+    assert len(rows) == 1 and rows[0]["text_excerpt"] == "A & B\nstatus"
+    assert rows[0]["observable_utc"] == iso(mid)
+    assert status == "ok" and calls[1]["max_id"] == str(sid)
