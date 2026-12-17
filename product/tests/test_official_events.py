@@ -18,6 +18,8 @@ PLAYERS = pd.DataFrame([
      "valid_from": "2024-10-01", "valid_to": None},
     {"player_id": "espn:2", "name": "Otto Porter Jr.", "name_normalized": "otto porter jr", "team": "det",
      "valid_from": "2024-10-01", "valid_to": None},
+    {"player_id": "espn:4", "name": "Yang Hansen", "name_normalized": "yang hansen", "team": "det",
+     "valid_from": "2024-10-01", "valid_to": None},
     {"player_id": "espn:3", "name": "Jaden McDaniels", "name_normalized": "jaden mcdaniels", "team": "det",
      "valid_from": "2024-10-01", "valid_to": None},
 ])
@@ -77,3 +79,8 @@ def test_name_and_team_tidying_for_spaceless_pdfs():
 def test_camel_case_surnames_match_without_spaces():
     ev, stats = run(rep("a", "2025-01-10T18:30:00Z", [("McDaniels,Jaden", "out"), ("PorterJr.,Otto", "out")]))
     assert set(ev.player_id) == {"espn:3", "espn:2"} and stats["player_rows_unmatched"] == 0
+
+
+def test_surname_first_names_match():
+    ev, stats = run(rep("a", "2025-01-10T18:30:00Z", [("Yang, Hansen", "out")]))
+    assert list(ev.player_id) == ["espn:4"] and stats["player_rows_unmatched"] == 0

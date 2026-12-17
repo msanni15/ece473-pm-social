@@ -80,9 +80,13 @@ def match_players(rep: pd.DataFrame, players: pd.DataFrame) -> pd.Series:
     # (McDaniels, DeRozan, LaVine), so "jaden mcdaniels" and "jaden mc daniels" must be the same key
     players["key"] = players.name_normalized.str.replace(" ", "", regex=False)
     rep_norm = rep.player.fillna("").map(lambda s: normalize(tidy_name(s)).replace(" ", "") if s else "")
+    # surname-first names (e.g. ESPN "Yang Hansen" vs report "Yang, Hansen" -> "hansen yang"): try reversed order
+    rep_rev = rep.player.fillna("").map(lambda s: normalize(s.replace(",", " ")).replace(" ", "") if s else "")
     by_name = players.groupby("key")
     out = []
-    for nm, team, day in zip(rep_norm, rep.team_key, rep.date_key):
+    for nm, rev, team, day in zip(rep_norm, rep_rev, rep.team_key, rep.date_key):
+        if nm not in by_name.groups and rev in by_name.groups:
+            nm = rev
         if not nm or nm not in by_name.groups:
             out.append(None); continue
         cand = by_name.get_group(nm)

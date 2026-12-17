@@ -22,3 +22,5 @@ data/processed/final_replication/bluesky_posts.parquet
 # Courtside product (Dec 17, 2026): all collected data lives outside git (COURTSIDE_DATA, default product/data_private).
 product/data_private/
 product/**/raw/
+# exported app data is published only after Alicia approves (derived, but still a public release)
+product/app/site/data/

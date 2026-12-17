@@ -220,6 +220,15 @@ def main():
     sp = spells(pd.concat(all_app, ignore_index=True), pd.concat(all_roster, ignore_index=True), games, today)
     games = games.drop(columns="_completed")
     players = sp[list(contract.SCHEMAS["players"])].drop_duplicates(["player_id", "team", "valid_from"])
+    # keep seasons that were not rebuilt in this run (the daily job rebuilds only the current season)
+    if (OUT / "games.csv").exists():
+        old_g = pd.read_csv(OUT / "games.csv", dtype=str)
+        old_g = old_g[~old_g.season.isin(args.seasons)]
+        games = pd.concat([old_g, games], ignore_index=True).sort_values("tipoff_utc")
+        first = games[games.season.isin(args.seasons)].game_date_local.min()
+        old_p = pd.read_csv(OUT / "players.csv", dtype=str)
+        old_p = old_p[old_p.valid_to.notna() & (old_p.valid_to < first)]
+        players = pd.concat([old_p, players], ignore_index=True).drop_duplicates(["player_id", "team", "valid_from"])
     for df, table in ((games, "games"), (players, "players")):
         errs = contract.validate(df.astype(object).where(df.notna(), None), table)
         if errs:

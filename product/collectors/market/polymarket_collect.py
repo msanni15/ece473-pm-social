@@ -79,12 +79,13 @@ def get(url, params, interval=0.25):
     return None
 
 
-def cached(name: str, fn):
+def cached(name: str, fn, final: bool = True):
+    """File cache. final=False (data still changing, e.g. a game not yet played) skips writing."""
     p = RAW / name
     if p.exists():
         return json.loads(gzip.decompress(p.read_bytes()))
     obj = fn()
-    if obj is not None:
+    if obj is not None and final:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(gzip.compress(json.dumps(obj).encode()))
     return obj
@@ -102,7 +103,7 @@ def market_for(game) -> dict | None:
     return row
 
 
-def trades(cid: str, start: pd.Timestamp) -> dict | None:
+def trades(cid: str, start: pd.Timestamp, final: bool = True) -> dict | None:
     def fetch():
         out, cursor, more = [], None, False
         while True:
@@ -120,7 +121,7 @@ def trades(cid: str, start: pd.Timestamp) -> dict | None:
             cursor = res["pagination"]["next_cursor"]
         return {"complete_back_to_start": (not more) or bool(out and min(t["timestamp"] for t in out) < start.timestamp()),
                 "trades": out}
-    return cached(f"trades_v2/{cid}.json", fetch)
+    return cached(f"trades_v2/{cid}.json", fetch, final)
 
 
 def collect(games: pd.DataFrame, run_id: str):
@@ -134,7 +135,7 @@ def collect(games: pd.DataFrame, run_id: str):
             continue
         mk.append({"game_id": g.game_id, "condition_id": m["condition_id"], "token_home": m["token_home"],
                    "token_away": m["token_away"], "volume": m["volume"], "exclusion": None})
-        t = trades(m["condition_id"], start)
+        t = trades(m["condition_id"], start, final=pd.Timestamp.now(tz="UTC") > tip + pd.Timedelta(hours=2))
         ok = t is not None
         kept = [x for x in (t or {}).get("trades", []) if start.timestamp() <= x["timestamp"] <= tip.timestamp()]
         win.append({"run_id": run_id, "platform": "polymarket", "query": f"v2/trades:{m['condition_id']}",
@@ -170,8 +171,13 @@ def collect(games: pd.DataFrame, run_id: str):
 def write(df: pd.DataFrame, table: str, path: Path):
     if df.empty:
         return
-    df = df[list(contract.SCHEMAS[table])].drop_duplicates(contract.KEYS[table])
-    errs = contract.validate(df.astype(str).where(df.notna(), None), table)
+    df = df[list(contract.SCHEMAS[table])].astype(str).where(df.notna(), None)
+    if path.exists():  # merge: partial runs (e.g. the live job's --max-games) must not drop earlier games
+        old = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
+        old = old.astype(object).where(old.notna(), None)
+        df = pd.concat([old, df], ignore_index=True)
+    df = df.drop_duplicates(contract.KEYS[table], keep="last")
+    errs = contract.validate(df, table)
     if errs:
         raise SystemExit(f"{table} failed the contract:\n" + "\n".join(errs))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +194,8 @@ def main():
     run_id = "pm-" + now.strftime("%Y%m%dT%H%M%SZ")
     allmk = []
     for season in a.seasons:
-        g = games[(games.season == season) & (pd.to_datetime(games.tipoff_utc) < now)].sort_values("tipoff_utc", ascending=False)
+        horizon = now + pd.Timedelta(hours=36)  # include games about to start (live board)
+        g = games[(games.season == season) & (pd.to_datetime(games.tipoff_utc) < horizon)].sort_values("tipoff_utc", ascending=False)
         if a.max_games:
             g = g.head(a.max_games)
         print(f"{season}: {len(g)} games", flush=True)

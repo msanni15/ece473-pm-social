@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courtside: pre-game NBA news ledger</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span>Courtside <small>pre-game NBA news ledger</small></div>
+  <nav id="nav">
+    <a href="#/">Tonight</a>
+    <a href="#/ledger">Ledger</a>
+    <a href="#/evidence">Evidence</a>
+    <a href="#/sources">Sources</a>
+    <a href="#/learned">What we learned</a>
+  </nav>
+  <div class="replay" title="Replay: show only what was knowable at this time">
+    <label for="asof">As of</label>
+    <input id="asof" type="datetime-local">
+    <button id="now" type="button">Live</button>
+  </div>
+</header>
+<main id="view" aria-live="polite"><p class="muted">Loading…</p></main>
+<footer>
+  <span id="meta"></span>
+  <span>Research prototype for ECE 473 (Princeton). Not betting or investment advice. Prices: Polymarket trades. Official status: NBA injury reports.</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

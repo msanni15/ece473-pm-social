@@ -1,0 +1,75 @@
+# Courtside live refresh. Scheduled workflows only run from the default branch, so this does nothing until
+# the product branch is merged into main with the team's approval. Pages must also be enabled in repo settings.
+#
+# Each run (every 2 hours, plus manual): rebuild the current season's schedule and rosters, fetch new injury
+# reports and Polymarket trades (and Misimi's social collectors once merged), rebuild the ledger, export the
+# app's derived JSON, and publish the static site. Collected raw data persists between runs in the Actions
+# cache (private to the repo's workflows) and is never committed.
+name: courtside-daily
+
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: courtside-daily
+  cancel-in-progress: false
+
+env:
+  COURTSIDE_DATA: ${{ github.workspace }}/product/data_private
+  SEASON: "2026-27"
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pdfplumber
+      - name: Restore collected data
+        uses: actions/cache/restore@v4
+        with:
+          path: product/data_private
+          key: courtside-data-${{ github.run_id }}
+          restore-keys: courtside-data-
+      - name: Schedule and rosters (current season)
+        run: python product/collectors/reference/espn_reference.py --seasons "$SEASON"
+      - name: Official injury reports (15-minute cadence, polite)
+        run: python product/collectors/official/injury_download.py --seasons "$SEASON" --cadence 15 --interval 3 --max-requests 400
+        continue-on-error: true   # a refusal stops the downloader; the rest of the refresh still runs
+      - name: Polymarket trades
+        run: python product/collectors/market/polymarket_collect.py --seasons "$SEASON" --max-games 40
+      # - name: Social layer (enable once product/social-misimi is merged)
+      #   env: { REDDIT_CLIENT_ID: "${{ secrets.REDDIT_CLIENT_ID }}", REDDIT_CLIENT_SECRET: "${{ secrets.REDDIT_CLIENT_SECRET }}" }
+      #   run: python product/collectors/social/run_shards.py --recent
+      - name: Ledger and export
+        run: |
+          python product/ledger/official_events.py
+          python product/app/export.py
+      - name: Save collected data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: product/data_private
+          key: courtside-data-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: product/app/site
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

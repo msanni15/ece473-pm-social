@@ -33,3 +33,16 @@ Each entry records what was done, what was found and what changed as a result, i
 - **Data split, approved by Alicia:** 2024-25 is for development; 2025-26 and 2026-27 together form one confirmatory test. Misimi's handoff was updated to match: tune social rules on 2024-25 only.
 - **Reference build rerun with the roster fix:** 3,051 games and 1,264 roster spells, 0 failures.
 - **Collections started:** injury PDFs for 2024-25 to 2026-27 (hourly cadence, about 5 h at 1 request per 3 s) and Polymarket wallet-level trades, newest season first.
+
+**App and live-update work (evening)**
+- Static app in `product/app/site`: Tonight board, ledger, event detail, game, player history, evidence, sources, and a "what we learned" page.
+  - Every screen was run in Node against the real export: no errors.
+  - `app/export.py` has two locks. The freeze lock: no price moves or price paths for 2025-26 and 2026-27 until `spec/FROZEN.txt` exists. The privacy lock: no wallet addresses, author IDs or full post text.
+  - Exported data stays git-ignored until Alicia approves publishing.
+- Parser check at scale: 263 reports gave 22,526 rows. Every row mapped to a game and team, and every player row matched after adding a surname-first fallback ("Yang, Hansen" = ESPN "Yang Hansen").
+- Live-update bugs fixed before any live run:
+  - The PDF downloader would have logged not-yet-published reports as permanently missing. It now only tries past report times, and doesn't record misses from the last 3 h.
+  - The Polymarket cache would have frozen trades for games not yet played. It now caches only after tipoff + 2 h.
+  - Partial runs overwrote season files. They now merge on the contract key; tested.
+  - Rebuilding the current season's schedule dropped older seasons. It now merges.
+- `.github/workflows/courtside-daily.yml` is written but inactive: scheduled workflows run only from `main`. Turning it on, and publishing to Pages, need Alicia's approval.
