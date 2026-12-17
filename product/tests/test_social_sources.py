@@ -1,10 +1,12 @@
 from datetime import timedelta
 
+import pytest
 import requests
 
 from product import contract
 from product.collectors.social import mastodon, kalshi
 from product.collectors.social.common import iso, table_path, utc
+from product.collectors.social.run_shards import check_month
 
 GAME = dict(game_id="nba-lac-den-2025-04-21", game_date_local="2025-04-21",
             away="lac", home="den", tipoff_utc="2025-04-22T02:00:00Z")
@@ -62,6 +64,62 @@ def test_failed_candles_are_missing():
     result = kalshi.fetch_market(timeout, GAME, EVENT + "-DEN", "den", True, START, END)
     assert result["window"]["status"] == "failed"
     assert result["window"]["n_items"] == ""
+
+
+def test_restore_and_partial_inventory_preserve_previous_market(tmp_path):
+    key = "2024-25", "2025-04"
+    sides = ["DEN"]
+    calls = []
+
+    def get(url, **params):
+        if url.endswith("/markets"):
+            return dict(markets=[dict(event_ticker=EVENT, ticker=f"{EVENT}-{side}") for side in sides])
+        calls.append(url)
+        return dict(candlesticks=[dict(end_period_ts=int(END.timestamp()), price={"close": "0.50"})])
+
+    kalshi.collect_prices(tmp_path, {key: [GAME]}, get)
+    # A Drive restore has the two exports but no local request checkpoints.
+    (tmp_path / "raw").rename(tmp_path / "private_backup")
+    path = table_path(tmp_path, "market_prices", "kalshi", *key)
+    original = path.read_bytes()
+    sides.clear()
+    kalshi.collect_prices(tmp_path, {key: [GAME]}, get)
+    assert path.read_bytes() == original
+    assert check_month(tmp_path, kalshi, [GAME], [], *key)["unverified_sides"] == 1
+    sides.extend(["DEN", "LAC"])
+    kalshi.collect_prices(tmp_path, {key: [GAME]}, get)
+    assert len(calls) == 2 and "LAC/candlesticks" in calls[-1]
+    assert set(contract.read(path, "market_prices").outcome_team) == {"den", "lac"}
+    assert check_month(tmp_path, kalshi, [GAME], [], *key)["ok"] == 2
+    with pytest.raises(ValueError, match="Reference changed"):
+        kalshi.collect_prices(tmp_path, {key: [dict(GAME, tipoff_utc=iso(END + timedelta(hours=1)))]}, get)
+    assert len(calls) == 2
+
+
+def test_price_without_matching_log_is_rejected():
+    with pytest.raises(ValueError, match="outside"):
+        kalshi.saved_markets([{"market_id": "missing"}], [])
+    with pytest.raises(ValueError, match="count"):
+        kalshi.saved_markets([], [dict(query="missing", status="ok", n_items="1")])
+
+
+def test_kalshi_denial_saves_one_failed_window_and_stops(tmp_path):
+    key = "2024-25", "2025-04"
+
+    def get(url, **params):
+        if url.endswith("/markets"):
+            return dict(markets=[dict(event_ticker=EVENT, ticker=f"{EVENT}-{side}")
+                                 for side in ("LAC", "DEN")])
+        assert not get.blocked
+        get.blocked = True
+        raise requests.HTTPError()
+
+    get.blocked = False
+    with pytest.raises(SystemExit):
+        kalshi.collect_prices(tmp_path, {key: [GAME]}, get)
+    summary = check_month(tmp_path, kalshi, [GAME], [], *key)
+    assert summary["failed"] == summary["unverified_sides"] == 1
+    assert summary["exported_rows"] == 0
 
 
 def test_mastodon_timestamp_visibility_and_paging():

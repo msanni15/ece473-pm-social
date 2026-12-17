@@ -6,7 +6,7 @@ from math import isfinite
 
 import requests
 
-from .common import PublicClient, checkpoint, iso, now, save, table_path, utc, window
+from .common import PublicClient, checkpoint, iso, load_pair, now, save, table_path, utc, window
 
 BASE = "https://external-api.kalshi.com/trade-api/v2"
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
@@ -115,13 +115,41 @@ def fetch_market(get, game, ticker, team, historical, start, end):
                                         start, end, status, len(rows)))
 
 
+def saved_markets(prices, windows):
+    """Index verified exports so a partial inventory cannot erase earlier observations."""
+    by_ticker = {w["query"]: w for w in windows}
+    if len(by_ticker) != len(windows):
+        raise ValueError("Repeated Kalshi market in collection windows")
+    counts = Counter()
+    for row in prices:
+        ticker = row["market_id"]
+        w = by_ticker.get(ticker)
+        if (not w or w["run_id"] != "kalshi-" + row["game_id"]
+                or not utc(w["window_start_utc"]) <= utc(row["ts_utc"]) <= utc(w["window_end_utc"])):
+            raise ValueError(f"Price outside its recorded Kalshi window for {ticker}")
+        counts[ticker] += 1
+    for ticker, w in by_ticker.items():
+        expected = 0 if w["status"] == "failed" else int(float(w["n_items"]))
+        if expected != counts[ticker]:
+            raise ValueError(f"Price count disagrees with Kalshi window for {ticker}")
+    return by_ticker
+
+
 def collect_prices(root, grouped, get=None):
     get = get or PublicClient(.12)
     markets = inventory(get)
     mapped = map_markets((g for group in grouped.values() for g in group), markets)
     for (season, month), games in grouped.items():
-        prices, windows = [], []
+        price_path = table_path(root, "market_prices", "kalshi", season, month)
+        window_path = table_path(root, "collection_windows", "kalshi", season, month)
+        prices, windows = load_pair(price_path, "market_prices", window_path, "kalshi")
+        saved = saved_markets(prices, windows)
+        initial = len(windows)
+        for ticker in saved.keys() - markets.keys():
+            LOG.warning("Retaining previously collected market missing from inventory %s", ticker)
         for game in games:
+            if getattr(get, "blocked", False) is True:
+                break
             end = utc(game["tipoff_utc"])
             if end > now():
                 continue
@@ -130,13 +158,23 @@ def collect_prices(root, grouped, get=None):
             if len(sides) != 2:
                 LOG.warning("Incomplete market coverage %s (%d sides)", game["game_id"], len(sides))
             for ticker, team, historical in sides:
+                if getattr(get, "blocked", False) is True:
+                    break
+                if ticker in saved:
+                    w = saved[ticker]
+                    if (w["run_id"] != "kalshi-" + game["game_id"]
+                            or utc(w["window_start_utc"]) != start or utc(w["window_end_utc"]) != end):
+                        raise ValueError(f"Reference changed for {ticker}. Rebuild separately.")
+                    continue
                 token = f"{ticker}-{int(end.timestamp())}.json.gz"
                 cache = root / "raw" / "kalshi" / season / month / token
                 result = checkpoint(cache, lambda: fetch_market(
                     get, game, ticker, team, historical, start, end))
                 prices.extend(result["rows"])
                 windows.append(result["window"])
-        save(table_path(root, "market_prices", "kalshi", season, month), "market_prices", prices)
-        save(table_path(root, "collection_windows", "kalshi", season, month),
-             "collection_windows", windows)
+        if not window_path.exists() or initial != len(windows):
+            save(price_path, "market_prices", prices)
+            save(window_path, "collection_windows", windows)
         print("kalshi", season, month, "closes", len(prices), dict(Counter(w["status"] for w in windows)))
+        if getattr(get, "blocked", False) is True:
+            raise SystemExit("Service unavailable. The failed window was saved and collection stopped.")

@@ -98,6 +98,24 @@ def table_path(root, table, platform, season, month):
     return Path(root) / table / platform / season / f"{month}.csv.gz"
 
 
+def records(path, table):
+    return contract.read(path, table).fillna("").to_dict("records")
+
+
+def load_pair(path, table, window_path, platform):
+    """A restored export and its window log must travel together."""
+    if path.exists() != window_path.exists():
+        raise ValueError(f"Restore both {path} and {window_path} before resuming")
+    if not path.exists():
+        return [], []
+    windows = records(window_path, "collection_windows")
+    rows = records(path, table)
+    source = "venue" if table == "market_prices" else "platform"
+    if any(r[source] != platform for r in rows) or any(w["platform"] != platform for w in windows):
+        raise ValueError(f"Wrong source in {platform} shard")
+    return rows, windows
+
+
 def save(path, table, rows):
     """Validate the on-disk representation before replacing a shard."""
     path.parent.mkdir(parents=True, exist_ok=True)

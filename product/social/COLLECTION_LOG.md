@@ -14,3 +14,8 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Apr 21 Kalshi returned 388 one-minute closes across two team markets over the 48-hour window. Both windows succeeded. A preliminary inventory probe combining event and series filters returned HTTP 400. The pilot used the event filter alone. The full collector uses the series filter alone.
 - Reddit access pending. No application submitted, credentials created, requests scheduled or posts collected.
 - Full reference shards, confirmatory coverage, Kalshi mapping rate and independent labels pending. Verification files stay under the ignored data root.
+
+2026-12-17 · restart verification · same 2024-25 pilots
+
+- Offline checks reconciled all 19 social searches and both Kalshi windows. No failed or truncated windows. Export checksums stayed unchanged. Both pilot rosters were partial.
+- Public Kalshi inventory check covered 3,890 market tickers across 1,945 events. Of those events, 1,943 had matching team pairs using contract codes. Two included teams outside the contract. The game mapping rate still needs the shared schedule.

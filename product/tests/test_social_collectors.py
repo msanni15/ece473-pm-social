@@ -7,7 +7,8 @@ import requests
 from product import contract
 from product.collectors.social import bluesky, mastodon
 from product.collectors.social.common import iso, roster, table_path, utc
-from product.collectors.social.run_shards import collect_query, records, social_shard
+from product.collectors.social.run_shards import (check_month, collect_query, records,
+                                                   saved_searches, social_shard)
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 END = utc("2025-04-22T01:00:00Z")
@@ -89,6 +90,43 @@ def test_month_round_trip_and_restart(tmp_path):
     before = path.read_bytes()
     assert social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args) == (count, states)
     assert path.read_bytes() == before
+    summary = check_month(tmp_path, bluesky, *args)
+    assert summary == dict(exported_rows=2, games=2, sides_without_rosters=1, ok=12,
+                           failed=1, outside_plan=0)
+    games[0]["tipoff_utc"] = "2025-11-01T23:30:00Z"
+    with pytest.raises(ValueError, match="Tipoff changed"):
+        social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args)
+    assert path.read_bytes() == before
+
+
+def test_offline_plan_is_read_only_and_flags_incomplete_restore(tmp_path):
+    games = records(FIX / "games.csv", "games")
+    players = records(FIX / "players.csv", "players")
+    args = (games, players, "2025-26", "2025-11")
+    summary = check_month(tmp_path, bluesky, *args)
+    assert summary["pending"] == 13
+    assert not list(tmp_path.iterdir())
+    path = table_path(tmp_path, "social_posts", "bluesky", *args[-2:])
+    path.parent.mkdir(parents=True)
+    path.touch()
+    with pytest.raises(ValueError, match="Restore both"):
+        social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args)
+
+
+def test_restored_search_counts_allow_overlapping_games_but_reject_data_loss():
+    window = dict(query="#nba", run_id="game1", window_start_utc=iso(START),
+                  window_end_utc=iso(END), status="ok", n_items="1")
+    row = dict(query="#nba", run_id="game1", observable_utc=iso(START))
+    windows = [window, dict(window, run_id="game2")]
+    saved_searches([row], windows)
+    with pytest.raises(ValueError, match="count"):
+        saved_searches([], windows)
+    with pytest.raises(ValueError, match="outside"):
+        saved_searches([dict(row, observable_utc=iso(END))], windows)
+    with pytest.raises(ValueError, match="outside"):
+        saved_searches([row], [dict(window, status="failed", n_items="")])
+    with pytest.raises(ValueError, match="no matching"):
+        saved_searches([dict(row, run_id="game3")], windows)
 
 
 def test_same_news_across_sources(tmp_path):
