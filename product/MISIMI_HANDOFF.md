@@ -32,7 +32,7 @@
 6. **Missing is not zero:** a failed request is a `failed` window with empty `n_items`.
 7. **Do not compute social-vs-price statistics** (lead times against the market, price moves). Those are the frozen confirmatory tests and run from a pre-registered spec in Alicia's session.
    - You may inspect **2024-25** posts freely to build and tune rules.
-   - **2025-26 and 2026-27 are validation and test seasons:** collect them, but don't tune rules on them.
+   - **2025-26 and 2026-27 are the confirmatory seasons** (one combined test, approved by Alicia on Dec 17): collect them, but don't tune rules on them.
    - Record the commit hash of the rules you freeze.
 8. Report nulls and failures honestly in `product/social/COLLECTION_LOG.md`, with dates, counts and failed windows.
 

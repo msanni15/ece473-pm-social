@@ -8,8 +8,12 @@ Sources
              DNPs), plus the season roster from sports.core.api for players who never appeared in a box
              score (long-term injuries), who get the whole season as their spell.
 
-Leakage note (found Dec 17, 2026): the `injuries` block of ESPN's game *summary* is the CURRENT injury
-list, not the list as of that game, so it is never used here.
+Leakage notes (found Dec 17, 2026):
+  * the `injuries` block of ESPN's game *summary* is the CURRENT injury list, not the list as of that game,
+    so it is never used;
+  * sports.core.api .../seasons/{year}/teams/{id}/athletes returns the CURRENT roster for every year (2025
+    and 2026 gave identical lists), so season rosters are used only for the season in progress. Past
+    seasons rely on box scores; players absent from every box score are matched by name later.
 
 Every HTTP response is cached under $COURTSIDE_DATA/raw/espn/, so reruns are resumable and offline.
 """
@@ -206,7 +210,9 @@ def main():
     for season in args.seasons:
         g, f = build_games(season, today); fails += f
         a, f = boxscore_appearances(g); fails += f
-        r, f = season_rosters(season); fails += f
+        current = g.game_date_local.max() >= (today - pd.Timedelta(days=30)).strftime("%Y-%m-%d") if len(g) else False
+        r, f = season_rosters(season) if current else (pd.DataFrame(), [])
+        fails += f
         print(f"{season}: {len(g)} games, {len(a)} box-score appearances, {len(r)} season-roster rows, "
               f"{len(fails)} failures so far", flush=True)
         all_games.append(g); all_app.append(a); all_roster.append(r)

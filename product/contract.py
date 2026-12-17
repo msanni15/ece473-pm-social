@@ -18,7 +18,7 @@ import re
 
 import pandas as pd
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "1.1.0"  # 1.1.0: official_events.is_initial_listing
 
 TEAMS = {"atl", "bos", "bkn", "cha", "chi", "cle", "dal", "den", "det", "gsw", "hou", "ind", "lac", "lal",
          "mem", "mia", "mil", "min", "nop", "nyk", "okc", "orl", "phi", "phx", "por", "sac", "sas", "tor",
@@ -64,6 +64,7 @@ SCHEMAS: dict[str, dict[str, tuple]] = {
         "reason_raw": ("str", False, None),
         "report_ts_utc": ("utc", True, None),      # the report's own timestamp (when it was due)
         "source_url": ("str", True, None),
+        "is_initial_listing": ("bool", True, None),  # the team's first report for this game, not a change
     },
     # ---- social layer (Misimi) ----------------------------------------------------------------
     "social_posts": {

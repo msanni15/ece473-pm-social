@@ -1,0 +1,35 @@
+# Courtside development log
+
+Each entry records what was done, what was found and what changed as a result, including mistakes.
+
+## 2026-12-17
+**Setup**
+- Branch `product/pregame-ledger`, created from `historical-nba-replication` at `2370b48`, as a separate worktree. The uncommitted integrity-review edits on the research branch are untouched.
+- Data contract v1.0.0 with synthetic sample files and tests. Misimi's handoff for the social layer.
+- Contract 1.1.0 adds `official_events.is_initial_listing`.
+
+**Data-source findings (all checked directly against the live APIs today)**
+1. **ESPN game summary, `injuries` block:** it holds the *current* injury list, not the list as of the game. A Nov 2025 game listed players who are only injured today. Not used, because it would leak future information.
+2. **ESPN core API season rosters** (`seasons/{y}/teams/{id}/athletes`): they return the *current* roster for every year (2025 and 2026 were identical). The first reference build had used them for past seasons, attaching today's players to past rosters. Fixed: they're used only for the season in progress, and the build was rerun.
+3. **Polymarket CLOB `/prices-history`:** retired (HTTP 410). The replacement, `data-api /v2/prices-history`, returns only 12-hour points for resolved markets. Minute prices are now built from wallet-level `/v2/trades`: last trade per minute, with away-token trades converted to 1 − p. Live markets can also be snapshotted from the order book from now on.
+4. **Polymarket trade records include profile fields** (name, pseudonym, bio, image). The collector drops them before writing anything, even to the private cache.
+5. **NBA injury-report PDFs:**
+   - In the hourly era, files named `_05PM` are stamped 05:30 PM inside the PDF. The timestamp is taken from the header, not the filename.
+   - Since 2023 the PDFs drop spaces and wrap long reasons, so the parser reads words by position. Player names are matched with spaces removed, because restoring them is ambiguous (McDaniels, DeRozan).
+   - Continuation pages have no column header.
+   - A body word "Reasons" was mistaken for the header row, losing rows. Fixed by anchoring on the exact header word.
+6. **2020–21 reports come about 3 times a day** (1, 5 and 8 PM); 2023–25 reports come hourly, and some days from about Dec 2025 every 15 minutes.
+
+**Mistake: rate-limited by the NBA CDN.**
+- Probing which report times exist sent several hundred requests in about a minute. The CDN then returned 403 for every file, on both `ak-static.cms.nba.com` and `official.nba.com`.
+- We did not try to get around it. Access returned within roughly an hour.
+- **Changes:**
+  - The downloader is now single-threaded, with one request every 3 s.
+  - The server answers 403 for both "missing" and "blocked", so a known-good canary file is re-checked every 25 requests. Results are written only after a passing canary, and a failed canary stops the run.
+
+**Pre-registration:** draft written (`spec/PREREGISTRATION_DRAFT.md`). Not frozen. No confirmatory-season outcomes have been computed.
+
+**Decisions**
+- **Data split, approved by Alicia:** 2024-25 is for development; 2025-26 and 2026-27 together form one confirmatory test. Misimi's handoff was updated to match: tune social rules on 2024-25 only.
+- **Reference build rerun with the roster fix:** 3,051 games and 1,264 roster spells, 0 failures.
+- **Collections started:** injury PDFs for 2024-25 to 2026-27 (hourly cadence, about 5 h at 1 request per 3 s) and Polymarket wallet-level trades, newest season first.

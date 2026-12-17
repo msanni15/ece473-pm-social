@@ -1,4 +1,4 @@
-# Courtside data contract (v1.0.0)
+# Courtside data contract (v1.1.0)
 
 This is the agreement between the two halves of the build: Alicia (official and market layers, ledger, statistics, app) and Misimi (social layer, Kalshi). The source of truth is [`contract.py`](contract.py). This page explains it. A file enters the ledger only if `contract.validate(df, table)` returns no errors.
 
@@ -41,6 +41,9 @@ This is the agreement between the two halves of the build: Alicia (official and 
 - **`availability_claim`**: what the post says about a player's status. One of `out | doubtful | questionable | probable | available | not_listed | none`, using the same vocabulary as the official report.
 - **`near_duplicate` / `duplicate_of`**: an almost identical post (char-3-5-gram TF-IDF cosine ≥ 0.85 within 30 minutes; same rule as `build_social_posts.novelty`).
 - **`cluster_id`**: posts carrying the same piece of news (same player and same claim).
+
+**`official_events`**
+- **`is_initial_listing`** is `true` when the row comes from the team's first report for that game. That is a listing, not a status change, so the news-event analyses treat it separately. Added in 1.1.0.
 
 **`market_prices`**
 - `price` is always P(`outcome_team` wins), in [0, 1].
