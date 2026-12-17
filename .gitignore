@@ -18,3 +18,7 @@ data/processed/bluesky_posts.parquet
 data/processed/ingame_bluesky_posts.parquet
 data/processed/final_social/bluesky_posts.parquet
 data/processed/final_replication/bluesky_posts.parquet
+
+# Courtside product (Dec 17, 2026): all collected data lives outside git (COURTSIDE_DATA, default product/data_private).
+product/data_private/
+product/**/raw/

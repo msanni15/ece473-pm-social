@@ -1,0 +1,4 @@
+run_id,platform,query,window_start_utc,window_end_utc,status,n_items
+run-fixture,bluesky,"""Jordan Doe""",2025-10-31T23:00:00Z,2025-11-01T23:00:00Z,ok,2
+run-fixture,bluesky,"""Casey Roe""",2025-10-31T23:00:00Z,2025-11-01T23:00:00Z,failed,
+run-fixture,reddit,OrlandoMagic/new,2025-11-01T00:00:00Z,2025-11-01T23:30:00Z,ok,1

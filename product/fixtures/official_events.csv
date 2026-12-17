@@ -1,0 +1,3 @@
+event_id,game_id,player_id,player_name_raw,team,status_before,status_after,reason_raw,report_ts_utc,source_url
+fake-ev-1,nba-bos-orl-2025-11-01,espn:9000001,"Doe, Jordan",orl,questionable,out,Injury/Illness - Left Ankle; Sprain,2025-11-01T21:30:00Z,https://example.invalid/Injury-Report_2025-11-01_05_30PM.pdf
+fake-ev-2,nba-lal-den-2025-11-02,,"Poe, Alex",lal,not_listed,questionable,Rest,2025-11-02T22:00:00Z,https://example.invalid/Injury-Report_2025-11-02_06_00PM.pdf

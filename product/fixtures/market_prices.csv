@@ -1,0 +1,5 @@
+venue,game_id,market_id,outcome_team,ts_utc,price,bid,ask,volume,source
+polymarket,nba-bos-orl-2025-11-01,0xfake01,orl,2025-11-01T21:00:00Z,0.36,,,,price_history
+polymarket,nba-bos-orl-2025-11-01,0xfake01,orl,2025-11-01T21:20:00Z,0.31,,,,price_history
+kalshi,nba-bos-orl-2025-11-01,KXNBAGAME-FAKE01-ORL,orl,2025-11-01T21:00:00Z,0.37,0.36,0.38,1200,candle_close
+kalshi,nba-bos-orl-2025-11-01,KXNBAGAME-FAKE01-ORL,orl,2025-11-01T21:20:00Z,0.33,0.32,0.34,900,candle_close

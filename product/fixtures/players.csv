@@ -1,0 +1,4 @@
+player_id,name,name_normalized,aliases,team,valid_from,valid_to
+espn:9000001,Jordan Doe,jordan doe,jdoe,orl,2025-10-01,
+espn:9000002,Casey Roe,casey roe,,bos,2025-10-01,
+espn:9000003,Alex Poe,alex poe,poe,lal,2025-10-01,2025-12-31

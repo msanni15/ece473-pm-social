@@ -1,0 +1,3 @@
+venue,game_id,market_id,token_id,outcome_team,ts_utc,side,price,size,wallet,tx_hash
+polymarket,nba-bos-orl-2025-11-01,0xfake01,111,orl,2025-11-01T21:05:00Z,SELL,0.35,500,0xwalletfake1,0xtxfake1
+polymarket,nba-bos-orl-2025-11-01,0xfake01,222,bos,2025-11-01T21:13:00Z,BUY,0.66,1200,0xwalletfake2,0xtxfake2
