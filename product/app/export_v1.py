@@ -130,6 +130,8 @@ def reaction(e, mv, prices, trades, tip) -> dict:
             "knowable_utc": utc(t_end),
             "p_team": {"start": m.p_start, "report": m.p_off, "end": m.p_post},
             "pre": {"value": m.pre, "unit": "probability"}, "post": {"value": m.post, "unit": "probability"},
+            # display measure: |pre| / (|pre| + |post|), absolute movement in either direction. The analysis's H3b
+            # share is signed, pre / (pre + post) in the news direction (spec §5); the two are labelled differently.
             "share_before_report": (abs(m.pre) / tot) if tot > 0.005 else None,
             "quality": {"minutes_with_trades_pre": n_pre, "minutes_with_trades_post": n_post,
                         "last_trade_age_s_at_report": age, "stale": stale},
@@ -332,7 +334,8 @@ def main():
             else:
                 def thin(s):
                     late = s[s.index > tip - pd.Timedelta(hours=6)]
-                    early = s[s.index <= tip - pd.Timedelta(hours=6)].resample("5min").last().dropna()
+                    # label each 5-min bin at its end: the last price in a bin was only known by then
+                    early = s[s.index <= tip - pd.Timedelta(hours=6)].resample("5min", label="right", closed="left").last().dropna()
                     return [[utc(t), round(float(v), 4)] for t, v in pd.concat([early, late]).items()]
                 pm = ({"resolution": "5min before tip-6h, then every trade", "source": "trade",
                        "points": thin(series.set_index("ts").p_team)} if series is not None

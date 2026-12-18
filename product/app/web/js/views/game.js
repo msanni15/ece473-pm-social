@@ -120,7 +120,7 @@ export async function event({ parts, state }) {
           <tr><td>P(team) 30 min after</td><td class="num">${pct(rx.p_team?.end, 1)}</td></tr>
           <tr><td><b>Move before the report</b></td><td class="num"><b>${pts(rx.pre?.value)}</b></td></tr>
           <tr><td><b>Move after the report</b></td><td class="num"><b>${pts(rx.post?.value)}</b></td></tr>
-          <tr><td>Share of the move before the report</td><td class="num">${rx.share_before_report == null ? "–" : pct(rx.share_before_report)}</td></tr>
+          <tr><td title="|pre| / (|pre| + |post|): absolute movement, either direction. Not the signed H3b share (spec §5).">Share of absolute price movement before the report</td><td class="num">${rx.share_before_report == null ? "–" : pct(rx.share_before_report)}</td></tr>
           <tr><td>Minutes with trades (pre / post)</td><td class="num">${nfmt(rx.quality?.minutes_with_trades_pre)} / ${nfmt(rx.quality?.minutes_with_trades_post)}${rx.quality?.stale ? ' <span class="chip warn">stale</span>' : ""}</td></tr>
         </tbody></table>
         ${flow ? `<h3 style="margin-top:1rem">Net taker buying of this team, 2 h before the report</h3><table><tbody>${flow}</tbody></table><p class="small muted">Aggregated by trade size; wallet addresses are never shown.</p>` : ""}

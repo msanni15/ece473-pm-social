@@ -91,3 +91,23 @@ def test_stratified_difference_removes_confounding():
     assert np.isclose(stratified_diff(df), 0.0)
     raw = df[df.social_first].post.mean() - df[~df.social_first].post.mean()
     assert raw > 0.01   # the unadjusted comparison would wrongly show a difference
+
+
+def test_minute_bars_have_no_look_ahead():
+    """A 'last trade of the minute' row stamped 20:00 was only known at 20:01; price_at(20:00:30) must not see it."""
+    import pandas as pd
+    from event_moves import price_at, team_prices
+    px = pd.DataFrame([
+        {"venue": "polymarket", "game_id": "g", "outcome_team": "bos", "ts_utc": "2025-01-10T19:59:00Z", "price": "0.50", "source": "trade"},
+        {"venue": "polymarket", "game_id": "g", "outcome_team": "bos", "ts_utc": "2025-01-10T20:00:00Z", "price": "0.60", "source": "trade"},
+        {"venue": "polymarket", "game_id": "g", "outcome_team": "bos", "ts_utc": "2025-01-10T20:02:00Z", "price": "0.70", "source": "trade_minute_end"}])
+    t = team_prices(px, "g", "bos")
+    assert price_at(t, pd.Timestamp("2025-01-10T20:00:30Z")) == 0.50
+    assert price_at(t, pd.Timestamp("2025-01-10T20:01:00Z")) == 0.60
+    assert price_at(t, pd.Timestamp("2025-01-10T20:02:00Z")) == 0.70     # already stamped at the minute's end
+
+
+def test_holm_keeps_the_registered_family_size():
+    from event_moves import holm
+    assert holm({"H1": 0.01, "H2": 0.02}, family=3)["H1"] == 0.03     # H3 not estimable still counts
+    assert holm({"H1": 0.01, "H2": 0.02})["H1"] == 0.02

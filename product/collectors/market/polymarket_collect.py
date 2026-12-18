@@ -194,8 +194,8 @@ def collect(games: pd.DataFrame, run_id: str):
             agg = d.groupby("minute").agg(price=("p_home", "last"), volume=("size", lambda v: v.astype(float).sum()))
             for minute, r in agg.iterrows():
                 px.append({"venue": "polymarket", "game_id": g.game_id, "market_id": m["condition_id"],
-                           "outcome_team": g.home, "ts_utc": utc(minute), "price": r.price, "bid": None,
-                           "ask": None, "volume": r.volume, "source": "trade"})
+                           "outcome_team": g.home, "ts_utc": utc(minute + pd.Timedelta(minutes=1)), "price": r.price,
+                           "bid": None, "ask": None, "volume": r.volume, "source": "trade_minute_end"})
         if i % 25 == 0:
             print(f"  {i}/{len(games)} games, {len(px)} prices, {len(tr)} trades", flush=True)
     return pd.DataFrame(mk), pd.DataFrame(px), pd.DataFrame(tr), pd.DataFrame(win)

@@ -53,10 +53,34 @@ def vwap_prices(trades: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
     return pd.DataFrame({"ts": t.index, "p_team": (num / den).to_numpy()}).reset_index(drop=True)
 
 
+_PRICE_GROUPS: dict = {}
+MINUTE = pd.Timedelta(minutes=1)
+
+
+def _polymarket_by_game(prices: pd.DataFrame) -> dict:
+    """Group the price table once per table (moves() is called for thousands of events)."""
+    key = id(prices)
+    hit = _PRICE_GROUPS.get(key)
+    if hit is None or hit[0] is not prices:
+        pm = prices[prices.venue == "polymarket"] if len(prices) else prices
+        _PRICE_GROUPS.clear()
+        hit = _PRICE_GROUPS[key] = (prices, dict(tuple(pm.groupby("game_id"))) if len(pm) else {})
+    return hit[1]
+
+
 def team_prices(prices: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
-    """Polymarket prices for one game as P(team wins), sorted by time."""
-    g = prices[(prices.game_id == game_id) & (prices.venue == "polymarket")].copy()
+    """Polymarket prices for one game as P(team wins), sorted by time.
+
+    No look-ahead: rows with source 'trade' are the last trade of a minute but were stamped at the minute's
+    start, so they are moved to the minute's end (when that price was known). New collections stamp the end
+    directly (source 'trade_minute_end') and are not shifted."""
+    g = _polymarket_by_game(prices).get(game_id)
+    if g is None:
+        return pd.DataFrame(columns=["ts", "p_team"])
+    g = g.copy()
     g["ts"] = pd.to_datetime(g.ts_utc, utc=True)
+    if "source" in g:
+        g.loc[g.source.eq("trade"), "ts"] += MINUTE
     g["p"] = g.price.astype(float)
     g["p_team"] = np.where(g.outcome_team == team, g.p, 1 - g.p)
     return g.sort_values("ts")[["ts", "p_team"]].reset_index(drop=True)
@@ -176,9 +200,11 @@ def one_sided_p(est: float, boots: np.ndarray, greater: bool = True) -> float:
     return max(tail, 1 / (len(boots) + 1))
 
 
-def holm(pvals: dict[str, float]) -> dict[str, float]:
+def holm(pvals: dict[str, float], family: int | None = None) -> dict[str, float]:
+    """Holm step-down. family = the registered family size (spec: 3); a hypothesis that could not be estimated
+    still counts, as if its p were 1, so the family never shrinks."""
     items = sorted(pvals.items(), key=lambda kv: kv[1])
-    m, out, running = len(items), {}, 0.0
+    m, out, running = max(len(items), family or 0), {}, 0.0
     for i, (k, p) in enumerate(items):
         running = max(running, min(1.0, (m - i) * p))
         out[k] = running

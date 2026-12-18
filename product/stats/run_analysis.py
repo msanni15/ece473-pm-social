@@ -151,7 +151,9 @@ def placebo_events(e: pd.DataFrame, all_events: pd.DataFrame, games: pd.DataFram
     """Spec §8 placebo (i): for each event, the same team's nearest other game in the season with no status change
     for that team, with the report at the same time before tip-off and the same sign s."""
     g = games.set_index("game_id")
-    changed = set(zip(all_events.game_id, all_events.team))
+    real = all_events[all_events.is_initial_listing.astype(str).str.lower().eq("false")] \
+        if "is_initial_listing" in all_events else all_events
+    changed = set(zip(real.game_id, real.team))          # actual status changes; initial listings are not changes
     by_team = {}
     for gid, r in g.iterrows():
         for t in (r.home, r.away):
@@ -248,7 +250,7 @@ def analyse(e, prices, social, trades, prev, draws, published=None, use_vwap=Fal
             res["H3b_pre_share_diff"] = {"estimate": est, "ci95": [lo, hi], "n": int(len(sec)),
                                          "note": "secondary (not in the Holm family): social-first minus other"}
     ps = {k: res[k]["p_one_sided"] for k in res if "p_one_sided" in res[k]}
-    res["holm"] = holm(ps) if ps else {}
+    res["holm"] = holm(ps, family=3) if ps else {}   # spec §5: Holm across three, even if one is not estimable
     return m, res
 
 
@@ -271,12 +273,22 @@ def main():
     h3_games = complete_coverage_games(read_table("collection_windows"))
     m, res = analyse(e, prices, social, trades, prev, a.draws, h3_games=h3_games)
     res["economic"] = economic(m, trades, e, games)
+    if len(m):
+        k = m.merge(e[["event_id", "team"]], on="event_id").groupby(["game_id", "team", "t_off"]).event_id.transform("size")
+        res["overlap_diagnostic"] = {"events": int(len(m)), "events_sharing_a_report_and_team": int((k > 1).sum()),
+                                     "distinct_report_team_windows": int(m.merge(e[["event_id", "team"]], on="event_id")
+                                                                         .drop_duplicates(["game_id", "team", "t_off"]).shape[0])}
     res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff, "social_import": social_import(),
            "spec_sha256": spec_hash(), "eligibility": drops, **res}
     # exploratory: what resting quotes gave up, and trading costs
     if len(m) and "lp_loss_usd" in m.columns:
         lp = m.lp_loss_usd.dropna()
-        res["exploratory_lp_loss"] = {"events": int(len(lp)), "total_usd": float(lp.sum()), "mean_usd": float(lp.mean()) if len(lp) else None,
+        # several players in one report share the same trades: count each (game, team, window, direction) once
+        grp = m.merge(e[["event_id", "team"]], on="event_id").dropna(subset=["lp_loss_usd"]) \
+            .drop_duplicates(["game_id", "team", "t_start", "t_off", "s"])
+        res["exploratory_lp_loss"] = {"events": int(len(lp)), "total_usd_counting_each_trade_window_once": float(grp.lp_loss_usd.sum()),
+                                      "distinct_trade_windows": int(len(grp)),
+                                      "total_usd_naive_sum_over_events": float(lp.sum()), "mean_usd": float(lp.mean()) if len(lp) else None,
                                       "median_usd": float(lp.median()) if len(lp) else None, "share_positive": float((lp > 0).mean()) if len(lp) else None}
         res["exploratory_roll_spread_median"] = float(m.roll_spread.median()) if m.roll_spread.notna().any() else None
         res["exploratory_social_lead_min_median"] = float(m.lead_min.dropna().median()) if m.lead_min.notna().any() else None
@@ -289,7 +301,9 @@ def main():
     sens["game_cluster"] = analyse(e, prices, social, trades, prev, a.draws, cluster="game_id", h3_games=h3_games)[1]
     sens["h3_incomplete_coverage_as_not_social_first"] = analyse(e, prices, social, trades, prev, a.draws)[1]
     # placebos (spec §8): both should be about 0
-    sens["placebo_shift_minus_3h"] = analyse(e, prices, None, trades, pd.Series(dtype=object), a.draws,
+    # the previous-report boundary moves with T_off, so the pre window is defined exactly as for real events
+    prev_shift = pd.Series({k: str(pd.Timestamp(v) - pd.Timedelta(hours=3)) for k, v in prev.items()}, dtype=object)
+    sens["placebo_shift_minus_3h"] = analyse(e, prices, None, trades, prev_shift, a.draws,
                                              off_shift=pd.Timedelta(hours=-3))[1]
     pe = placebo_events(e, events, games)
     if len(pe):

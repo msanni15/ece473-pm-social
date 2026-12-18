@@ -66,13 +66,16 @@ def main():
     sigma, n_dev, deff = h1["sd"], h1["n"], h1["n"] / h1["n_eff"]
     # confirmatory count of eligible events in complete-coverage games: no prices or outcomes are read
     events, prices = ra.read_table("official_events"), ra.read_table("market_prices")
-    e, _ = ra.eligible(events, games, prices, ra.build_minutes(), ra.SEASONS["confirmatory"], None)
+    today = pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d")    # no future games: the count respects the as-of date
+    e, _ = ra.eligible(events, games, prices, ra.build_minutes(), ra.SEASONS["confirmatory"], today)
     n_conf = int(e.game_id.isin(complete).sum())
     out = {"spec": "§6 rules for recomputing H3 power", "spec_sha256": ra.spec_hash(),
            "inputs": {"q_social_first_share_2024_25": q, "events_in_dev_h3_sample": int(len(mh)), "sigma_post": sigma,
                       "deff": deff, "n_confirmatory_eligible_complete_coverage": n_conf},
            "mde_pts": {}}
-    for label, n in (("development_n", n_dev), ("confirmatory_n", n_conf)):
+    n_dev = int(len(mh))    # the H3 sample (complete coverage), not the H1 sample
+    out["inputs"]["note_n"] = "development MDE uses the complete-coverage H3 sample size"
+    for label, n in (("development_h3_n", n_dev), ("confirmatory_n", n_conf)):
         if n and 0 < q < 1:
             out["mde_pts"][label] = {
                 "one_sided_holm_strictest": round(100 * mde_two_group(sigma, n, q, deff, ALPHA / K_HOLM, 1), 3),
