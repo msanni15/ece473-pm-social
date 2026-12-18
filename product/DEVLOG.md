@@ -76,3 +76,5 @@ Each entry records what was done, what was found and what changed as a result, i
   - ablations A1–A6;
   - a stand-in-user study protocol (written only; no sessions run).
 - **Live order book.** `polymarket_book.py` takes live bid/ask snapshots for upcoming games.
+- **Report figures.** `eval/evidence_figures.py` builds figures and tables for the report from the results files only. Missing inputs are reported as missing, never filled in.
+- **App smoke test in the repo.** `tests/app_smoke.mjs` renders every view headlessly. It also checks replay leakage: one minute before an event's report time, the event must not show; one minute after, it must.

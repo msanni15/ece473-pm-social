@@ -46,7 +46,7 @@ python -m pytest product/tests
 - **No paid APIs, no X/Twitter, no evading rate limits.** Wallet data is shown only as aggregates.
 
 ## Status (Dec 17, 2026)
-- **Collectors, ledger, analysis, app and tests:** built (36 tests passing).
+- **Collectors, ledger, analysis, app and tests:** built (37 tests passing, plus a headless app smoke test with a replay-leak check).
 - **Collection:** running.
 - **Spec:** draft; freezing needs Alicia's approval.
 - **Social layer:** in progress (Misimi).
