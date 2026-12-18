@@ -3,34 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Courtside: a pre-game NBA information ledger for prediction-market traders. Official injury reports, monitored social posts and Polymarket/Kalshi prices on one timeline.">
+<meta name="description" content="Track NBA pre-game developments, source provenance, and prediction market movements in one research platform built for market analysts.">
 <title>Courtside: pre-game NBA information ledger</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="fixture" class="fixture-banner" hidden>Demo fixture data, not real observations. Run the export to load verified data.</div>
-<header class="masthead">
-  <div class="row">
-    <a class="brand" href="#/">Courtside<small>Pre-game NBA information ledger</small></a>
-    <nav class="tabs" aria-label="Modules">
-      <a href="#/" data-tab="center">Game Center</a>
-      <a href="#/feed" data-tab="feed">Information Feed</a>
-      <a href="#/lab" data-tab="lab">Research Lab</a>
-    </nav>
-    <form class="replay" id="replay" title="Replay: show only what was knowable at this moment (no later information)">
-      <label for="asof">Replay as of</label>
-      <input id="asof" type="datetime-local" step="60">
-      <button type="submit">Go</button>
-      <button type="button" id="live">Live</button>
-    </form>
-  </div>
-</header>
+<div class="shell">
+<aside class="side masthead">
+  <a class="brand" href="#/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/></svg></span><span>Courtside<b>.</b></span></a>
+  <p class="side-label">Workspace</p>
+  <nav class="tabs" aria-label="Modules">
+    <a href="#/" data-tab="center"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Game Center</a>
+    <a href="#/feed" data-tab="feed"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Information Feed</a>
+    <a href="#/lab" data-tab="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/></svg>Research Lab</a>
+  </nav>
+  <form class="replay" id="replay" title="Replay: show only what was knowable at this moment (no later information)">
+    <label for="asof"><span class="dot"></span>Pre-game replay</label>
+    <input id="asof" type="datetime-local" step="60">
+    <div class="replay-btns"><button type="submit">Go</button><button type="button" id="live">Live</button></div>
+    <p>Show only what was public at that moment.</p>
+  </form>
+  <p class="side-foot">NBA information ledger</p>
+</aside>
+<div class="content">
+<header class="topbar"><span class="crumb">NBA</span><span class="sep">›</span><span class="crumb-page">Track pre-game developments, source provenance and prediction-market moves</span></header>
 <main id="view" aria-live="polite" tabindex="-1"><p class="muted">Loading…</p></main>
 <footer>
   <span id="meta"></span>
   <span>ECE 473 research prototype (Princeton). Not betting or investment advice. Sources: NBA injury reports, Bluesky and Reddit (monitored platforms only), Polymarket and Kalshi public data, ESPN schedules.</span>
 </footer>
+</div>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

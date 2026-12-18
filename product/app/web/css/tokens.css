@@ -1,39 +1,36 @@
-/* Courtside design tokens. One place to map onto the Figma file's variables:
-   Figma collection "Courtside" -> color/*, type/*, space/*, radius/*. Change values here only. */
+/* Courtside design tokens: dark analyst terminal (Figma Make "Courtside" design). Change values here only. */
 :root {
-  /* color: a printed-ledger palette, not a dashboard one */
-  --color-paper: #f6f3ec;          /* page */
-  --color-card: #fffdf8;           /* raised surfaces */
-  --color-ink: #1b1a17;            /* primary text */
-  --color-ink-2: #5c574d;          /* secondary text */
-  --color-rule: #ddd6c8;           /* hairlines */
-  --color-official: #1b1a17;       /* NBA injury report marks: ink */
-  --color-social: #3b5bdb;         /* monitored social platforms */
-  --color-market: #c4511f;         /* Polymarket line: court orange */
-  --color-market-2: #7a8a3a;       /* Kalshi line: olive */
-  --color-good: #2f7d4f;
-  --color-warn: #a86b00;
-  --color-bad: #b3261e;
-  --color-locked: #8a8478;
-  --color-focus: #3b5bdb;
+  color-scheme: dark;
+  --color-paper: #0b1117;          /* page */
+  --color-side: #0d141b;           /* sidebar */
+  --color-card: #111a22;           /* raised surfaces */
+  --color-card-2: #16212b;         /* hover / inset */
+  --color-ink: #e8eef3;            /* primary text */
+  --color-ink-2: #8a99a8;          /* secondary text */
+  --color-rule: #1f2c37;           /* hairlines */
+  --color-accent: #3ddc97;         /* brand green */
+  --color-accent-bg: rgba(61, 220, 151, .12);
+  --color-official: #e8eef3;       /* NBA injury report marks */
+  --color-social: #7aa2ff;         /* monitored social platforms */
+  --color-market: #3ddc97;         /* Polymarket line */
+  --color-market-2: #b39dff;       /* Kalshi line */
+  --color-good: #3ddc97;
+  --color-warn: #f2b84b;
+  --color-bad: #ff6b6b;
+  --color-locked: #6f7d8a;
+  --color-focus: #3ddc97;
 
   /* type */
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  --type-xs: 0.75rem; --type-sm: 0.8125rem; --type-md: 0.9375rem; --type-lg: 1.125rem;
-  --type-xl: 1.5rem; --type-2xl: 2.125rem;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --type-xs: 0.75rem; --type-sm: 0.8125rem; --type-md: 0.9375rem; --type-lg: 1.0625rem;
+  --type-xl: 1.375rem; --type-2xl: 2rem;
 
   /* space and shape */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
-  --radius-1: 3px; --radius-2: 6px;
-  --shadow-1: 0 1px 0 rgba(27, 26, 23, .06), 0 1px 3px rgba(27, 26, 23, .06);
-  --max-width: 1240px;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #15140f; --color-card: #1e1d18; --color-ink: #efe9dc; --color-ink-2: #a9a293;
-    --color-rule: #34322b; --color-official: #efe9dc; --color-social: #8ea4ff; --color-market: #f08a4b;
-    --color-market-2: #b5c46a; --color-locked: #7d776b;
-  }
+  --radius-1: 8px; --radius-2: 14px;
+  --shadow-1: none;
+  --max-width: 1320px;
+  --side-w: 248px;
 }
