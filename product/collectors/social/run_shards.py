@@ -76,11 +76,15 @@ def saved_searches(posts, windows):
 
 
 def annotate_month(root, season, month, current_path, posts):
-    """Reconcile copies across sources, keeping each platform's export separate."""
+    """Reconcile copies across the monitored sources, keeping each platform's export separate.
+    Spec §4a: Mastodon is supplementary, outside repeat grouping, so it is annotated on its own and
+    never rewrites the Bluesky or Reddit shards."""
     from product.social.dedup import annotate
 
     shards = {current_path: posts}
-    for source in ("bluesky", "mastodon", "reddit"):
+    monitored = ("bluesky", "reddit")
+    peers = monitored if current_path.parent.parent.name in monitored else ()
+    for source in peers:
         path = table_path(root, "social_posts", source, season, month)
         if path != current_path and path.exists():
             log = table_path(root, "collection_windows", source, season, month)

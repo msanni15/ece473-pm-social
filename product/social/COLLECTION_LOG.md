@@ -72,3 +72,9 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Uploaded to Drive `courtside/social/`. All 84 listed files match SHA256SUMS.txt. `tools/import_shared.py` (check mode) passes every listed file, with 0 missing. Its notes cover 4 postponed January 2026 games and posts whose client clock ran ahead. The 4 unlisted files are the shared reference CSVs.
 - November (18 MB) and December (11 MB) exceed the 10 MB guideline, like the Bluesky 2024-25 months already imported, and were kept whole so each file is one month.
 - Bluesky collection is now complete for all three seasons.
+
+2026-12-18 · Mastodon dropped from the monitored platforms (spec §4a, decided before the freeze)
+
+- Mastodon collection stopped at about 01:00. Cached: 2024-25 October and part of November; 2025-26 October to December and part of January. Exported shards (2024-25 October, 2025-26 October) were moved out of the shared tables into `data_private/excluded/mastodon_2026-12-18/` and were never uploaded. Nothing from Mastodon is on Drive.
+- Repost grouping (`annotate_month`) now covers Bluesky and Reddit only; a Mastodon export, if ever run, annotates Mastodon alone and never rewrites Bluesky or Reddit shards.
+- Reddit months are now exported as soon as their fetch completes, no longer waiting on Mastodon. Each Reddit export regroups that month's Bluesky shard, so Bluesky 2024-25 will be re-uploaded with Reddit 2024-25 and must be re-imported with `--force`.

@@ -161,8 +161,9 @@ def test_same_news_across_sources(tmp_path):
     b, m = [records(table_path(tmp_path, "social_posts", service, *key), "social_posts")[0]
             for service in ("bluesky", "mastodon")]
     assert len(b["text_excerpt"]) == 280
-    assert b["duplicate_of"] == m["post_id"]
-    assert b["cluster_id"] == m["cluster_id"] != ""
+    # Spec §4a: Mastodon is outside repeat grouping, so the same news is not linked across them.
+    assert b["duplicate_of"] != m["post_id"]
+    assert b["cluster_id"] != m["cluster_id"]
 
 
 def test_restriction_stops_and_records_missing(tmp_path):
