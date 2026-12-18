@@ -1,6 +1,36 @@
-# ECE 473: Social attention and prediction-market activity
+# Courtside: when does NBA injury news reach prediction-market prices?
 
-## Final-project results
+**ECE 473 final project** by Alicia Cheng and Misimi Sanni.
+
+Courtside is a pre-game ledger for NBA prediction markets. For every change in a player's official status (for example *Questionable → Out*), it records when the NBA's official injury report showed it, when Bluesky and Reddit first carried it, how Polymarket's price and taker flow moved around those times, and what that cost the liquidity providers whose quotes were still resting.
+
+- **Product and code:** [`product/README.md`](product/README.md) (layout, data contract, how to run the app locally)
+- **Pre-registration:** [`product/spec/PREREGISTRATION_DRAFT.md`](product/spec/PREREGISTRATION_DRAFT.md), frozen Dec 18, 2026 before the confirmatory run ([`product/spec/FROZEN.txt`](product/spec/FROZEN.txt): SHA-256 and cutoff; decisions in [`product/docs/PRE_FREEZE_REVIEW.md`](product/docs/PRE_FREEZE_REVIEW.md))
+- **Results and their labels:** [`product/docs/REPORT_STATUS.md`](product/docs/REPORT_STATUS.md) and [`product/docs/REPORT_NUMBERS.md`](product/docs/REPORT_NUMBERS.md) (every number with its source file)
+- **User study materials:** [`product/eval/user_study/STUDY_GUIDE.md`](product/eval/user_study/STUDY_GUIDE.md)
+- **Known limits and critique:** [`product/docs/CRITIQUE.md`](product/docs/CRITIQUE.md)
+
+## Design
+- **Development season:** 2024-25 (exploratory). **Confirmatory seasons:** 2025-26 and 2026-27 up to Dec 17, 2026, run once under the frozen spec.
+- **Hypotheses** (one-sided, Holm across three, date-cluster bootstrap): H1 the price moves in the news direction in the 30 minutes after the official report; H2 it moves before the report; H3 events that appeared first on the monitored social platforms have less left to move at the report.
+- **Data:** official NBA injury-report PDFs, Bluesky and Reddit posts, Polymarket trades and prices (Kalshi as a second venue), ESPN schedules and box scores. Courtside's raw data are not in this repository.
+
+## Confirmatory results (pre-registered, run once)
+| Test | Estimate [95% CI] | Holm p | Label (spec §5) |
+|---|---|---|---|
+| H1: move after the report | +0.61 pts [0.50, 0.72], n = 2,064 | < 0.001 | significant |
+| H2: move before the report | +0.46 pts [0.35, 0.60], n = 2,066 | < 0.001 | significant |
+| H3: social-first − other, post-report move | −0.65 pts [−0.86, −0.45], 344 vs 1,720 | < 0.001 | significant |
+
+All three effects are smaller than one price tick (1 pt). Statistical significance is not economic significance: see the spread and taker numbers in `REPORT_NUMBERS.md`. Development-season (2024-25) results are exploratory and reported separately there, including where they differ from the confirmatory run.
+
+---
+
+# Earlier work: social attention and in-game prediction-market activity
+
+The sections below describe our earlier in-game study (archived; its games are referred to as previously evaluated, and its 202-game holdout was not rerun). Courtside, above, is the final project.
+
+## Earlier study: results
 
 The study covers **66 NBA games** across three chronological cohorts: eight
 development games, 24 later October games, and 34 November games. The forecasting
