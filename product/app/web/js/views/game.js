@@ -4,6 +4,7 @@
 import { load, esc, timeET, fullET, dayET, teamName, teamFull, pct, pts, mins, known, statusArrow, categoryLabel,
   clusterChip, statusAt, missingChip, missingText, timeTag, nfmt } from "../util.js";
 import { priceChart } from "../chart.js";
+import { priceAt } from "./center.js";
 import { link } from "../main.js";
 
 function reactionCells(r, asOf) {
@@ -11,6 +12,31 @@ function reactionCells(r, asOf) {
   if (!known(r.knowable_utc, asOf)) return `<td colspan="2"><span class="chip locked" title="Window still open at the replay time">window open</span></td>`;
   const stale = r.quality?.stale ? ` <span class="chip warn" title="Last trade more than 30 min before the report">stale</span>` : "";
   return `<td class="num">${pts(r.pre?.value)}</td><td class="num">${pts(r.post?.value)}${stale}</td>`;
+}
+
+/** Score-style header: both teams, market-implied win probabilities at the replay clock (or tip-off), and time to tip. */
+function matchupHeader(g, prices, asOf) {
+  const tip = Date.parse(g.tipoff_utc), now = asOf ? asOf.getTime() : Date.now(), t = Math.min(now, tip);
+  const series = prices?.series || {};
+  let venue = "Polymarket", p = priceAt(series.polymarket, t);
+  if (p == null) { venue = "Kalshi"; p = priceAt(series.kalshi, t); }
+  if (p == null && !asOf && g.market?.p_home_last != null) { venue = g.market.venue === "kalshi" ? "Kalshi" : "Polymarket"; p = g.market.p_home_last; }
+  const p6 = p == null ? null : priceAt(venue === "Kalshi" ? series.kalshi : series.polymarket, t - 6 * 3600e3);
+  const delta = p != null && p6 != null ? p - p6 : null;
+  const left = now < tip ? tip - now : 0;
+  const clock = left > 0 ? `Tip-off in ${Math.floor(left / 3600e3)}h ${Math.floor((left % 3600e3) / 60e3)}m` : "At tip-off";
+  const side = (k, prob, cls) => `<div class="mh-team ${cls}"><span class="mh-badge">${esc(String(k).toUpperCase())}</span>
+      <div><div class="mh-name">${esc(teamName(k))}</div><div class="mh-city muted">${esc(teamFull(k).replace(" " + teamName(k), ""))}</div></div></div>
+    <div class="mh-p ${cls}${prob != null && prob >= 0.5 ? " fav" : ""}">${prob == null ? "–" : pct(prob)}</div>`;
+  return `<section class="card mh">
+    <div class="mh-row">
+      ${side(g.away, p == null ? null : 1 - p, "away")}
+      <div class="mh-mid"><span class="mh-clock">${esc(clock)}</span><span class="mono muted">${esc(timeET(g.tipoff_utc))}</span></div>
+      ${side(g.home, p, "home")}
+    </div>
+    <div class="mh-foot"><span>${p == null ? esc(missingText(prices?.missing) || "No market for this game") : `Market-implied win probability · ${esc(venue)}${asOf ? " at the replay time" : left > 0 ? " now" : " at tip-off"}`}</span>
+      ${delta != null ? `<span class="chip ${delta >= 0 ? "good" : "bad"}">${esc(teamName(g.home))} ${delta >= 0 ? "+" : "−"}${Math.abs(delta * 100).toFixed(1)} pts · 6h</span>` : ""}</div>
+  </section>`;
 }
 
 function socialCell(s) {
@@ -59,7 +85,8 @@ export async function game({ parts, state }) {
     html: `
     <p class="small"><a href="${link("/", { date: g.date })}">← ${esc(dayET(g.tipoff_utc))}</a></p>
     <h1>${esc(teamFull(g.away))} at ${esc(teamFull(g.home))}</h1>
-    <p class="lede">Tip-off ${esc(fullET(g.tipoff_utc))}. ${asOf ? `<b>Replay at ${esc(fullET(asOf.toISOString()))}:</b> ${hiddenN} later item${hiddenN === 1 ? " is" : "s are"} hidden.` : ""}</p>
+    <p class="lede">Market movement and the information behind it. Tip-off ${esc(fullET(g.tipoff_utc))}. ${asOf ? `<b>Replay at ${esc(fullET(asOf.toISOString()))}:</b> ${hiddenN} later item${hiddenN === 1 ? " is" : "s are"} hidden.` : ""}</p>
+    ${matchupHeader(g, prices, asOf)}
     <div class="grid two">
       <section class="card"><h3>Market-implied probability</h3>${chartHTML}</section>
       <section class="card"><h3>At a glance</h3>
