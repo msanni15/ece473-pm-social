@@ -25,16 +25,18 @@ DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 DEV = "2024-25"
 
 
-def read(table):
+def read(table, season=None):
     files = sorted((DATA / table).rglob("*.csv.gz")) if (DATA / table).exists() else []
+    if season:   # shards live in <table>/<platform>/<season>/, which also holds posts that failed relevance
+        files = [f for f in files if f.parent.name == season]
     return pd.concat([pd.read_csv(f, dtype=str) for f in files], ignore_index=True) if files else pd.DataFrame()
 
 
 def main():
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
-    dev = set(games.loc[games.season == DEV, "game_id"])
-    posts = read("social_posts")
-    posts = posts[posts.game_id.isin(dev)] if len(posts) else posts
+    # Select by season shard, not by game_id: posts that fail the relevance rule have no game_id, so filtering on
+    # game_id would drop exactly the posts A4 needs to count.
+    posts = read("social_posts", DEV)
     mv_path = DATA / "results" / "development" / "event_moves.csv"
     try:
         mv = pd.read_csv(mv_path) if mv_path.exists() else pd.DataFrame()
