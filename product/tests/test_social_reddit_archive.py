@@ -16,7 +16,7 @@ TIP = utc(GAMES[0]["tipoff_utc"])
 def item(i, t, sub="OrlandoMagic", title="Jordan Doe has been ruled out tonight vs Boston", **kw):
     ts = int(t.timestamp())
     return dict(dict(id=f"x{i}", created_utc=ts, retrieved_on=ts + 20, author_fullname=f"t2_a{i}",
-                     title=title, selftext="", subreddit=sub, permalink=f"/r/{sub}/comments/x{i}/",
+                     title=title, selftext="", subreddit=sub,
                      removed_by_category=None), **kw)
 
 

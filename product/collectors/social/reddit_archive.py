@@ -26,7 +26,7 @@ from .common import checkpoint, data_root, iso, now, records, roster, save, tabl
 from .reddit import SUBREDDITS, normalize_record
 
 API = "https://arctic-shift.photon-reddit.com/api/posts/search"
-FIELDS = "id,created_utc,retrieved_on,author_fullname,title,selftext,subreddit,permalink,removed_by_category"
+# The archive rejects removed_by_category in `fields`, so full records are requested.
 AGENT = "courtside-research/0.1 (Princeton ECE 473 course project; non-commercial)"
 SPACING = 0.6          # seconds between request starts across all threads: under 2 per second
 EDIT_GRACE = 3600      # archived later than this, the body may be an edited version: keep the title only
@@ -64,7 +64,7 @@ class ArchiveClient:
         for attempt in range(5):
             self._slot()
             try:
-                r = self.session.get(API, params=dict(params, fields=FIELDS), timeout=(10, 90))
+                r = self.session.get(API, params=params, timeout=(10, 90))
             except requests.RequestException:
                 time.sleep(5 * 2 ** attempt)
                 continue
@@ -93,7 +93,7 @@ def to_row(item, run, retrieved):
     late = int(item.get("retrieved_on") or created) - created > EDIT_GRACE
     record = dict(name="t3_" + item["id"], subreddit=item["subreddit"], title=item.get("title") or "",
                   selftext="" if late else (item.get("selftext") or ""), created_utc=created,
-                  url="https://www.reddit.com" + item["permalink"], author_id=item.get("author_fullname"),
+                  url=f"https://www.reddit.com/r/{item['subreddit']}/comments/{item['id']}/", author_id=item.get("author_fullname"),
                   removed_by_category=item.get("removed_by_category"))
     row = normalize_record(record)
     if row:
