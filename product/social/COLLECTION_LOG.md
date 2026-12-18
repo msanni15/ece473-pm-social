@@ -1,0 +1,47 @@
+social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
+
+2026-12-17 · contract 1.1.0 · private verification only · 2024-25
+
+| Local game date | Source | Windows | Failed | Truncated | Query rows | Unique posts | Claim posts | Claim clusters |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Mar 10 LAL–BKN | Bluesky | 7 | 0 | 0 | 524 | 320 | 5 | 4 |
+| Mar 10 LAL–BKN | Mastodon | 4 | 0 | 0 | 98 | 95 | 0 | 0 |
+| Apr 21 LAC–DEN | Bluesky | 5 | 0 | 0 | 225 | 173 | 0 | 0 |
+| Apr 21 LAC–DEN | Mastodon | 3 | 0 | 0 | 104 | 102 | 0 | 0 |
+
+- Partial rosters only. March used two players and April used one. Both used team searches and public hashtags. Counts measure search returns. No full-archive coverage or manual claim validation is implied.
+- A preliminary Bluesky cursor request returned HTTP 403. The final searches used time subdivision. Social reruns made zero new requests. The synthetic 30-day test covered 210 queries.
+- Apr 21 Kalshi returned 388 one-minute closes across two team markets over the 48-hour window. Both windows succeeded. A preliminary inventory probe combining event and series filters returned HTTP 400. The pilot used the event filter alone. The full collector uses the series filter alone.
+- Reddit access pending. No application submitted, credentials created, requests scheduled or posts collected.
+- Full reference shards, confirmatory coverage, Kalshi mapping rate and independent labels pending. Verification files stay under the ignored data root.
+
+2026-12-17 · restart verification · same 2024-25 pilots
+
+- Offline checks reconciled all 19 social searches and both Kalshi windows. No failed or truncated windows. Export checksums stayed unchanged. Both pilot rosters were partial.
+- Public Kalshi inventory check covered 3,890 market tickers across 1,945 events. Of those events, 1,943 had matching team pairs using contract codes. Two included teams outside the contract. The game mapping rate still needs the shared schedule.
+
+2026-12-17 · first reference-backed run · in progress
+
+- The local reference files passed contract validation with 3,051 games and 1,264 roster spells. Both teams had active roster entries for every game.
+- Matched both Kalshi team tickers for 1,320 of 1,326 scheduled games in 2025-26 and 399 of 399 in 2026-27. The 2024-25 match count was 86 of 1,326. These counts describe inventory coverage only.
+- Initial checkpoints covered 352 Bluesky searches in 2025-26 (4,555 query matches) and 274 Kalshi windows (160,362 closes), with no failures or truncation in this snapshot. The full run is incomplete. Mastodon follows Bluesky. Reddit remains disabled.
+- Tested the inactive workflow's recent refresh command offline, including pregame updates, outage recovery and final collection at tipoff. No workflow or publishing changes.
+
+2026-12-17 · first real month verified · collection continues
+
+- October 2025 Bluesky covered 80 games. All 2,934 searches succeeded with no truncation. Both contract files passed validation with 33,778 post-query rows. An isolated replay made zero network calls and preserved both file hashes.
+- Kalshi exports for October through December 2025 passed contract and window checks with 761,842 minute closes over 992 successful team windows. No failed or truncated requests in these files. Both sides of the Dec 16 SAS–NYK game lacked a matching market.
+- Mastodon began caching queries in parallel. The first 122 October searches succeeded with no truncation. Monthly annotation and reconciliation with Bluesky still run serially.
+
+2026-12-17 (evening) · collection status · rules unchanged
+
+- Bluesky 2025-26 completed October through March. That's 1,139 games, 43,100 searches (all ok, 0 failed, 0 truncated) and 455,692 post-query rows. April through June 2025-26, then 2024-25 and 2026-27, are still running.
+- Kalshi offline check: 2025-26 has both team markets for 1,320 of 1,326 games (99.5%). 2026-27 to date has 398 of 399 (99.7%). 2024-25 has data only from April 2025 (Kalshi did not list KXNBAGAME earlier), so October to March 2024-25 have no market data. All saved Kalshi windows are ok. None failed or were truncated.
+- Mastodon prefetch stopped after 133 ok searches and 1 failed request (RetryError on repeated HTTP 429). Requests are now spaced to stay under mastodon.social's 300-per-5-minute quota and wait for the server's reset time. A 429 now stops the run with no retries.
+- Failed windows (social and Kalshi) are now retried on the next run and replaced in place, so a transient outage no longer leaves a permanent gap. Windows that fail again are still recorded as failed with an empty n_items.
+
+2026-12-17 (night) · reference files replaced · first Drive upload
+
+- Uploaded finished shards to Drive `courtside/social/` and `courtside/market/kalshi/` with a SHA256SUMS.txt: Bluesky for October 2025 to March 2026, and every Kalshi month. All 54 files verified after copying.
+- Alicia replaced `courtside/reference/` with files covering 2019-20 to 2026-27 (games sha256 23e3f14c…, players fca4902c…). Both pass the contract. Within 2024-27 no tipoff changed and no roster spell was dropped. 608 games gained roster players (543 in 2024-25, 65 in 2025-26), which means 1,012 extra Bluesky player searches. A resumable pass after the current run adds only those.
+- Nine games are in the old reference but not the new one. Five are 2024-25 games from January 2025. The other four are nba-mia-chi-2026-01-08, nba-gsw-min-2026-01-24, nba-den-mem-2026-01-25 and nba-dal-mil-2026-01-25, which already have Bluesky searches and 8 Kalshi windows. Those rows are kept and now report as outside the plan. Reason for removal is pending confirmation from Alicia.
