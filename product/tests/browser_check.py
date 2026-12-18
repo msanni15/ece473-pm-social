@@ -37,7 +37,7 @@ def serve(path: Path):
 
 def pick_routes(data: Path) -> dict[str, str]:
     """Choose real targets: a game with a ledger, social feed and prices; a feed month; an event."""
-    routes = {"home": "#/", "center": "#/games", "feed": "#/feed", "lab": "#/lab"}
+    routes = {"home": "#/", "center": "#/games", "feed": "#/feed", "lab": "#/lab", "willplay": "#/willplay", "willplay_team": "#/willplay?status=doubtful&team=bos&season=2025-26"}
     best = None
     for f in (data / "games").glob("*.json"):
         d = json.loads(f.read_text())

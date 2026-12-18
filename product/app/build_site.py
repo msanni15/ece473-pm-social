@@ -1,6 +1,7 @@
 """Assemble the deployable static site: product/app/web (code) + product/app/site/data/v1 (exported data).
 
     python product/app/export_v1.py          # build data/v1 from $COURTSIDE_DATA
+    python product/app/export_will_play.py   # add stats/will_play.json (run after export_v1, which clears data/v1)
     python product/app/build_site.py         # -> product/app/dist/ (git-ignored), then deploy that folder
 
 Privacy gate (the build fails rather than publishing):
