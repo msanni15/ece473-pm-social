@@ -35,7 +35,7 @@ TEAM_SUBS = dict(zip(
     "atl bos bkn cha chi cle dal den det gsw hou ind lac lal mem mia mil min nop nyk okc orl phi "
     "phx por sac sas tor uta was".split(), SUBREDDITS[3:]))
 CHUNK = {"nba": timedelta(days=1)}   # the busiest subreddit times out on wide ranges
-DEFAULT_CHUNK = timedelta(days=4)
+DEFAULT_CHUNK = timedelta(days=31)   # a whole month: smaller subreddits fit in a few pages
 MIN_CHUNK = timedelta(hours=2)
 
 
