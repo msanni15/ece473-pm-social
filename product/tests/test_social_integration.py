@@ -109,3 +109,32 @@ def test_player_subset_gives_same_answer_as_full_table():
         social_join.event_social(sub, cov, GAME["game_id"], "espn:1", -1, T_OFF)
     empty = social_join.event_social(soc.iloc[0:0], cov, GAME["game_id"], "espn:9", -1, T_OFF)
     assert empty["social_first"] is False and empty["missing"] is None
+
+
+def test_claim_rule_repeating_old_status_is_not_news():
+    """Spec §4 claim rule: for questionable -> out, a 'questionable' post was already public, so it is neither
+    social-first news of the change nor 'confirmed later' by it; 'out' and 'doubtful' posts are."""
+    from event_moves import claim_beyond
+    assert not claim_beyond("questionable", -1, "questionable")
+    assert claim_beyond("out", -1, "questionable") and claim_beyond("doubtful", -1, "questionable")
+    assert claim_beyond("questionable", -1, "available")          # available -> questionable: news
+    assert claim_beyond("questionable", 1, "out") and not claim_beyond("out", 1, "out")
+    t = pd.Timestamp("2025-01-10T20:00:00Z")
+    soc = pd.DataFrame([{"post_id": "q", "claim_player_id": "espn:1", "relevance_pass": "true", "platform": "bluesky",
+                         "availability_claim": "questionable", "observable_utc": "2025-01-10T15:00:00Z"}])
+    assert pd.isna(first_social(soc, "espn:1", -1, t - pd.Timedelta(hours=24), t, before="questionable"))
+    assert first_social(soc, "espn:1", -1, t - pd.Timedelta(hours=24), t, before="available") == pd.Timestamp("2025-01-10T15:00:00Z")
+
+
+def test_cluster_repeating_official_status_is_already_official():
+    posts = pd.DataFrame([{"post_id": "q", "cluster_id": "c1", "claim_player_id": "espn:1", "team": "bos",
+                           "relevance_pass": "true", "platform": "bluesky", "availability_claim": "questionable",
+                           "observable_utc": "2025-01-10T16:00:00Z", "url": "u", "text_excerpt": "x",
+                           "near_duplicate": "false", "duplicate_of": ""}])
+    off = pd.DataFrame([
+        {"event_id": "e0", "player_id": "espn:1", "status_before": "not_listed", "status_after": "questionable",
+         "report_ts_utc": "2025-01-10T12:00:00Z"},
+        {"event_id": "e1", "player_id": "espn:1", "status_before": "questionable", "status_after": "out",
+         "report_ts_utc": "2025-01-10T21:30:00Z"}])
+    c = social_join.game_clusters(posts, off)[0]
+    assert c["status"] == "already_official" and c["official_event_id"] == "e0"

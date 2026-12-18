@@ -27,6 +27,8 @@ from event_moves import (cluster_bootstrap, design_effect, direction, holm, mde,
 from injury_pdf import tidy_team  # noqa: E402
 from official_events import FULL_TO_KEY, game_id, parsed_reports  # noqa: E402
 from player_minutes import build as build_minutes, prior_minutes  # noqa: E402
+import social_join  # noqa: E402
+from event_moves import SCALE  # noqa: E402
 from social_join import MONITORED  # noqa: E402
 
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
@@ -126,8 +128,71 @@ def eligible(events, games, prices, minutes, seasons, cutoff):
     e = e[rep <= tip - pd.Timedelta(minutes=30)]; drops["30min_before_tip"] = len(e)
     e = e[e.game_id.isin(set(prices.loc[prices.venue == "polymarket", "game_id"]))]; drops["has_polymarket"] = len(e)
     hours_to_tip = (pd.to_datetime(e.game_id.map(g.tipoff_utc), utc=True) - pd.to_datetime(e.report_ts_utc, utc=True)).dt.total_seconds() / 3600
-    e["stratum"] = np.where(e.mins >= 30, "star", "rotation") + "|" + np.where(hours_to_tip <= 3, "late", "early")
+    jump = [abs(SCALE[a] - SCALE[b]) for b, a in zip(e.status_before, e.status_after)]
+    # spec §5 H3 strata: minutes tier x time to tip x size of the status jump (1 step vs 2 or more)
+    e["stratum"] = (np.where(e.mins >= 30, "star", "rotation") + "|" + np.where(hours_to_tip <= 3, "late", "early")
+                    + "|" + np.where(np.array(jump) >= 2, "jump2+", "jump1"))
     return e, drops
+
+
+def complete_coverage_games(windows: pd.DataFrame) -> set[str]:
+    """Spec §5 (H3 sample): games with every T_soc window ok on every monitored platform, posts imported."""
+    cov = social_join.coverage(windows, social_join.post_months(DATA / "social_posts"))
+    return {g for g, d in cov.items() if all(d.get(p) == "complete" for p in MONITORED)}
+
+
+def placebo_events(e: pd.DataFrame, all_events: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
+    """Spec §8 placebo (i): for each event, the same team's nearest other game in the season with no status change
+    for that team, with the report at the same time before tip-off and the same sign s."""
+    g = games.set_index("game_id")
+    changed = set(zip(all_events.game_id, all_events.team))
+    by_team = {}
+    for gid, r in g.iterrows():
+        for t in (r.home, r.away):
+            by_team.setdefault((r.season, t), []).append((pd.Timestamp(r.tipoff_utc), gid))
+    rows = []
+    for ev in e.itertuples():
+        tip = pd.Timestamp(g.tipoff_utc[ev.game_id])
+        cands = [(abs((t - tip).total_seconds()), t, gid) for t, gid in by_team.get((g.season[ev.game_id], ev.team), [])
+                 if gid != ev.game_id and (gid, ev.team) not in changed]
+        if not cands:
+            continue
+        _, t2, gid2 = min(cands)
+        rep = t2 - (tip - pd.Timestamp(ev.report_ts_utc))
+        rows.append({**ev._asdict(), "event_id": f"placebo:{ev.event_id}", "game_id": gid2,
+                     "report_ts_utc": rep.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    return pd.DataFrame(rows).drop(columns=["Index"], errors="ignore")
+
+
+def pre_share(m: pd.DataFrame) -> pd.Series:
+    """Spec §5 H3 secondary: share of the total signed move before the report, for events whose total move in the
+    news direction is at least one tick (1 pt); undefined otherwise."""
+    tot = m.pre + m.post
+    return (m.pre / tot).where(tot >= 0.01)
+
+
+def economic(m: pd.DataFrame, trades: pd.DataFrame | None, e: pd.DataFrame, games: pd.DataFrame) -> dict:
+    """Spec §5/§7 economic significance: H1/H2 means next to half the effective spread (trade-side estimate)."""
+    if trades is None or not len(trades) or not len(m):
+        return {"note": "no trades"}
+    from spread import signed_spread, team_scale
+    tip = games.set_index("game_id").tipoff_utc
+    team = e.set_index("event_id").team
+    sp = {}
+    for gid, tg in trades[trades.game_id.isin(set(m.game_id))].groupby("game_id"):
+        evs = m[m.game_id == gid].event_id
+        t0 = pd.Timestamp(tip[gid])
+        sp[gid] = signed_spread(team_scale(tg, team[evs.iloc[0]]), t0 - pd.Timedelta(hours=2), t0)
+    half = pd.Series(sp).dropna() / 2
+    if half.empty:
+        return {"note": "no game with both buyer- and seller-initiated trades"}
+    hs = float(half.median())
+    out = {"games_with_spread": int(half.size), "half_spread_median": hs}
+    for key in ("post", "pre"):
+        x = m[key].dropna()
+        out[f"{key}_mean_minus_half_spread"] = float(x.mean() - hs)
+        out[f"{key}_economically_significant_for_taker"] = bool(x.mean() > hs)
+    return out
 
 
 def summarise(d: pd.DataFrame, col: str, draws: int, cluster: str = "date") -> dict:
@@ -159,12 +224,23 @@ def h3(m: pd.DataFrame, draws: int, cluster: str = "date") -> dict:
             "unadjusted_difference": raw, "n_social_first": int(d.social_first.sum()), "n_other": int((~d.social_first).sum())}
 
 
-def analyse(e, prices, social, trades, prev, draws, published=None, use_vwap=False, cluster="date"):
-    m = moves(e, prices, social, prev, trades=trades, published=published, use_vwap=use_vwap)
+def analyse(e, prices, social, trades, prev, draws, published=None, use_vwap=False, cluster="date",
+            h3_games: set[str] | None = None, off_shift=pd.Timedelta(0)):
+    m = moves(e, prices, social, prev, off_shift=off_shift, trades=trades, published=published, use_vwap=use_vwap)
     if len(m):
         m = m.merge(e[["event_id", "stratum", "mins"]], on="event_id")
+    # H3 sample (spec §5): only games whose social coverage is complete on every monitored platform
+    mh = m if h3_games is None or not len(m) else m[m.game_id.isin(h3_games)]
     res = {"H1_post": summarise(m, "post", draws, cluster), "H2_pre": summarise(m, "pre", draws, cluster),
-           "H3_post_diff": h3(m, draws, cluster) if len(m) else {"note": "no events"}}
+           "H3_post_diff": h3(mh, draws, cluster) if len(mh) else {"note": "no events with complete social coverage"},
+           "H3_sample": {"events": int(len(m)), "with_complete_coverage": int(len(mh)), "excluded": int(len(m) - len(mh))}}
+    if len(mh) and "post" in mh.columns:
+        sec = mh.assign(pre_share=pre_share(mh)).dropna(subset=["pre_share"])
+        if sec.social_first.sum() >= 5 and (~sec.social_first).sum() >= 5:
+            est, boots = cluster_bootstrap(sec, lambda d: stratified_diff(d, col="pre_share"), cluster=cluster, draws=draws)
+            lo, hi = np.nanpercentile(boots, [2.5, 97.5])
+            res["H3b_pre_share_diff"] = {"estimate": est, "ci95": [lo, hi], "n": int(len(sec)),
+                                         "note": "secondary (not in the Holm family): social-first minus other"}
     ps = {k: res[k]["p_one_sided"] for k in res if "p_one_sided" in res[k]}
     res["holm"] = holm(ps) if ps else {}
     return m, res
@@ -186,7 +262,9 @@ def main():
     social = social if len(social) else None
     e, drops = eligible(events, games, prices, build_minutes(), SEASONS[a.role], cutoff)
     prev = prev_report_times(e)
-    m, res = analyse(e, prices, social, trades, prev, a.draws)
+    h3_games = complete_coverage_games(read_table("collection_windows"))
+    m, res = analyse(e, prices, social, trades, prev, a.draws, h3_games=h3_games)
+    res["economic"] = economic(m, trades, e, games)
     res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff,
            "spec_sha256": spec_hash(), "eligibility": drops, **res}
     # exploratory: what resting quotes gave up, and trading costs
@@ -200,12 +278,19 @@ def main():
     sens = {}
     pub = published_times(e)
     if len(pub):
-        sens["published_time"] = analyse(e, prices, social, trades, prev, a.draws, published=pub)[1]
-    sens["vwap_10min"] = analyse(e, prices, social, trades, prev, a.draws, use_vwap=True)[1]
-    sens["game_cluster"] = analyse(e, prices, social, trades, prev, a.draws, cluster="game_id")[1]
+        sens["published_time"] = analyse(e, prices, social, trades, prev, a.draws, published=pub, h3_games=h3_games)[1]
+    sens["vwap_10min"] = analyse(e, prices, social, trades, prev, a.draws, use_vwap=True, h3_games=h3_games)[1]
+    sens["game_cluster"] = analyse(e, prices, social, trades, prev, a.draws, cluster="game_id", h3_games=h3_games)[1]
+    sens["h3_incomplete_coverage_as_not_social_first"] = analyse(e, prices, social, trades, prev, a.draws)[1]
+    # placebos (spec §8): both should be about 0
+    sens["placebo_shift_minus_3h"] = analyse(e, prices, None, trades, pd.Series(dtype=object), a.draws,
+                                             off_shift=pd.Timedelta(hours=-3))[1]
+    pe = placebo_events(e, events, games)
+    if len(pe):
+        sens["placebo_no_change_day"] = analyse(pe, prices, None, trades, pd.Series(dtype=object), a.draws)[1]
     if HOLDOUT.exists():
         held = set(pd.read_csv(HOLDOUT, usecols=["slug", "split"]).query("split == 'test'").slug)
-        sens["without_earlier_holdout_games"] = analyse(e[~e.game_id.isin(held)], prices, social, trades, prev, a.draws)[1]
+        sens["without_earlier_holdout_games"] = analyse(e[~e.game_id.isin(held)], prices, social, trades, prev, a.draws, h3_games=h3_games)[1]
     res["sensitivities"] = {k: {h: {kk: v.get(kk) for kk in ("n", "estimate", "ci95", "p_one_sided")} for h, v in r.items() if h.startswith("H")}
                             for k, r in sens.items()}
     out_dir = DATA / "results" / a.role

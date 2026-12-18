@@ -253,3 +253,14 @@ Each entry records what was done, what was found and what changed as a result, i
 - **Separate spec files deleted** in a new commit (no history rewrite); they are no longer binding. Their text remains in git history.
 - **Tests:** `reddit_archive.py` and the Arctic Shift API host are allowed; Pushshift and Academic Torrents stay blocked.
 - **Importer:** copies now go to a `.part` file, are verified and then renamed. An interrupted import had left a 0-byte Kalshi shard (2026-01), which was removed and must be re-imported.
+
+**Dec 18, 2026: pre-freeze review (Misimi's external review; changes approved by Alicia)**
+- **Replay leak fixed:** social clusters carry `resolved_utc`; replay shows "Not yet official" until the deciding report was public. The browser check fails on a status leak.
+- **Claim rule (spec §4):** a post counts only if its claim goes beyond the status before the change (`event_moves.claim_beyond`). Used by T_soc, the event panel and the cluster labels. A "questionable" post no longer counts as breaking questionable → out.
+- **H3 sample:** only games with complete coverage on every monitored platform; the excluded count is reported. The confirmatory gate checks every monitored platform.
+- **H3 strata** add the size of the status jump. **H3b** (secondary): difference in pre-report share.
+- **Economic significance:** H1/H2 next to half the trade-side effective spread. Development: spread 1 pt; post move 0.42 pt; a taker acting on the report keeps −0.11 pt (exploratory). Bid-ask bounce is not the driver (0.420 vs 0.425 pt).
+- **Placebos (§8):** report shifted 3 h earlier; same team on a no-change day.
+- **User study:** `verify_answer_key.py` (T1 from raw PDF text, hand-check sheet for T2–T4); both conditions include Reddit.
+- **Framing (§1):** primary = efficiency of incorporation; explanatory = social reporting (H3 stays registered).
+- All written after seeing development H1/H2 and spreads, before any confirmatory outcome, H3 statistic or social-first share.

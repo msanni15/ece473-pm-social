@@ -1,6 +1,7 @@
 # Courtside pre-registration (DRAFT, not frozen)
 
 **Status:** draft, revised Dec 17, 2026 after an internal critique (`docs/CRITIQUE.md`), and consolidated Dec 18, 2026 (Alicia and Misimi): the power correction, the 2023-24 exclusion, the labelling rules, the social-first definition and the source list now live in this file. Earlier wording is in the git history. No outcome in the confirmatory seasons has been computed, and no H3 statistic has been computed in any season.
+- **Pre-freeze review changes (approved by Alicia, Dec 18, 2026; `docs/PRE_FREEZE_REVIEW.md`):** the framing in §1, the claim rule in §4, the H3 sample, strata and secondary estimand in §5, economic significance in §5, and the placebos in §8. **Disclosure:** these were written after the development H1/H2 estimates and the development spread were seen, and before any confirmatory outcome, any H3 statistic or any social-first share.
 - **Freezing:** this spec is frozen only when Alicia approves it. Its SHA-256 and the cutoff date then go in `spec/FROZEN.txt`, and `stats/run_analysis.py` refuses to run the confirmatory analysis otherwise, or a second time. Changes after freezing go in a dated addendum and are reported as deviations.
 - **What has been looked at so far:**
   - pipeline test output for 5 games from 2024-25 (development);
@@ -8,10 +9,15 @@
   - one live order-book snapshot.
 
 ## 1. Question
-When a rotation player's availability changes before an NBA game:
-- **(a)** does Polymarket's price still move when the official NBA injury report shows the change?
-- **(b)** does the price move before it?
-- **(c)** when the change appeared first on free social platforms (Bluesky, Reddit, Mastodon), is less left to move at the official report?
+**Primary: how efficiently does Polymarket incorporate injury information?** When a rotation player's availability changes before an NBA game:
+- **(a)** does Polymarket's price still move when the official NBA injury report shows the change (H1)?
+- **(b)** does the price move before it (H2)?
+- and are those moves large relative to the cost of trading on them (§5, economic significance)?
+
+**Explanatory: does advance social reporting explain differences in price adjustment?**
+- **(c)** when the change appeared first on the social platforms we monitor (Bluesky, Mastodon, Reddit), is less left to move at the official report (H3), and did more of the move happen before it (H3b, secondary)?
+
+H3 is registered and reported in full whatever it shows; the framing does not demote it.
 
 These are the pre-game, event-level versions of our in-game question about social media and prices. Course links: prices aggregate information (Ch 1); adverse selection of liquidity providers (Ch 5); stale quotes and LVR (Ch 6–7); the Polymarket CLOB (Ch 9).
 
@@ -59,7 +65,7 @@ An `official_events` row that passes every filter below. The number dropped at e
 - **T_soc:** the earliest `observable_utc` of a post that meets all of these:
   - it passes the relevance rule;
   - `claim_player_id` = the player;
-  - its claim matches the direction (s < 0: out, doubtful or questionable; s > 0: probable or available);
+  - **its claim goes beyond the player's status before the change**, in direction s: for s < 0, SCALE(claim) < SCALE(before); for s > 0, SCALE(claim) > SCALE(before). For questionable → out, a post saying "doubtful" or "out" counts and one saying "questionable" does not, because that was already public. (`event_moves.claim_beyond`; the app's "confirmed later" label uses the same rule.)
   - it's observable in (T_off − 24 h, T_off + 30 min].
 
 **Moves** (all multiplied by s, so positive = the direction the news implies)
@@ -98,10 +104,15 @@ An `official_events` row that passes every filter below. The number dropped at e
 | H2 | The price moves before the report | mean pre > 0 |
 | H3 | Social-first events have smaller post moves | stratified difference: mean post (social first) − mean post (others) < 0 |
 
-**H3 strata:** minutes tier (20–30, ≥ 30) × time from report to tipoff (≤ 3 h, > 3 h).
+**H3 sample:** only events in games whose T_soc search windows are `ok` on every monitored platform, with the posts imported. Other events stay in H1 and H2 but are excluded from H3, and the number excluded is reported (sensitivity in §8). A missing window is "not collected", never "no report".
+
+**H3 strata:** minutes tier (20–30, ≥ 30) × time from report to tipoff (≤ 3 h, > 3 h) × size of the status jump (one step on the §3 scale vs two or more). Bigger news is likelier to break on social media first and to move prices more, so the jump size is controlled.
 - The stratum differences are combined, weighted by the number of social-first events in each stratum.
 - Strata without both groups are dropped, and the drops are reported.
 - The unadjusted difference is reported as secondary.
+- **H3b (secondary, not in the Holm family):** the same stratified difference in the share of the total move that came before the report, pre / (pre + post), for events whose total move in the news direction is at least one tick (1 pt). Reported with a 95% CI. It is less sensitive to social-first news simply being bigger news.
+
+**Economic significance:** every H1/H2 estimate is reported next to half the effective spread, measured per game as the median over 5-minute buckets in the 2 h before tip-off of VWAP(taker buys) − VWAP(taker sells) on the team-probability scale (`stats/spread.py`). An effect is called **economically significant for a taker** only if the mean move exceeds the median half spread. Statistical and economic significance are reported separately.
 
 **Inference:** date-cluster bootstrap of the statistic (10,000 draws, seed 473); the one-sided p is shifted-null and floored at 1/(B+1).
 
@@ -174,6 +185,9 @@ MDE = (z₁₋α/₃ + z₀.₈₀) · σ · √deff · √(1/(nq) + 1/(n(1 − 
 2. **10-minute VWAP** instead of the last trade.
 3. **Game-clustered** instead of date-clustered bootstrap.
 4. **Without the 202 earlier holdout games.**
+5. **H3 with incomplete-coverage events kept** and counted as not social-first.
+6. **Placebo, shifted report:** T_off moved 3 h earlier, everything else unchanged. Expected ≈ 0.
+7. **Placebo, no-change day:** for each event, the same team's nearest other game in the season with no status change for that team, with the report at the same time before tip-off and the same sign s. Expected ≈ 0. A clearly positive placebo means the windows themselves create signed moves, and H1/H2 are read with that caveat.
 
 ## 9. Known limitations (stated in every write-up)
 - **X/Twitter is not collected,** because there is no free or permitted access. Most NBA news breaks there. "Social first" therefore means *first on the platforms we monitor*, not first anywhere, and H3 is biased toward the null.

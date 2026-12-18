@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from event_moves import SCALE, first_social
+from event_moves import SCALE, claim_beyond, direction, first_social
 
 MONITORED = ("bluesky", "mastodon", "reddit")  # spec §4a
 SOCIAL_LOOKBACK = pd.Timedelta(hours=24)
@@ -53,7 +53,8 @@ def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None =
     return out
 
 
-def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Timestamp) -> pd.DataFrame:
+def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Timestamp,
+                   before: str | None = None) -> pd.DataFrame:
     """Distinct relevant posts claiming the player's change in direction s, in (T_off - 24 h, T_off + 30 min]."""
     if social is None or not len(social) or s == 0:
         return social.iloc[0:0] if social is not None else pd.DataFrame()
@@ -62,15 +63,14 @@ def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Times
     if not len(c):
         return c
     t = pd.to_datetime(c.observable_utc, utc=True)
-    d = c.availability_claim.map(lambda x: SCALE.get(x))
-    keep = d.notna() & (t > t_off - SOCIAL_LOOKBACK) & (t <= t_off + POST_WINDOW)
-    keep &= (d <= 2) if s < 0 else (d >= 3)
+    keep = (t > t_off - SOCIAL_LOOKBACK) & (t <= t_off + POST_WINDOW)
+    keep &= c.availability_claim.map(lambda x: claim_beyond(x, s, before)).astype(bool)
     c = c[keep].assign(_t=t[keep]).sort_values(["_t", "post_id"])
     return c.drop_duplicates("post_id")
 
 
 def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str | None, s: int,
-                 t_off: pd.Timestamp) -> dict:
+                 t_off: pd.Timestamp, before: str | None = None) -> dict:
     platforms = cov.get(game_id, {})
     base = {"basis": BASIS, "platforms_monitored": sorted(platforms), "coverage": platforms or None,
             "first_observable_utc": None, "first_platform": None, "first_url": None, "lead_minutes": None,
@@ -81,9 +81,9 @@ def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str |
     if not player_id or s == 0:
         base["missing"] = "not_applicable"
         return base
-    m = matching_posts(social, player_id, s, t_off)
+    m = matching_posts(social, player_id, s, t_off, before)
     t_soc = first_social(social[social.platform.isin(MONITORED)] if len(social) else social, player_id, s,
-                         t_off - SOCIAL_LOOKBACK, t_off + POST_WINDOW)
+                         t_off - SOCIAL_LOOKBACK, t_off + POST_WINDOW, before=before)
     if pd.isna(t_soc):
         base["social_first"] = False
         return base
@@ -97,6 +97,13 @@ def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str |
     return base
 
 
+def _dir(o) -> int:
+    """Direction of an official change; an initial listing counts as a change from not listed."""
+    before = getattr(o, "status_before", None)
+    b = before if before in SCALE else "not_listed"
+    return direction(b, o.status_after) if o.status_after in SCALE else 0
+
+
 def _side(label) -> int | None:
     """-1 = out/doubtful/questionable, +1 = probable/available/not_listed (spec §3 scale, split at 2|3)."""
     v = SCALE.get(label)
@@ -108,11 +115,12 @@ def game_clusters(posts: pd.DataFrame, official: pd.DataFrame) -> list[dict]:
 
     posts: social_posts rows of one game (any number of query rows per post).
     official: official_events rows of the same game (initial listings included: a first listing confirms too).
-    status:
-      confirmed_later  - the official report later said the same thing (lead_minutes > 0: social was earlier)
-      already_official - the official report had already said it (the post repeats official news)
-      contradicted     - only an opposite official status followed
-      unconfirmed      - nothing official on this player either way
+    status (same claim rule as the analysis, event_moves.claim_beyond):
+      already_official - the claim equals the player's official status when the post appeared, or an earlier
+                         official change already carried it (the post repeats official news)
+      confirmed_later  - a later official change carried it (lead_minutes > 0: social was earlier)
+      contradicted     - a later official change went the other way
+      unconfirmed      - nothing official followed either way
     """
     if posts is None or not len(posts):
         return []
@@ -121,7 +129,7 @@ def game_clusters(posts: pd.DataFrame, official: pd.DataFrame) -> list[dict]:
     if not len(p):
         return []
     p = p.assign(_t=pd.to_datetime(p.observable_utc, utc=True)).sort_values(["_t", "post_id"])
-    off = official.assign(_t=pd.to_datetime(official.report_ts_utc, utc=True)).sort_values("_t") if len(official) else official
+    off = official.assign(ts=pd.to_datetime(official.report_ts_utc, utc=True)).sort_values("ts") if len(official) else official
     out = []
     for cid, c in p.groupby("cluster_id", sort=False):
         first = c.iloc[0]
@@ -139,14 +147,26 @@ def game_clusters(posts: pd.DataFrame, official: pd.DataFrame) -> list[dict]:
                "status": "unconfirmed", "official_event_id": None, "lead_minutes": None}
         if len(off) and pid and side is not None:
             mine = off[off.player_id == pid]
-            same = mine[mine.status_after.map(_side) == side]
-            if len(same):
-                o = same.iloc[0]
-                rec["official_event_id"] = o.event_id
-                rec["lead_minutes"] = round((o._t - first._t).total_seconds() / 60, 1)
-                rec["status"] = "confirmed_later" if o._t >= first._t else "already_official"
-            elif len(mine[mine._t >= first._t]):
-                rec["status"] = "contradicted"
-                rec["official_event_id"] = mine[mine._t >= first._t].iloc[0].event_id
+            prior, later = mine[mine.ts < first._t], mine[mine.ts >= first._t]
+            current = prior.iloc[-1].status_after if len(prior) else None
+            def carries(o):
+                return claim_beyond(claim, _dir(o), getattr(o, "status_before", None) or "not_listed")
+            prior_match = [o for o in prior.itertuples() if carries(o)]
+            later_match = [o for o in later.itertuples() if carries(o)]
+            # the direction the claim implies relative to the official status at the time of the post
+            implied = (-1 if SCALE[claim] < SCALE[current] else 1 if SCALE[claim] > SCALE[current] else 0) \
+                if current in SCALE else side
+            if (current in SCALE and SCALE[current] == SCALE[claim]) or (prior_match and not later_match):
+                o = (prior_match or list(prior.itertuples()))[-1]
+                rec.update(status="already_official", official_event_id=o.event_id,
+                           lead_minutes=round((o.ts - first._t).total_seconds() / 60, 1))
+            elif later_match:
+                o = later_match[0]
+                rec.update(status="confirmed_later", official_event_id=o.event_id,
+                           lead_minutes=round((o.ts - first._t).total_seconds() / 60, 1))
+            else:
+                opp = [o for o in later.itertuples() if implied and _dir(o) == -implied]
+                if opp:
+                    rec.update(status="contradicted", official_event_id=opp[0].event_id)
         out.append(rec)
     return out

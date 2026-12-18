@@ -17,6 +17,19 @@ def direction(before: str, after: str) -> int:
     return int(np.sign(d))
 
 
+def claim_beyond(claim: str | None, s: int, before: str | None) -> bool:
+    """Spec §4 (claim rule): a post's claim is news of a change in direction s only if it goes beyond the status
+    the player had *before* the change. questionable -> out: "doubtful" or "out" counts, "questionable" does not
+    (that was already public). Without a known before-status, falls back to the side of the 2|3 split."""
+    c = SCALE.get(claim)
+    if c is None or s == 0:
+        return False
+    b = SCALE.get(before)
+    if b is None:
+        return c <= 2 if s < 0 else c >= 3
+    return c < b if s < 0 else c > b
+
+
 def price_at(px: pd.DataFrame, t: pd.Timestamp) -> float:
     """Last price at or before t; NaN if none within STALE. px: ts (datetime64, sorted), p_team."""
     i = px.ts.searchsorted(t, side="right") - 1
@@ -49,18 +62,17 @@ def team_prices(prices: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
     return g.sort_values("ts")[["ts", "p_team"]].reset_index(drop=True)
 
 
-def first_social(social: pd.DataFrame, player_id: str, s: int, lo: pd.Timestamp, hi: pd.Timestamp):
-    """Earliest observable time of a relevant post claiming a change in direction s for player in (lo, hi]."""
+def first_social(social: pd.DataFrame, player_id: str, s: int, lo: pd.Timestamp, hi: pd.Timestamp,
+                 before: str | None = None):
+    """Earliest observable time of a relevant post claiming a change in direction s for player in (lo, hi].
+    before: the player's status before the change; the claim must go beyond it (claim_beyond)."""
     if social is None or social.empty:
         return pd.NaT
     c = social[(social.claim_player_id == player_id) & social.relevance_pass.astype(str).str.lower().eq("true")]
     if c.empty:
         return pd.NaT
     t = pd.to_datetime(c.observable_utc, utc=True)
-    # direction of the claim relative to the official change: a claim pointing the same way as s
-    claim_dir = c.availability_claim.map(lambda x: SCALE.get(x))
-    ok = claim_dir.notna() & (t > lo) & (t <= hi)
-    ok &= np.where(s < 0, claim_dir.fillna(9) <= 2, claim_dir.fillna(-1) >= 3)
+    ok = (t > lo) & (t <= hi) & c.availability_claim.map(lambda x: claim_beyond(x, s, before)).astype(bool)
     return t[ok].min() if ok.any() else pd.NaT
 
 
@@ -119,7 +131,8 @@ def moves(events: pd.DataFrame, prices: pd.DataFrame, social: pd.DataFrame | Non
         p_start = price_at(px, t_start)
         p_off = price_at(px, t_off - pd.Timedelta(minutes=5))
         p_post = price_at(px, t_off + pd.Timedelta(minutes=30))
-        t_soc = first_social(social, e.player_id, s, t_off - SOCIAL_LOOKBACK, t_off + pd.Timedelta(minutes=30))
+        t_soc = first_social(social, e.player_id, s, t_off - SOCIAL_LOOKBACK, t_off + pd.Timedelta(minutes=30),
+                             before=e.status_before)
         social_first = pd.notna(t_soc) and t_soc <= t_off - pd.Timedelta(minutes=10)
         out.append({"event_id": e.event_id, "game_id": e.game_id, "date": e.game_id[-10:], "s": s,
                     "pre": s * (p_off - p_start), "post": s * (p_post - p_off),

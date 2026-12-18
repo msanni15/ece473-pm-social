@@ -75,3 +75,25 @@ def test_missing_social_months_listed(tmp_path, monkeypatch):
     games = pd.DataFrame({"season": ["2025-26"] * 3, "game_date_local": ["2025-10-22", "2025-11-02", "2026-12-01"],
                           "tipoff_utc": ["2025-10-23T00:00:00Z", "2025-11-03T00:00:00Z", "2099-01-01T00:00:00Z"]})
     assert ra.missing_social_months(games, ["2025-26"], None) == ["2025-26/2025-11"]   # future game ignored
+
+
+def test_pre_share_and_strata_helpers():
+    import pandas as pd
+    ra = importlib.import_module("run_analysis")
+    m = pd.DataFrame({"pre": [0.02, 0.0, 0.01], "post": [0.01, 0.005, -0.02]})
+    s = ra.pre_share(m)
+    assert round(s.iloc[0], 3) == 0.667 and pd.isna(s.iloc[1]) and pd.isna(s.iloc[2])   # < 1 tick total: undefined
+
+
+def test_placebo_events_use_a_no_change_game_at_the_same_lead():
+    import pandas as pd
+    ra = importlib.import_module("run_analysis")
+    games = pd.DataFrame([
+        {"game_id": "g1", "season": "2024-25", "home": "bos", "away": "nyk", "tipoff_utc": "2025-01-10T00:30:00Z"},
+        {"game_id": "g2", "season": "2024-25", "home": "bos", "away": "mia", "tipoff_utc": "2025-01-12T00:30:00Z"},
+        {"game_id": "g3", "season": "2024-25", "home": "bos", "away": "lal", "tipoff_utc": "2025-01-11T00:30:00Z"}])
+    ev = pd.DataFrame([{"event_id": "e1", "game_id": "g1", "team": "bos", "report_ts_utc": "2025-01-09T22:30:00Z",
+                        "status_before": "questionable", "status_after": "out", "player_id": "p", "stratum": "x", "mins": 25}])
+    allev = pd.concat([ev, pd.DataFrame([{"event_id": "e3", "game_id": "g3", "team": "bos"}])])
+    pe = ra.placebo_events(ev, allev, games)
+    assert list(pe.game_id) == ["g2"] and list(pe.report_ts_utc) == ["2025-01-11T22:30:00Z"]   # g3 had a change
