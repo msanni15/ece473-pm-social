@@ -113,7 +113,7 @@ SCHEMAS: dict[str, dict[str, tuple]] = {
         "bid": ("prob", False, None),
         "ask": ("prob", False, None),
         "volume": ("float", False, None),
-        "source": ("enum", True, {"trade", "midpoint", "price_history", "candle_close"}),
+        "source": ("enum", True, {"trade", "trade_minute_end", "midpoint", "price_history", "candle_close"}),
     },
     "trades": {
         "venue": ("enum", True, {"polymarket", "kalshi"}),

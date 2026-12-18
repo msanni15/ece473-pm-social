@@ -4,7 +4,8 @@
 
 For every game in $COURTSIDE_DATA/reference/games.csv:
   1. Gamma /events?slug=<game_id> -> the moneyline market (outcome tokens matched to teams by label, never by
-     position, using the repo's frozen rule in src/pmsocial/polymarket.candidate_table).
+     position, using the repo's frozen rule in src/pmsocial/polymarket.candidate_table; a game-winner market that
+     Polymarket mis-tagged as 'totals' is accepted only under mislabelled_moneyline's narrow rule).
   2. Prices: Polymarket retired CLOB /prices-history (HTTP 410, checked Dec 17, 2026) and its replacement
      (data-api /v2/prices-history) returns only 12-hour points for resolved markets. Minute prices are
      therefore derived from trades: last trade per minute, as P(home wins); an away-token trade at p counts
@@ -23,6 +24,7 @@ import argparse
 import gzip
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -116,6 +118,21 @@ def dailies_match(markets: list[dict], home: str, away: str) -> dict | None:
     return None
 
 
+_VS = re.compile(r"^[A-Za-z0-9 .'&-]+ vs\.? [A-Za-z0-9 .'&-]+$")
+
+
+def mislabelled_moneyline(markets: list[dict], home: str, away: str) -> dict | None:
+    """Polymarket tagged some 2024-25 game-winner markets (all of them Thunder games) as sportsMarketType
+    'totals', so the frozen selector finds no moneyline. Accept exactly one market whose question is plain
+    '<Team> vs. <Team>' (no spread, total or period wording) and whose two outcomes are exactly these teams;
+    tokens are matched by outcome label. Anything else stays an exclusion."""
+    plain = [m for m in markets if _VS.match((m.get("question") or "").strip())]
+    hit = dailies_match(plain, home, away) if len(plain) == 1 else None
+    if hit:
+        hit["listing"] = "game_mislabelled_type"
+    return hit
+
+
 def market_for(game) -> dict | None:
     evs = cached(f"gamma/{game.game_id}.json", lambda: get(f"{GAMMA}/events", {"slug": game.game_id}))
     if evs:
@@ -125,6 +142,11 @@ def market_for(game) -> dict | None:
             # e.g. the postponed nba-mia-chi-2026-01-08 market has no gameStartTime; one bad listing must
             # not stop a season. Recorded as an exclusion, never silently dropped.
             return {"exclusion": f"malformed market ({type(e).__name__}: {e})"}
+        if row.get("exclusion") == "no unique moneyline market" and not any(
+                m.get("sportsMarketType") == "moneyline" for m in evs[0].get("markets", [])):
+            alt = mislabelled_moneyline(evs[0].get("markets", []), game.home, game.away)
+            if alt:
+                return alt
         row["listing"] = "game"
         return row
     if game.game_date_local < DAILIES_UNTIL:
