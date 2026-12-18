@@ -14,6 +14,7 @@ import { game, event } from "./views/game.js";
 import { feed } from "./views/feed.js";
 import { lab } from "./views/lab.js";
 import { player } from "./views/player.js";
+import { willplay } from "./views/willplay.js";
 
 export const state = { asOf: null, meta: null };
 
@@ -37,7 +38,7 @@ export function link(path, extra = {}) {
   return "#" + path + (q ? "?" + q : "");
 }
 
-const views = { "": home, games: center, game, event, feed, lab, player };
+const views = { "": home, games: center, game, event, feed, lab, player, willplay };
 
 export async function route() {
   const { parts, params } = parseHash();
@@ -45,7 +46,7 @@ export async function route() {
   state.asOf = a && !isNaN(Date.parse(a)) ? new Date(a) : null;
   syncReplay();
   const view = views[parts[0] || ""];
-  const tab = { "": "home", games: "center", game: "center", event: "center", player: "center", feed: "feed", lab: "lab" }[parts[0] || ""];
+  const tab = { "": "home", games: "center", game: "center", event: "center", player: "center", feed: "feed", lab: "lab", willplay: "willplay" }[parts[0] || ""];
   document.querySelectorAll("[data-tab]").forEach((t) => (t.dataset.tab === tab ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current")));
   const root = document.querySelector("#view");
   if (!view) { root.innerHTML = `<div class="empty">Page not found. <a href="#/">Home</a></div>`; return; }

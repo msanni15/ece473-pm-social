@@ -28,6 +28,7 @@ const GUIDE = [
   ["Which games today have injury news, and what are the win probabilities?", "Game Center", "/games", "Every game on a day, with the latest status changes, social reports and the market price."],
   ["What changed for one game, when, and how did the price react?", "A game page", "/game/nba-okc-tor-2024-12-05", "The price chart with each official report and first social post marked, and a ledger of every change. Example: Thunder at Raptors, Dec 5, 2024."],
   ["What news is out across the league, and was it confirmed?", "Information Feed", "/feed", "Official changes and social reports in one list. Each social report is marked confirmed later, repeats official news, contradicted or unconfirmed."],
+  ["My player is listed Questionable. How likely is he to play?", "Will he play?", "/willplay", "For every first-listed status, how often players ended up playing or out at tip-off: league-wide, by team and by player."],
   ["Does social media beat the official report? Is the market efficient?", "Research Lab", "/lab", "The pre-registered results with confidence intervals, sample sizes and what each test means."],
   ["What did a trader know at a given moment before tip-off?", "Pre-game replay", "/game/nba-okc-tor-2024-12-05?asof=2024-12-05T23:00:00Z", "Set a time in the sidebar: every page hides anything that wasn't public yet. Example: the Raptors game at 6 p.m. ET."],
 ];
