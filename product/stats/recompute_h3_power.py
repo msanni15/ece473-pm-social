@@ -31,6 +31,39 @@ OUT = DATA / "results" / "h3_power_recompute.json"
 DELTA_REF = 0.005   # spec §6: 0.5 pts
 
 
+MIN_EVENT_SHARE = 0.9    # 2024-25: every month has official events for >= 97% of completed games
+MIN_MINUTES_SHARE = 0.99
+
+
+def confirmatory_input_gaps(games: pd.DataFrame, events: pd.DataFrame, now: pd.Timestamp | None = None) -> list[str]:
+    """The output includes a confirmatory count of eligible events in complete-coverage games, so every input of
+    that count must be complete for the confirmatory games played so far: imported posts on each monitored
+    platform, official events (injury reports parsed) and box-score minutes (rotation filter)."""
+    now = now or pd.Timestamp.now(tz="UTC")
+    g = games[games.season.isin(ra.SEASONS["confirmatory"])]
+    g = g[pd.to_datetime(g.tipoff_utc, utc=True) < now].copy()
+    problems = []
+    for p in ra.MONITORED:
+        gaps = ra.missing_social_months(games, ra.SEASONS["confirmatory"], None, platform=p)
+        if gaps:
+            problems.append(f"{p}: no imported confirmatory posts for {gaps}")
+    if g.empty:
+        return problems
+    g["month"] = g.season + "/" + g.game_date_local.str[:7]
+    have = g.game_id.isin(set(events.game_id)) if len(events) else pd.Series(False, index=g.index)
+    share = have.groupby(g.month).mean()
+    thin = sorted(m for m, v in share.items() if v < MIN_EVENT_SHARE)
+    if thin:
+        problems.append(f"official events cover < {MIN_EVENT_SHARE:.0%} of completed games in {thin}: "
+                        "finish the injury-report download and rebuild official_events")
+    ids = g.espn_event_id.dropna()
+    box = ids.map(lambda i: (DATA / "raw" / "espn" / "summary" / f"{i}.json").exists())
+    if len(box) and box.mean() < MIN_MINUTES_SHARE:
+        problems.append(f"box scores for only {box.mean():.1%} of completed confirmatory games: "
+                        "run product/collectors/reference/espn_summaries.py")
+    return problems
+
+
 def gates(games: pd.DataFrame) -> list[str]:
     problems = []
     if OUT.exists():
@@ -48,6 +81,7 @@ def gates(games: pd.DataFrame) -> list[str]:
             problems.append("development summary was not computed on the current social import: rerun the development analysis")
         elif not json.loads(summ.read_text()).get("H3_sample", {}).get("with_complete_coverage"):
             problems.append("development summary has no complete-coverage H3 sample")
+    problems += confirmatory_input_gaps(games, ra.read_table("official_events"))
     return problems
 
 

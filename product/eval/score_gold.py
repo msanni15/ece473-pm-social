@@ -64,8 +64,10 @@ def main():
         # Misimi's per-platform draws (75 claim posts each, seeds 473 then 474) are simple random samples of
         # claim posts: equal weights, and they estimate precision among claim posts only, not recall.
         g["weight"] = "1"
-    res_scope = ("claim posts only (availability_claim != none): precision, not recall"
-                 if g.availability_claim.ne("none").all() else "stratified sample of all posts")
+    # Scope follows the labels the sample was drawn with (availability_claim_v1 where a later relabel changed them).
+    drawn = g.availability_claim_v1.fillna(g.availability_claim) if "availability_claim_v1" in g else g.availability_claim
+    res_scope = ("claim posts only (availability_claim != none when drawn): precision, not recall"
+                 if drawn.ne("none").all() else "stratified sample of all posts")
     for d in (a, b):
         if (d.relevant.str.strip() == "").any():
             raise SystemExit("A label sheet is incomplete.")
@@ -74,6 +76,9 @@ def main():
     m = g.merge(a[["post_id", "relevant", "claim"]], on="post_id").merge(
         b[["post_id", "relevant", "claim"]], on="post_id", suffixes=("_a", "_b"))
     res = {"scope": res_scope, "sample_files": [f.name for f in files], "n": len(m), "kappa_relevant": kappa(m.relevant_a, m.relevant_b), "kappa_claim": kappa(m.claim_a, m.claim_b)}
+    # Raw agreement next to kappa: with nearly every post relevant, kappa_relevant is ~0 even at high agreement.
+    res["agreement_relevant"] = float((m.relevant_a == m.relevant_b).mean())
+    res["agreement_claim"] = float((m.claim_a == m.claim_b).mean())
     agree = (m.relevant_a == m.relevant_b) & (m.claim_a == m.claim_b)
     res["disputed"] = int((~agree).sum())
     d = m[agree].copy()

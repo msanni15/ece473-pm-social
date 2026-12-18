@@ -116,3 +116,32 @@ def test_h3_recompute_refuses_without_all_platforms_and_runs_once(tmp_path, monk
     rp.OUT.parent.mkdir(parents=True)
     rp.OUT.write_text("{}")
     assert any("already run once" in p for p in rp.gates(games))
+
+
+def test_h3_recompute_refuses_until_confirmatory_inputs_are_complete(tmp_path, monkeypatch):
+    """Its one-time output includes the confirmatory eligible count: it must wait for 2025-26 official events,
+    confirmatory social posts and box scores, not only for the 2024-25 inputs."""
+    import pandas as pd
+    rp = importlib.import_module("recompute_h3_power")
+    ra = importlib.import_module("run_analysis")
+    monkeypatch.setattr(ra, "DATA", tmp_path)
+    monkeypatch.setattr(rp, "DATA", tmp_path)
+    games = pd.DataFrame({"game_id": ["g1", "g2"], "season": ["2025-26", "2025-26"],
+                          "game_date_local": ["2025-11-02", "2025-11-03"],
+                          "tipoff_utc": ["2025-11-03T00:00:00Z", "2025-11-04T00:00:00Z"],
+                          "espn_event_id": ["1", "2"]})
+    now = pd.Timestamp("2026-12-18", tz="UTC")
+    probs = rp.confirmatory_input_gaps(games, pd.DataFrame(), now)
+    assert any(p.startswith("bluesky") for p in probs) and any(p.startswith("reddit") for p in probs)
+    assert any("official events" in p for p in probs) and any("box scores" in p for p in probs)
+    for platform in ra.MONITORED:
+        d = tmp_path / "social_posts" / platform / "2025-26"
+        d.mkdir(parents=True)
+        (d / "2025-11.csv.gz").write_bytes(b"")
+    box = tmp_path / "raw" / "espn" / "summary"
+    box.mkdir(parents=True)
+    for i in ("1", "2"):
+        (box / f"{i}.json").write_text("{}")
+    events = pd.DataFrame({"game_id": ["g1", "g2"]})
+    assert rp.confirmatory_input_gaps(games, events, now) == []
+    assert any("official events" in p for p in rp.confirmatory_input_gaps(games, events.iloc[:1], now))
