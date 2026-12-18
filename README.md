@@ -4,6 +4,13 @@
 
 Courtside is a pre-game ledger for NBA prediction markets. For every change in a player's official status (for example *Questionable → Out*), it records when the NBA's official injury report showed it, when Bluesky and Reddit first carried it, how Polymarket's price and taker flow moved around those times, and what that cost the liquidity providers whose quotes were still resting.
 
+**At a glance**
+- **Data:** about 12,000 official NBA injury-report PDFs (2024-25 to Dec 2026) parsed into 1.12 million status rows; 116,196 Bluesky and 1,683 Reddit collection windows; Polymarket wallet-level trades (median 2,761 per game in 2025-26); ESPN box scores to validate the statuses.
+- **Events:** 1,867 development and 2,070 confirmatory status changes, each matched to its game, player, market and first social report.
+- **Rigor:** pre-registered hypotheses; the spec was frozen (SHA-256 recorded) before a single confirmatory run; Holm-adjusted bootstrap tests clustered by date; placebo and sensitivity checks; a ±1-point equivalence rule for null results.
+- **Validation:** 150 social posts labelled independently by both authors (claim agreement 88%, κ 0.83; pipeline claim accuracy 91.8%); players listed "out" who still played: 0 of 1,220 in 2025-26; player matching 99.4–100%; hand checks of the parsed data against the raw PDFs; 6 ablations; 183 automated tests.
+- **Product:** Game Center, a game timeline with each player's injury-news history, a cross-platform news feed with repeats grouped, a Research Lab, and a replay mode that hides everything not yet public at any chosen moment.
+
 - **Product and code:** [`product/README.md`](product/README.md) (layout, data contract, how to run the app locally)
 - **Pre-registration:** [`product/spec/PREREGISTRATION_DRAFT.md`](product/spec/PREREGISTRATION_DRAFT.md), frozen Dec 18, 2026 before the confirmatory run ([`product/spec/FROZEN.txt`](product/spec/FROZEN.txt): SHA-256 and cutoff; decisions in [`product/docs/PRE_FREEZE_REVIEW.md`](product/docs/PRE_FREEZE_REVIEW.md))
 - **Results and their labels:** [`product/docs/REPORT_STATUS.md`](product/docs/REPORT_STATUS.md) and [`product/docs/REPORT_NUMBERS.md`](product/docs/REPORT_NUMBERS.md) (every number with its source file)
@@ -48,7 +55,7 @@ attention measures. The joint human review describes the content of sampled post
 The second-by-second scoring analysis includes 7,451 eligible plays across all
 66 games. Misimi Sanni and Alicia Cheng jointly classified the 100-post validation
 sample from the eight pilot games: 73 relevant, 26 irrelevant, and one unclear.
-The technical work is complete, subject to final team review. The archive retains
+The archive retains
 the original pilot, unlabelled validation sample, and chronological holdout results.
 
 ### Reproduce the final descriptive outputs
