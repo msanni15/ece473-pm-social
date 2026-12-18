@@ -3,7 +3,8 @@
     python product/eval/score_gold.py
 
 Inputs: $COURTSIDE_DATA/eval/label_sheet_{alicia,misimi}[_<platform>].csv (filled), gold_sample[_<platform>].csv.
-Labelling rules: product/eval/LABELLING_RULES.md.
+Labelling rules: product/eval/LABELLING_RULES.md. Posts labelled by only one person (Reddit: Misimi only) are
+scored separately under "single_labeller" with no agreement measure, never mixed with double-labelled results.
 Agreement: Cohen's kappa per field (relevant, claim). Adjudication: where labellers disagree the row is
 marked 'disputed' and excluded from accuracy (reported count). Accuracy: precision/recall of the relevance
 rule and of 'claim != none', plus claim-category accuracy, each with a bootstrap 95% CI (posts resampled,
@@ -53,6 +54,14 @@ def sheets(ev: Path, who: str) -> pd.DataFrame:
     return pd.concat([pd.read_csv(f, dtype=str) for f in files], ignore_index=True).fillna("").drop_duplicates("post_id")
 
 
+def _pred(d: pd.DataFrame) -> pd.DataFrame:
+    d = d.copy()
+    d["pred_rel"] = d.relevance_pass.str.lower() == "true"
+    d["pred_claim"] = d.availability_claim
+    d["weight"] = d.weight.astype(float)
+    return d
+
+
 def main():
     ev = DATA / "eval"
     a, b = sheets(ev, "alicia"), sheets(ev, "misimi")
@@ -75,7 +84,9 @@ def main():
         d["claim"] = d.claim.str.strip().str.lower().replace("", "none")
     m = g.merge(a[["post_id", "relevant", "claim"]], on="post_id").merge(
         b[["post_id", "relevant", "claim"]], on="post_id", suffixes=("_a", "_b"))
-    res = {"scope": res_scope, "sample_files": [f.name for f in files], "n": len(m), "kappa_relevant": kappa(m.relevant_a, m.relevant_b), "kappa_claim": kappa(m.claim_a, m.claim_b)}
+    res = {"scope": res_scope, "sample_files": [f.name for f in files], "n": len(m),
+           "platforms_double_labelled": sorted(m.platform.unique()) if "platform" in m else None,
+           "kappa_relevant": kappa(m.relevant_a, m.relevant_b), "kappa_claim": kappa(m.claim_a, m.claim_b)}
     # Raw agreement next to kappa: with nearly every post relevant, kappa_relevant is ~0 even at high agreement.
     res["agreement_relevant"] = float((m.relevant_a == m.relevant_b).mean())
     res["agreement_claim"] = float((m.claim_a == m.claim_b).mean())
@@ -83,10 +94,22 @@ def main():
     res["disputed"] = int((~agree).sum())
     d = m[agree].copy()
     d["true_rel"], d["true_claim"] = d.relevant_a, d.claim_a
-    d["pred_rel"] = d.relevance_pass.str.lower() == "true"
-    d["pred_claim"] = d.availability_claim
-    d["weight"] = d.weight.astype(float)
-    res["pipeline"] = weighted_metrics(d)
+    res["pipeline"] = weighted_metrics(_pred(d))
+    if "platform" in d:
+        res["pipeline_by_platform"] = {p: weighted_metrics(_pred(x)) for p, x in d.groupby("platform")}
+    # posts only one person labelled (e.g. Reddit, labelled by Misimi alone): scored against that one labeller,
+    # reported separately, with no agreement measure. They are never mixed into the double-labelled results.
+    single = {}
+    for who, s_ in (("alicia", a), ("misimi", b)):
+        only = g.merge(s_[["post_id", "relevant", "claim"]], on="post_id")
+        only = only[~only.post_id.isin(m.post_id)].copy()
+        if len(only):
+            only["true_rel"], only["true_claim"] = only.relevant, only.claim
+            for p, x in only.groupby("platform") if "platform" in only else [("all", only)]:
+                single[f"{p}:{who}"] = {"n": len(x), "labeller": who, "agreement": "not measured (one labeller)",
+                                        "pipeline": weighted_metrics(_pred(x))}
+    if single:
+        res["single_labeller"] = single
     (ev / "gold_scores.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res, indent=1, default=float))
 
