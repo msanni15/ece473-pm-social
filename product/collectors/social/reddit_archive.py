@@ -28,7 +28,7 @@ from .reddit import SUBREDDITS, normalize_record
 API = "https://arctic-shift.photon-reddit.com/api/posts/search"
 # The archive rejects removed_by_category in `fields`, so full records are requested.
 AGENT = "courtside-research/0.1 (Princeton ECE 473 course project; non-commercial)"
-SPACING = 0.6          # seconds between request starts across all threads: under 2 per second
+SPACING = 1.0          # seconds between request starts across all threads: at most 1 per second
 EDIT_GRACE = 3600      # archived later than this, the body may be an edited version: keep the title only
 SHARED = ("nba", "fantasybball", "sportsbook")
 TEAM_SUBS = dict(zip(
@@ -78,9 +78,9 @@ class ArchiveClient:
                     self.next_at = max(self.next_at, time.monotonic() + wait)
                 continue
             if r.status_code in (422, 500, 502, 503, 504):
-                time.sleep(5 * 2 ** attempt)
-                if r.status_code == 422:
-                    raise ArchiveError("server timeout")   # caller narrows the time range
+                # "Timeout. Maybe slow down a bit": pause every thread, then retry the same request.
+                with self.lock:
+                    self.next_at = max(self.next_at, time.monotonic() + 15 * (attempt + 1))
                 continue
             r.raise_for_status()
             data = r.json().get("data")
@@ -169,7 +169,8 @@ def fetch_months(games):
 def fetch(root, get, months, workers=2):
     """Checkpoint every (subreddit, month). r/nba first: it carries most breaking news."""
     jobs = [(m, s) for m in months for s in SUBREDDITS]
-    jobs.sort(key=lambda j: (j[1] != "nba", months.index(j[0])))
+    # Confirmatory months (2025-26 onward) before development months; r/nba first within each.
+    jobs.sort(key=lambda j: (j[0] < "2025-08", j[1] != "nba", months.index(j[0])))
 
     def one(job):
         month, sub = job
@@ -241,7 +242,7 @@ def main(argv=None):
     ap.add_argument("--export", action="store_true")
     ap.add_argument("--seasons", default="2025-26,2026-27,2024-25",
                     help="Comma-separated, in priority order")
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args(argv)
     root = data_root()
     seasons = args.seasons.split(",")
