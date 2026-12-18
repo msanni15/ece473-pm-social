@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -70,6 +71,28 @@ def destination(rel: str) -> tuple[str | None, Path | None]:
     return table, DATA / table / source / Path(*rest)
 
 
+_MONTH = re.compile(r"^(\d{4}-\d{2})([a-z]?)\.csv(\.gz)?$")
+
+
+def superseded(dest: Path, incoming: set) -> list[Path]:
+    """A month arrives either whole (2024-11.csv.gz) or split by rows (2024-11a/b/c.csv.gz). Once one form is
+    copied, local files of the other form for the same month would double-count rows, so they are removed,
+    unless they are themselves part of this import."""
+    m = _MONTH.match(dest.name)
+    if not m:
+        return []
+    month, part = m.group(1), m.group(2)
+    gone = []
+    for f in dest.parent.glob(f"{month}*.csv*"):
+        fm = _MONTH.match(f.name)
+        if f == dest or not fm or fm.group(1) != month or str(f) in incoming:
+            continue
+        if bool(fm.group(2)) != bool(part):   # other form of the same month
+            f.unlink()
+            gone.append(f)
+    return gone
+
+
 def integrity(df: pd.DataFrame, table: str, games: pd.DataFrame, players: pd.DataFrame) -> list[str]:
     issues = []
     if "game_id" in df.columns and len(games):
@@ -120,6 +143,7 @@ def main():
     players = pd.read_csv(DATA / "reference" / "players.csv", dtype=str) if (DATA / "reference" / "players.csv").exists() else pd.DataFrame()
     report = {"folder": str(folder), "listed_missing": sorted(set(sums) - set(present)),
               "unlisted_present": sorted(set(present) - set(sums)), "files": {}}
+    present_dests = {str(destination(rel)[1]) for rel in present if destination(rel)[1] is not None}
     for rel, path in sorted(present.items()):
         r = {"sha256_ok": (sums.get(rel) == sha256(path)) if rel in sums else None}
         table, dest = destination(rel)
@@ -150,6 +174,9 @@ def main():
                 else:
                     os.replace(tmp, dest)
                     r["copied"] = True
+                    gone = superseded(dest, set(present_dests))
+                    if gone:
+                        r["removed_superseded"] = [str(g) for g in gone]
         report["files"][rel] = r
     out = DATA / "results" / f"import_{folder.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
