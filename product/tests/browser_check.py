@@ -4,7 +4,8 @@
 
 For each module and three screen sizes it loads the page, waits for rendering, and fails on:
 JavaScript errors, failed same-origin requests other than expected 404s, "undefined"/"NaN"/"[object Object]"
-in visible text, horizontal overflow on mobile, or a replay leak (an event visible before its report time).
+in visible text, horizontal overflow on mobile, or a replay leak (an event visible before its report time, or a
+social report labelled confirmed/contradicted before the deciding official report was public).
 It also measures load time and saves screenshots (to a private folder by default).
 """
 from __future__ import annotations
@@ -49,6 +50,17 @@ def pick_routes(data: Path) -> dict[str, str]:
         ev = [r for r in best[1]["ledger"] if not r["initial_listing"]][0]
         routes.update(game=f"#/game/{g['game_id']}", center_day=f"#/?date={g['date']}", event=f"#/event/{ev['event_id']}")
         routes["_replay_event"] = ev
+    # a game where a social cluster was public before the report that later confirmed or contradicted it
+    for f in (data / "games").glob("*.json"):
+        d = json.loads(f.read_text())
+        res = [c for c in d.get("feed", []) if c.get("resolved_utc")]
+        if not res:
+            continue
+        first_resolved = min(c["resolved_utc"] for c in res)
+        t = datetime.fromisoformat(first_resolved.replace("Z", "+00:00")) - timedelta(minutes=1)
+        if any(datetime.fromisoformat(c["knowable_utc"].replace("Z", "+00:00")) <= t for c in d["feed"]):
+            routes["_status_game"] = (f"#/game/{d['game']['game_id']}", t.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            break
     return routes
 
 
@@ -61,6 +73,7 @@ def main():
     srv, base = serve(DIST)
     routes = pick_routes(DIST / "data" / "v1")
     ev = routes.pop("_replay_event", None)
+    status_game = routes.pop("_status_game", None)
     results, bad = [], 0
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -107,6 +120,15 @@ def main():
                 shown = page.locator(f"a[href*='/event/{ev['event_id']}']").count() > 0
                 results.append({"size": size, "page": "replay leak check", "ok": (not leak) and shown, "leak": leak, "shown_after": shown})
                 bad += leak or not shown
+            # status leak: before any deciding report is public, no cluster may read "Confirmed later" or "Contradicted"
+            if status_game:
+                page.goto(base + f"index.html{status_game[0]}?asof={status_game[1]}"); page.wait_for_timeout(800)
+                txt = page.inner_text("#view")
+                leaked = [w for w in ("Confirmed later", "Contradicted", "never confirmed") if w in txt]
+                pending = "Not yet official" in txt
+                results.append({"size": size, "page": "replay status check", "ok": not leaked and pending, "leaked": leaked,
+                                "pending_shown": pending})
+                bad += bool(leaked) or not pending
             ctx.close()
         browser.close()
     srv.shutdown()

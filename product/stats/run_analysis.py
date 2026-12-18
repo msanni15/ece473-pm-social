@@ -27,6 +27,7 @@ from event_moves import (cluster_bootstrap, design_effect, direction, holm, mde,
 from injury_pdf import tidy_team  # noqa: E402
 from official_events import FULL_TO_KEY, game_id, parsed_reports  # noqa: E402
 from player_minutes import build as build_minutes, prior_minutes  # noqa: E402
+from social_join import MONITORED  # noqa: E402
 
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 SPEC = ROOT / "product" / "spec" / "PREREGISTRATION_DRAFT.md"
@@ -176,7 +177,9 @@ def main():
     a = ap.parse_args()
     cutoff = check_lock(a.role)
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
-    gaps = missing_social_months(games, SEASONS[a.role], cutoff)
+    # spec §4: a month without collected posts is "not collected", never "no report" -> every monitored platform
+    gaps = {p: missing_social_months(games, SEASONS[a.role], cutoff, platform=p) for p in MONITORED}
+    gaps = {p: g for p, g in gaps.items() if g}
     if gaps and a.role == "confirmatory":
         raise SystemExit(f"Refusing: social posts not imported for {gaps} (H3 would misclassify those events).")
     events, prices, social, trades = (read_table(t) for t in ("official_events", "market_prices", "social_posts", "trades"))

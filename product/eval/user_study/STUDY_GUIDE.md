@@ -9,7 +9,8 @@ This supersedes the detection-only design in `../USER_STUDY_PROTOCOL.md`; its co
   - Each item has a link, and the price charts are screenshots cut at each clock step.
 - **Courtside condition:** the app in replay mode, set to the same clock.
 - **Fair comparison:** both conditions contain exactly the same information. Only the tool differs.
-  - Neither condition includes X/Twitter, Reddit or TV, because Courtside does not monitor them.
+  - Both conditions include the same monitored social platforms: Bluesky, Mastodon and Reddit (spec §4a). The packet is built from every monitored post in the export, so Reddit posts appear in it once Reddit is imported. **Build the kit only after Reddit 2024-25 is imported**, or the two conditions would differ from the spec's platform list.
+  - Neither condition includes X/Twitter or TV, because Courtside does not monitor them.
   - The manual condition is therefore a *best case* for manual monitoring: no searching, and no noise from unrelated posts.
   - Say this in the report. It makes the comparison conservative for Courtside.
 

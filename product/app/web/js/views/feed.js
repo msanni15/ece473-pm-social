@@ -1,7 +1,7 @@
 // Cross-platform information feed: official status changes and monitored-social report clusters for one month,
 // newest first, filterable by team, player, source, confirmation status and category. Replay hides later items.
 import { load, esc, fullET, timeET, teamName, teamFull, TEAM_NAMES, known, statusArrow, categoryLabel, CATEGORY_LABEL,
-  clusterChip, CLUSTER_STATUS, nfmt, mins } from "../util.js";
+  clusterChip, CLUSTER_STATUS, statusAt, nfmt, mins } from "../util.js";
 import { link, setParams } from "../main.js";
 
 const PAGE = 60;
@@ -30,7 +30,7 @@ export async function feed({ params, state }) {
     ...(events || []).filter((r) => !r.initial_listing).map((r) => ({
       t: r.knowable_utc, source: "official", team: r.team, player: r.player || "", cat: r.category, status: "official", r })),
     ...(clusters || []).map((c) => ({ t: c.first_observable_utc, source: c.first_platform, team: c.team, player: c.player || "",
-      cat: null, status: c.status, c })),
+      cat: null, status: statusAt(c, state.asOf), c })),
   ].filter((x) => known(x.t, state.asOf));
   const total = items.length;
   items = items.filter((x) => (!f.team || x.team === f.team) && (!f.source || x.source === f.source)
@@ -80,7 +80,7 @@ function socialItem(c) {
   return `<tr><td class="mono">${esc(fullET(c.first_observable_utc))}</td>
     <td><span class="chip social">${esc(c.platforms.join(" + "))}</span></td>
     <td>${esc(c.player || "Unmatched")}<div class="muted small">${esc(teamName(c.team))}</div></td>
-    <td>Claim: <b>${esc(c.claim)}</b> ${clusterChip(c)} <span class="muted small">${nfmt(c.n_posts)} post${c.n_posts === 1 ? "" : "s"}${c.n_repeats ? ` · ${nfmt(c.n_repeats)} repeats` : ""}</span>
+    <td>Claim: <b>${esc(c.claim)}</b> ${clusterChip(c, state.asOf)} <span class="muted small">${nfmt(c.n_posts)} post${c.n_posts === 1 ? "" : "s"}${c.n_repeats ? ` · ${nfmt(c.n_repeats)} repeats` : ""}</span>
       ${c.excerpt ? `<blockquote class="excerpt">${esc(c.excerpt.slice(0, 220))}${c.excerpt.length > 220 ? "…" : ""} <a href="${esc(c.first_url)}" target="_blank" rel="noopener">source</a></blockquote>` : ""}</td>
     <td class="hide-sm"><a href="${link(`/game/${c.game_id}`)}">${esc(c.game_id.split("-").slice(1, 3).map(teamName).join(" @ "))}</a></td></tr>`;
 }

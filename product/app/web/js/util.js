@@ -94,10 +94,21 @@ export const CLUSTER_STATUS = {
   already_official: ["Repeats official news", "official"],
   contradicted: ["Contradicted", "bad"],
   unconfirmed: ["Unconfirmed", "warn"],
+  pending: ["Not yet official", "warn"],
 };
-export function clusterChip(c) {
-  const [t, cls] = CLUSTER_STATUS[c.status] || [c.status, ""];
-  const lead = c.status === "confirmed_later" && c.lead_minutes != null ? ` · ${mins(c.lead_minutes)} early` : "";
+// A cluster's label as it was knowable at the replay time: a later confirmation or contradiction is hidden
+// until the official report that decided it was public (resolved_utc), and "never confirmed" cannot be known
+// during replay either.
+export function statusAt(c, asOf) {
+  if (!asOf) return c.status;
+  if (c.status === "unconfirmed") return "pending";
+  if (c.resolved_utc && asOf.getTime() < Date.parse(c.resolved_utc)) return "pending";
+  return c.status;
+}
+export function clusterChip(c, asOf) {
+  const st = statusAt(c, asOf);
+  const [t, cls] = CLUSTER_STATUS[st] || [st, ""];
+  const lead = st === "confirmed_later" && c.lead_minutes != null ? ` · ${mins(c.lead_minutes)} early` : "";
   return `<span class="chip ${cls}">${esc(t)}${esc(lead)}</span>`;
 }
 export const tierChip = (t) => (t ? `<span class="chip tier-${esc(t)}">${esc(t[0].toUpperCase() + t.slice(1))}</span>` : "");

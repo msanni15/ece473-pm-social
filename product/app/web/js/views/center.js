@@ -1,7 +1,7 @@
 // Game Center: one day's games with tip-off times, market-implied probabilities and the pre-game
 // developments knowable at the replay time (or now).
 import { load, esc, timeET, dayET, isoDayET, seasonOf, teamName, teamFull, TEAM_NAMES, pct, known,
-  clusterChip, statusArrow, missingChip, nfmt } from "../util.js";
+  clusterChip, statusAt, statusArrow, missingChip, nfmt } from "../util.js";
 import { link, setParams } from "../main.js";
 
 /** Last price at or before t from a v1 prices.json series. */
@@ -57,9 +57,9 @@ function card(g, detail, prices, asOf) {
   else probNote = `<span class="chip warn">No market</span>`;
   const ledger = (detail?.ledger || []).filter((r) => !r.initial_listing && known(r.knowable_utc, asOf));
   const feed = (detail?.feed || []).filter((c) => known(c.knowable_utc, asOf));
-  const unconfirmed = feed.filter((c) => c.status === "unconfirmed" || (c.status === "confirmed_later" && asOf && Date.parse(c.first_observable_utc) + c.lead_minutes * 60e3 > asOf.getTime()));
+  const unconfirmed = feed.filter((c) => ["unconfirmed", "pending"].includes(statusAt(c, asOf)));
   const latest = [...ledger.map((r) => ({ t: r.knowable_utc, h: `${esc(r.player)} ${statusArrow(r.before, r.after)}`, k: "official" })),
-    ...feed.map((c) => ({ t: c.first_observable_utc, h: `${esc(c.player || "Player")}: ${esc(c.claim)} ${clusterChip(c)}`, k: "social" }))]
+    ...feed.map((c) => ({ t: c.first_observable_utc, h: `${esc(c.player || "Player")}: ${esc(c.claim)} ${clusterChip(c, asOf)}`, k: "social" }))]
     .sort((a, b) => b.t.localeCompare(a.t)).slice(0, 3);
   const started = (asOf ? asOf.getTime() : Date.now()) >= tip;
   return `

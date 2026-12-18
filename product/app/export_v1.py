@@ -185,6 +185,7 @@ def main():
 
     # ---- events
     ev_rows, ev_by_game, ev_by_player = [], {}, {}
+    knowable_by_event = {}   # official event -> time the report was public (used to resolve social clusters in replay)
     for e in events.itertuples():
         tip = tip_of.get(e.game_id)
         stem = str(e.source_url).rsplit("Injury-Report_", 1)[-1].removesuffix(".pdf")
@@ -192,6 +193,7 @@ def main():
         published = utc(published) if published and pd.notna(published) else None
         stamp = e.report_ts_utc
         knowable = published if published and published >= stamp else stamp
+        knowable_by_event[e.event_id] = knowable
         cat = category_of(e.reason_raw)
         locked = v0.locked_season(e.season)
         row = {"event_id": e.event_id, "game_id": e.game_id, "season": e.season, "team": e.team,
@@ -237,6 +239,8 @@ def main():
             cl = social_join.game_clusters(posts, off)
             for c in cl:
                 c["game_id"] = gid
+                # when the status label became knowable: before this, replay must show "not yet official"
+                c["resolved_utc"] = knowable_by_event.get(c["official_event_id"]) if c["status"] in ("confirmed_later", "contradicted") else None
                 c["player"] = names.get(c["player_id"]) if c["player_id"] else None
                 if c["official_event_id"]:
                     clusters_by_event.setdefault(c["official_event_id"], []).append(c)

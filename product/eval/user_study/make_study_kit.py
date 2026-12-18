@@ -55,7 +55,7 @@ def key_for(entry: dict) -> dict:
     feed = d.get("feed", [])
     # T1 retrieval: every change in the window
     t1 = [{"player": r["player"], "team": r["team"], "before": r["before"], "after": r["after"],
-           "time_utc": r["knowable_utc"]} for r in ch]
+           "time_utc": r["knowable_utc"], "source_url": r.get("source_url")} for r in ch]
     # T2 timeline: the change with the earliest social report, when first public, and where
     def first_public(r):
         s = r.get("social") or {}

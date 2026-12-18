@@ -2,7 +2,7 @@
 // Replay: every item carries knowable_utc; items after state.asOf are removed, price lines stop at asOf,
 // and reaction numbers appear only once their 30-minute window has closed.
 import { load, esc, timeET, fullET, dayET, teamName, teamFull, pct, pts, mins, known, statusArrow, categoryLabel,
-  clusterChip, missingChip, missingText, timeTag, nfmt } from "../util.js";
+  clusterChip, statusAt, missingChip, missingText, timeTag, nfmt } from "../util.js";
 import { priceChart } from "../chart.js";
 import { link } from "../main.js";
 
@@ -33,7 +33,7 @@ export async function game({ parts, state }) {
   const hiddenN = (d.ledger || []).length - ledger.length + (d.feed || []).length - feed.length;
   const markers = [
     ...changes.map((r) => ({ t: r.knowable_utc, kind: "official", label: `${r.player}: ${r.before} → ${r.after} (official, ${timeET(r.knowable_utc)})` })),
-    ...feed.filter((c) => c.status !== "already_official").map((c) => ({ t: c.first_observable_utc, kind: "social", label: `${c.player || "?"}: ${c.claim} (first seen ${c.first_platform}, ${timeET(c.first_observable_utc)})` })),
+    ...feed.filter((c) => statusAt(c, asOf) !== "already_official").map((c) => ({ t: c.first_observable_utc, kind: "social", label: `${c.player || "?"}: ${c.claim} (first seen ${c.first_platform}, ${timeET(c.first_observable_utc)})` })),
   ];
   const chart = prices?.series ? priceChart({ series: prices.series, markers, tip: g.tipoff_utc, asOf, homeLabel: teamName(g.home) }) : null;
   const chartHTML = chart ? chart.html : `<div class="empty">${esc(missingText(prices?.missing) || "No market for this game")}${prices?.missing?.code === "locked_until_freeze" ? ". Confirmatory-season prices stay hidden until the pre-registered test has been run once." : ""}</div>`;
@@ -50,7 +50,7 @@ export async function game({ parts, state }) {
   const clusters = feed.map((c) => `
     <li class="social">
       <div class="when">${timeTag(c.first_observable_utc, timeET)} · ${esc(c.platforms.join(", "))}</div>
-      <div><b>${esc(c.player || "Unmatched player")}</b>: ${esc(c.claim)} ${clusterChip(c)}
+      <div><b>${esc(c.player || "Unmatched player")}</b>: ${esc(c.claim)} ${clusterChip(c, asOf)}
         <span class="muted small">${nfmt(c.n_posts)} post${c.n_posts === 1 ? "" : "s"}${c.n_repeats ? `, ${nfmt(c.n_repeats)} near-verbatim repeat${c.n_repeats === 1 ? "" : "s"}` : ""}</span></div>
       ${c.excerpt ? `<blockquote class="excerpt">${esc(c.excerpt)} <a href="${esc(c.first_url)}" target="_blank" rel="noopener">source</a></blockquote>` : ""}
     </li>`).join("");
@@ -66,7 +66,7 @@ export async function game({ parts, state }) {
         <div class="grid kpis">
           <div class="kpi"><b>${changes.length}</b><span>official status changes</span></div>
           <div class="kpi"><b>${changes.filter((r) => r.social?.social_first).length}</b><span>first seen on monitored social ≥ 10 min before the report</span></div>
-          <div class="kpi"><b>${feed.filter((c) => c.status === "unconfirmed").length}</b><span>social reports never confirmed</span></div>
+          <div class="kpi"><b>${feed.filter((c) => ["unconfirmed", "pending"].includes(statusAt(c, asOf))).length}</b><span>${asOf ? "social reports not yet official" : "social reports never confirmed"}</span></div>
         </div>
         ${d.social_coverage ? `<p class="small muted">Social coverage: ${Object.entries(d.social_coverage).map(([p, s]) => `${esc(p)} ${esc(s)}`).join(", ")}. "First seen" means on these platforms only, not first on the internet.</p>` : `<p class="note">Social platforms were not collected for this game, so "first seen" cannot be computed.</p>`}
         ${d.officials?.names ? `<p class="small">Officials: ${esc(d.officials.names.join(", "))} <span class="muted">(posted 9 a.m. ET by league practice)</span></p>` : ""}
@@ -99,7 +99,7 @@ export async function event({ parts, state }) {
     <a href="${esc(p.url)}" target="_blank" rel="noopener">Official NBA injury report (PDF)</a> <span class="muted small">parser v${esc(p.parser_version)}</span></li>`).join("");
   const cl = (d.clusters || []).filter((c) => known(c.knowable_utc, asOf)).map((c) => `
     <li class="social"><div class="when">${timeTag(c.first_observable_utc)}</div>
-      ${esc(c.claim)} ${clusterChip(c)} <span class="muted small">${nfmt(c.n_posts)} posts on ${esc(c.platforms.join(", "))}</span>
+      ${esc(c.claim)} ${clusterChip(c, asOf)} <span class="muted small">${nfmt(c.n_posts)} posts on ${esc(c.platforms.join(", "))}</span>
       ${c.excerpt ? `<blockquote class="excerpt">${esc(c.excerpt)}</blockquote>` : ""}
       <div class="small">${(c.posts || []).filter((p) => known(p.observable_utc, asOf)).slice(0, 8).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.platform)} ${esc(timeET(p.observable_utc))}</a>${p.repeat_of ? " (repeat)" : ""}`).join(" · ")}</div>
     </li>`).join("");
