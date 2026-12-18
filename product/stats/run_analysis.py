@@ -144,7 +144,8 @@ def social_import() -> dict:
 
 def complete_coverage_games(windows: pd.DataFrame) -> set[str]:
     """Spec §5 (H3 sample): games with every T_soc window ok on every monitored platform, posts imported."""
-    cov = social_join.coverage(windows, social_join.post_months(DATA / "social_posts"))
+    games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
+    cov = social_join.coverage(windows, social_join.post_months(DATA / "social_posts"), games)
     return {g for g, d in cov.items() if all(d.get(p) == "complete" for p in MONITORED)}
 
 

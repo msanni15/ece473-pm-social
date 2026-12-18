@@ -32,10 +32,17 @@ def post_months(social_root) -> set[tuple[str, str]]:
     return {(f.parts[-3], f.name[:7]) for f in root.glob("*/*/*.csv*")} if root.exists() else set()
 
 
-def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None = None) -> dict[str, dict[str, str]]:
-    """{game_id: {platform: 'complete' | 'partial'}} from the tip-off runs ('<platform>-<game_id>').
+def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None = None,
+             games: pd.DataFrame | None = None) -> dict[str, dict[str, str]]:
+    """{game_id: {platform: 'complete' | 'partial'}}.
 
-    complete = every recorded window ok; partial = at least one failed or truncated window.
+    Two kinds of collection runs:
+      * per-game runs ('<platform>-<game_id>', Bluesky): complete = every recorded window ok; partial = at least
+        one failed or truncated window;
+      * range runs (any other run_id, e.g. Reddit's 'reddit-archive-YYYY-MM': one window per subreddit per month).
+        Needs `games` (game_id, tipoff_utc). For a game's whole social window (tip-off - 24 h, tip-off + 30 min],
+        the run is complete only if, for every source (query) the platform searches, ok windows cover that span with
+        no gap; any failed window overlapping it, or a gap, makes it partial; no overlapping window = not collected.
     Games with no run for a platform are absent from the inner dict (not collected).
     posts_present: if given, a game counts only when the post shard for its month was imported as well
     (windows without posts would otherwise read as "searched, nothing found").
@@ -45,12 +52,48 @@ def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None =
     w = windows[windows.platform.isin(MONITORED)].copy()
     w = w[~w.run_id.str.contains("-preview-", regex=False)]
     w["game_id"] = [r[len(p) + 1:] for r, p in zip(w.run_id, w.platform)]
-    if posts_present is not None:
+    per_game = w.game_id.str.match(r"^nba-[a-z]{3}-[a-z]{3}-\d{4}-\d{2}-\d{2}$")
+    ranges, w = w[~per_game], w[per_game]
+    if posts_present is not None and len(w):
         w = w[[(p, g[-10:-3]) in posts_present for p, g in zip(w.platform, w.game_id)]]
     out: dict[str, dict[str, str]] = {}
     for (gid, plat), g in w.groupby(["game_id", "platform"]):
         out.setdefault(gid, {})[plat] = "complete" if g.status.eq("ok").all() else "partial"
+    if len(ranges) and games is not None and len(games):
+        _range_coverage(ranges, games, posts_present, out)
     return out
+
+
+def _range_coverage(ranges: pd.DataFrame, games: pd.DataFrame, posts_present, out: dict) -> None:
+    r = ranges.drop_duplicates(["platform", "query", "window_start_utc", "window_end_utc", "status"]).copy()
+    r["a"] = pd.to_datetime(r.window_start_utc, utc=True)
+    r["b"] = pd.to_datetime(r.window_end_utc, utc=True)
+    tips = pd.to_datetime(games.tipoff_utc, utc=True)
+    for plat, pw in r.groupby("platform"):
+        by_q = {q: g.sort_values("a") for q, g in pw.groupby("query")}
+        for gid, tip in zip(games.game_id, tips):
+            if pd.isna(tip) or (posts_present is not None and (plat, gid[-10:-3]) not in posts_present):
+                continue
+            lo, hi = tip - SOCIAL_LOOKBACK, tip + POST_WINDOW
+            seen, ok = False, True
+            for g in by_q.values():
+                ov = g[(g.a < hi) & (g.b > lo)]
+                if not len(ov):
+                    ok = False
+                    continue
+                seen = True
+                if not ov.status.eq("ok").all():
+                    ok = False
+                    continue
+                reach = lo                       # ok windows must cover (lo, hi] without a gap
+                for a, b in zip(ov.a, ov.b):
+                    if a > reach:
+                        break
+                    reach = max(reach, b)
+                if reach < hi:
+                    ok = False
+            if seen:
+                out.setdefault(gid, {})[plat] = "complete" if ok else "partial"
 
 
 def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Timestamp,

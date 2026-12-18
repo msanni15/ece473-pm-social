@@ -171,7 +171,7 @@ def main():
         soc_by_player = {k: v for k, v in claims.groupby("claim_player_id")}
     else:
         soc_by_player = {}
-    cov = social_join.coverage(v0.read_all("collection_windows"), social_join.post_months(DATA / "social_posts"))
+    cov = social_join.coverage(v0.read_all("collection_windows"), social_join.post_months(DATA / "social_posts"), games)
     ctx = {n: read_csv(DATA / "context" / f"{n}.csv") for n in ("sportsbook_lines", "officials", "starters", "schedule_context")}
     pub = read_csv(DATA / "raw" / "nba_injury_published.csv")
     now = pd.Timestamp.now(tz="UTC")

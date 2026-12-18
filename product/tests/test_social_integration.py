@@ -153,3 +153,39 @@ def test_post_about_another_game_never_counts_and_lookback_starts_at_searched_wi
         {"post_id": "ok", "game_id": "g", "claim_player_id": "espn:1", "relevance_pass": "true",
          "platform": "bluesky", "availability_claim": "out", "observable_utc": "2025-01-10T18:00:00Z"}])
     assert first_social(soc, "espn:1", -1, lo, hi, before="questionable", game_id="g") == pd.Timestamp("2025-01-10T18:00:00Z")
+
+
+def _range_windows(status_feb="ok", gap=False):
+    """Reddit-style month windows: one per subreddit per month."""
+    rows = []
+    for q in ("nba/new", "lakers/new"):
+        rows.append({"run_id": "reddit-archive-2025-01", "platform": "reddit", "query": q,
+                     "window_start_utc": "2025-01-01T00:00:00Z",
+                     "window_end_utc": "2025-01-31T12:00:00Z" if gap and q == "lakers/new" else "2025-02-01T00:00:00Z",
+                     "status": "ok", "n_items": "5"})
+        rows.append({"run_id": "reddit-archive-2025-02", "platform": "reddit", "query": q,
+                     "window_start_utc": "2025-02-01T00:00:00Z", "window_end_utc": "2025-03-01T00:00:00Z",
+                     "status": status_feb if q == "nba/new" else "ok", "n_items": "5"})
+    return pd.DataFrame(rows)
+
+
+def test_month_windows_cover_a_game_only_if_every_source_spans_its_social_window():
+    games = pd.DataFrame({"game_id": ["nba-lal-bos-2025-01-15", "nba-lal-bos-2025-02-01"],
+                          "tipoff_utc": ["2025-01-16T00:30:00Z", "2025-02-01T20:00:00Z"]})
+    cov = social_join.coverage(_range_windows(), None, games)
+    assert cov["nba-lal-bos-2025-01-15"] == {"reddit": "complete"}
+    assert cov["nba-lal-bos-2025-02-01"] == {"reddit": "complete"}     # lookback spans two monthly windows
+    # a failed February window touching the second game's span makes it partial; the January game is unaffected
+    cov = social_join.coverage(_range_windows(status_feb="failed"), None, games)
+    assert cov["nba-lal-bos-2025-02-01"] == {"reddit": "partial"} and cov["nba-lal-bos-2025-01-15"] == {"reddit": "complete"}
+    # a gap in one subreddit's windows inside the span makes it partial
+    cov = social_join.coverage(_range_windows(gap=True), None, games)
+    assert cov["nba-lal-bos-2025-02-01"] == {"reddit": "partial"}
+    # without games, range runs are ignored rather than misread as game ids
+    assert social_join.coverage(_range_windows()) == {}
+
+
+def test_month_windows_need_the_post_shard_too():
+    games = pd.DataFrame({"game_id": ["nba-lal-bos-2025-01-15"], "tipoff_utc": ["2025-01-16T00:30:00Z"]})
+    assert social_join.coverage(_range_windows(), {("bluesky", "2025-01")}, games) == {}
+    assert social_join.coverage(_range_windows(), {("reddit", "2025-01")}, games) == {"nba-lal-bos-2025-01-15": {"reddit": "complete"}}
