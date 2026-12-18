@@ -2,7 +2,7 @@
 
 Courtside is a pre-game ledger for NBA prediction markets. For every change in a player's official status (e.g. *Questionable → Out*), it records:
 - when the NBA's official injury report showed it;
-- when the social platforms we monitor (Bluesky, Mastodon, Reddit) first carried it. "First seen" means first on these platforms, not first on the internet: X/Twitter is not collected (spec §4, §4a);
+- when the social platforms we monitor (Bluesky, Reddit) first carried it. "First seen" means first on these platforms, not first on the internet: X/Twitter is not collected (spec §4, §4a);
 - how Polymarket's price and taker flow moved around those times;
 - what that cost the liquidity providers whose quotes were still resting.
 
@@ -23,7 +23,7 @@ It continues our ECE 473 research on Bluesky posts and Polymarket NBA prices. Th
 | `collectors/reference/` | ESPN games and roster spells, 2019-20 onwards | Alicia |
 | `collectors/official/` | NBA injury-report PDFs: polite downloader, positional parser, upload-time backfill | Alicia |
 | `collectors/market/` | Polymarket wallet-level trades, trade-derived prices, live order-book snapshots (Alicia); Kalshi one-minute candles (`kalshi.py`, Misimi) | both |
-| `collectors/social/`, `social/` | Bluesky, Mastodon and Reddit collectors; player matching, status claims, repeat grouping | Misimi (`MISIMI_HANDOFF.md`) |
+| `collectors/social/`, `social/` | Bluesky and Reddit collectors (Mastodon: supplementary, not monitored); player matching, status claims, repeat grouping | Misimi (`MISIMI_HANDOFF.md`) |
 | `ledger/` | official status changes, categories, rotation-player minutes, social join (`social_join.py`: Misimi's clusters → official events) | Alicia |
 | `stats/` | pre-registered analysis (frozen-spec lock), base rates | Alicia |
 | `spec/` | pre-registration draft (consolidated Dec 18); freezing writes `FROZEN.txt`; any change after freezing goes in a dated addendum | both |

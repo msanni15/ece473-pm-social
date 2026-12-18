@@ -26,7 +26,7 @@ def _posts():
     m = Matcher(GAME, ROSTER)
     raw = [("bluesky", "a", "2025-01-10T20:00:00Z", "Knicks: Jordan Doe (ankle) is out tonight vs Celtics"),
            ("bluesky", "b", "2025-01-10T20:05:00Z", "Knicks: Jordan Doe (ankle) is out tonight vs Celtics!"),   # repeat
-           ("mastodon", "c", "2025-01-10T19:00:00Z", "Knicks say Jordan Doe is available tonight vs Celtics"),  # wrong direction
+           ("reddit", "c", "2025-01-10T19:00:00Z", "Knicks say Jordan Doe is available tonight vs Celtics"),  # wrong direction
            ("bluesky", "d", "2025-01-09T12:00:00Z", "Knicks: Jordan Doe is out tonight vs Celtics")]             # > 24 h before
     rows = []
     for plat, nid, ts, text in raw:
@@ -40,7 +40,7 @@ def _posts():
 
 def _windows(status="ok"):
     return pd.DataFrame([window(f"{p}-{GAME['game_id']}", p, "q", "2025-01-10T00:30:00Z", GAME["tipoff_utc"], status, 1)
-                         for p in ("bluesky", "mastodon")]
+                         for p in ("bluesky", "reddit")]
                         + [window(f"kalshi-{GAME['game_id']}", "kalshi", "KX", "2025-01-10T00:30:00Z", GAME["tipoff_utc"], "ok", 9)])
 
 
@@ -49,7 +49,7 @@ def test_her_labels_reach_the_join_and_agree_with_the_analysis_rule():
     assert set(soc[soc.post_id == "bluesky:a"].availability_claim) == {"out"}
     assert set(soc[soc.post_id == "bluesky:a"].claim_player_id) == {"espn:1"}
     cov = social_join.coverage(_windows())
-    assert cov == {GAME["game_id"]: {"bluesky": "complete", "mastodon": "complete"}}   # Kalshi ignored (market)
+    assert cov == {GAME["game_id"]: {"bluesky": "complete", "reddit": "complete"}}   # Kalshi ignored (market)
     out = social_join.event_social(soc, cov, GAME["game_id"], "espn:1", -1, T_OFF)
     t_soc = first_social(soc, "espn:1", -1, T_OFF - pd.Timedelta(hours=24), T_OFF + pd.Timedelta(minutes=30))
     assert pd.Timestamp(out["first_observable_utc"]) == t_soc == pd.Timestamp("2025-01-10T20:00:00Z")
@@ -64,7 +64,7 @@ def test_uncovered_game_is_missing_not_zero_and_partial_coverage_is_flagged():
     soc = _posts()
     assert social_join.event_social(soc, {}, GAME["game_id"], "espn:1", -1, T_OFF)["missing"] == "not_collected"
     cov = social_join.coverage(_windows("failed"))
-    assert cov[GAME["game_id"]] == {"bluesky": "partial", "mastodon": "partial"}
+    assert cov[GAME["game_id"]] == {"bluesky": "partial", "reddit": "partial"}
 
 
 def test_kalshi_home_series():

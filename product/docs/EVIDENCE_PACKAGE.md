@@ -19,7 +19,7 @@ flowchart LR
     PDF[NBA injury-report PDFs<br/>hourly → 15-min]:::off
     ESPN[ESPN schedule, rosters,<br/>box scores]:::ref
     BSKY[Bluesky search]:::soc
-    MAST[Mastodon search]:::soc
+    MAST[Mastodon search, supplementary only]:::soc
     PM[Polymarket trades<br/>v2 API]:::mkt
     KX[Kalshi 1-min candles]:::mkt
   end

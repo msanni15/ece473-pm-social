@@ -264,3 +264,8 @@ Each entry records what was done, what was found and what changed as a result, i
 - **User study:** `verify_answer_key.py` (T1 from raw PDF text, hand-check sheet for T2–T4); both conditions include Reddit.
 - **Framing (§1):** primary = efficiency of incorporation; explanatory = social reporting (H3 stays registered).
 - All written after seeing development H1/H2 and spreads, before any confirmatory outcome, H3 statistic or social-first share.
+
+**Dec 18, 2026: Mastodon dropped from the monitored platforms (Alicia's decision)**
+- Decided before freezing and before any H3 statistic or social-first share existed. Reasons come from the collection logs only: mastodon.social allows about 14 searches per minute (2026-27 could not finish before midday Dec 18), and volume is negligible (Oct 2025: 2 status claims vs 207 on Bluesky).
+- Monitored platforms are now Bluesky and Reddit (`social_join.MONITORED`, spec §1, §4, §4a). The H3 sample needs complete coverage on both. The app's text and source filter are updated.
+- Mastodon collectors stay in the repo. Any uploaded months are supplementary (low priority), outside coverage, T_soc, H3 and repeat grouping.

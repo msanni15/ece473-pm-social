@@ -114,9 +114,10 @@ Don't touch `product/contract.py`. Propose contract changes to Alicia instead.
   - Log every unmapped ticker.
 - **Done when:** at least 95% of 2025-26 and 2026-27 games with a Kalshi market are mapped, and contract tests pass.
 
-### T5. Mastodon (low priority)
+### T5. Mastodon (supplementary only; not a monitored platform since Dec 18, spec §4a)
 - Extend `research_extension/code/pilot_mastodon.py` (hashtag timelines on mastodon.social) to pre-game windows and write `social_posts` with `platform=mastodon`.
 - Expect very low volume; log it honestly.
+- If uploaded: header-only files for empty months, every window logged. It is kept out of coverage, T_soc, H3 and repeat grouping, so it never changes the Bluesky or Reddit files.
 
 ### T6. Gold labels (with Alicia)
 - Alicia's session will publish a frozen, seeded sample of 2024-25 posts with a labelling sheet.

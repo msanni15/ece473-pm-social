@@ -18,11 +18,11 @@ import pandas as pd
 
 from event_moves import SCALE, claim_beyond, direction, first_social
 
-MONITORED = ("bluesky", "mastodon", "reddit")  # spec §4a
+MONITORED = ("bluesky", "reddit")  # spec §4a (Mastodon dropped Dec 18, before any H3 statistic)
 SOCIAL_LOOKBACK = pd.Timedelta(hours=24)
 POST_WINDOW = pd.Timedelta(minutes=30)
 SOCIAL_FIRST_MIN = pd.Timedelta(minutes=10)
-BASIS = "first seen on monitored social platforms (Bluesky, Mastodon, Reddit); not first on the internet"
+BASIS = "first seen on monitored social platforms (Bluesky, Reddit); not first on the internet"
 
 
 def post_months(social_root) -> set[tuple[str, str]]:

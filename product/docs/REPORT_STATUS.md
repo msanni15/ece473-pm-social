@@ -42,8 +42,8 @@ Source: `results/development/summary.json`, `results/development/spread_economic
 
 | Item | Why | Suggested wording (facts) |
 |---|---|---|
-| **Confirmatory test (2025-26 and 2026-27)** | The 2025-26 official reports for Dec–Mar are still downloading (about 10,000 files), and Reddit and Mastodon are not yet imported. The spec is not frozen. | The confirmatory analysis is pre-registered and will run once, after the data are complete. All results shown are development-season and exploratory. |
-| **H3 (does social-first reporting explain differences?)** | Needs all three monitored platforms; no H3 statistic has been computed in any season | H3 is untested. No claim either way. |
+| **Confirmatory test (2025-26 and 2026-27)** | The 2025-26 official reports for Dec–Mar are still downloading (about 10,000 files), and Reddit is not yet imported. The spec is not frozen. | The confirmatory analysis is pre-registered and will run once, after the data are complete. All results shown are development-season and exploratory. |
+| **H3 (does social-first reporting explain differences?)** | Needs both monitored platforms (Bluesky, Reddit); no H3 statistic has been computed in any season | H3 is untested. No claim either way. |
 | **H3 power recompute** | Same dependency | Planned, once, under the spec's rules |
 | **Human gold labels (social-layer accuracy)** | No hand labelling in the time available | The relevance and claim rules were not validated against human labels. Automated checks only (player matching, coverage). |
 | **User study** | Not run | The protocol, tasks and answer key are prepared. T1 answers are checked automatically against the raw PDF text; T2–T4 were not hand-verified and depend on the pipeline. No usage or user results exist. |

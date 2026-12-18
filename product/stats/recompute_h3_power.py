@@ -3,7 +3,7 @@
     python product/stats/recompute_h3_power.py
 
 Refuses unless:
-  * every monitored platform (Bluesky, Mastodon, Reddit) has imported posts for every 2024-25 game month;
+  * every monitored platform (Bluesky, Reddit) has imported posts for every 2024-25 game month;
   * results/development/summary.json comes from a development run made after the newest social import and
     contains a complete-coverage H3 sample;
   * it has not run before (results/h3_power_recompute.json is written once and never overwritten).

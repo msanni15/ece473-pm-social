@@ -46,12 +46,12 @@ export async function feed({ params, state }) {
     html: `
     <h1>Information Feed</h1>
     <p class="lede">Official NBA injury-report changes and player-status reports seen on the social platforms we monitor
-      (${esc((idx.basis || "Bluesky, Mastodon, Reddit").split(";")[0])}). Repeats of one news item are grouped and counted once. Each social report is
+      (${esc((idx.basis || "Bluesky, Reddit").split(";")[0])}). Repeats of one news item are grouped and counted once. Each social report is
       matched to the official record: <b>confirmed later</b>, <b>repeats official news</b>, <b>contradicted</b> or <b>unconfirmed</b>.</p>
     <div class="filters" role="group" aria-label="Feed filters">
       <label for="m">Month</label><select id="m">${months.map((m) => opt(m, month, m.replace("/", " · ") + (socialMonths.has(m) ? "" : " (official only)"))).join("")}</select>
       <label for="ft">Team</label><select id="ft"><option value="">All</option>${teamOpts}</select>
-      <label for="fs">Source</label><select id="fs"><option value="">All</option>${opt("official", f.source, "Official report")}${opt("bluesky", f.source, "Bluesky")}${opt("mastodon", f.source, "Mastodon")}${opt("reddit", f.source, "Reddit")}</select>
+      <label for="fs">Source</label><select id="fs"><option value="">All</option>${opt("official", f.source, "Official report")}${opt("bluesky", f.source, "Bluesky")}${opt("reddit", f.source, "Reddit")}</select>
       <label for="fst">Status</label><select id="fst"><option value="">All</option>${Object.entries(CLUSTER_STATUS).map(([k, [t]]) => opt(k, f.status, t)).join("")}</select>
       <label for="fc">Category</label><select id="fc"><option value="">All</option>${Object.entries(CATEGORY_LABEL).map(([k, t]) => opt(k, f.cat, t)).join("")}</select>
       <label for="fq">Player</label><input id="fq" type="search" value="${esc(params.get("q") || "")}" placeholder="name">

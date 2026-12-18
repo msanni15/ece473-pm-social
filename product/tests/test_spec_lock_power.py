@@ -111,7 +111,7 @@ def test_h3_recompute_refuses_without_all_platforms_and_runs_once(tmp_path, monk
     d.mkdir(parents=True)
     (d / "2024-11.csv.gz").write_bytes(b"")
     probs = rp.gates(games)
-    assert any(p.startswith("mastodon") for p in probs) and any(p.startswith("reddit") for p in probs)
+    assert any(p.startswith("reddit") for p in probs) and not any(p.startswith("mastodon") for p in probs)
     assert not any(p.startswith("bluesky") for p in probs)
     rp.OUT.parent.mkdir(parents=True)
     rp.OUT.write_text("{}")

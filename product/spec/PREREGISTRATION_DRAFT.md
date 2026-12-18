@@ -15,7 +15,7 @@
 - and are those moves large relative to the cost of trading on them (§5, economic significance)?
 
 **Explanatory: does advance social reporting explain differences in price adjustment?**
-- **(c)** when the change appeared first on the social platforms we monitor (Bluesky, Mastodon, Reddit), is less left to move at the official report (H3), and did more of the move happen before it (H3b, secondary)?
+- **(c)** when the change appeared first on the social platforms we monitor (Bluesky, Reddit), is less left to move at the official report (H3), and did more of the move happen before it (H3b, secondary)?
 
 H3 is registered and reported in full whatever it shows; the framing does not demote it.
 
@@ -74,7 +74,7 @@ An `official_events` row that passes every filter below. The number dropped at e
 - **social_first** = T_soc ≤ T_off − 10 min
 
 **Social-first means first on the platforms we monitor.**
-- An event is social-first when the earliest observed report on a **monitored** social platform (Bluesky, Mastodon, Reddit; sources in §4a) comes at least 10 minutes before the official stamp.
+- An event is social-first when the earliest observed report on a **monitored** social platform (Bluesky, Reddit; sources in §4a) comes at least 10 minutes before the official stamp.
 - "Observed" means the post's `observable_utc` falls inside a window recorded in `collection_windows` with status `ok`. Months without collected posts for a platform are "not collected", never "no report".
 - It does not mean "first on the internet". X/Twitter, team and reporter websites, television and private channels are not monitored, and a report there may come earlier. The social-first share is therefore a lower bound.
 - Wording in every table, figure and app screen: "first seen on monitored social platforms". Never "first reported".
@@ -82,10 +82,10 @@ An `official_events` row that passes every filter below. The number dropped at e
 ## 4a. Sources
 **Social (monitored platforms)**
 - **Bluesky:** public search API (Misimi's collectors).
-- **Mastodon:** public instance APIs (Misimi's collectors).
 - **Reddit:** r/nba, the 30 team subreddits, r/fantasybball and r/sportsbook.
   - Historical posts for 2024-25 through 2026-27 come from the **Arctic Shift search API** (per-subreddit, per-window queries). Bulk dumps (Pushshift, Academic Torrents) are not used.
   - The method is disclosed in the write-up.
+- **Mastodon is not a monitored platform** (decided by Alicia, Dec 18, 2026, before freezing and before any H3 statistic or social-first share existed). Reasons, from the collection logs only: mastodon.social allows about 14 searches per minute, so the three seasons could not be completed in time (2026-27 not before Dec 18 midday); and volume is negligible (Oct 2025: 2 status claims vs 207 on Bluesky, 1 not on Bluesky; these are coverage counts, not outcomes). Mastodon months that are collected may be kept as supplementary data, outside coverage, T_soc, H3 and repeat grouping.
 - **Same rules as Bluesky** for every platform:
   - Misimi's matching, claims and repeat grouping (`social/match.py`, `social/claims.py`, `social/dedup.py`), with no platform-specific treatment in H3;
   - removed or deleted posts are dropped;

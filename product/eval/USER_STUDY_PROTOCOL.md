@@ -7,7 +7,7 @@ For a past game day replayed in time order, does Courtside help someone find pla
 
 ## Design
 - **Within-subject, two conditions, two different replay days per person** (counterbalanced, so no one sees the same day twice).
-  - **Baseline:** a time-ordered packet of the same NBA injury-report PDFs, Bluesky, Mastodon and Reddit posts and Polymarket price screenshots that Courtside shows (see `user_study/STUDY_GUIDE.md`, which supersedes this file's details where they differ).
+  - **Baseline:** a time-ordered packet of the same NBA injury-report PDFs, Bluesky and Reddit posts and Polymarket price screenshots that Courtside shows (see `user_study/STUDY_GUIDE.md`, which supersedes this file's details where they differ).
   - **Courtside:** the app in replay mode, set to the same clock.
 - **Days:** drawn from the **development season (2024-25)**, seed 473. Each day has at least 3 rotation-player change events. The days are listed in `eval/user_study_days.csv` before any session.
 - **Task (20 minutes per condition):** the facilitator advances a replay clock across a 3-hour window before the first tipoff. Every 10 minutes the participant writes down which players' availability has changed and how sure they are. In the baseline, they can only use sources as they stood at the replay time.
