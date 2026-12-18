@@ -32,3 +32,10 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - October 2025 Bluesky covered 80 games. All 2,934 searches succeeded with no truncation. Both contract files passed validation with 33,778 post-query rows. An isolated replay made zero network calls and preserved both file hashes.
 - Kalshi exports for October through December 2025 passed contract and window checks with 761,842 minute closes over 992 successful team windows. No failed or truncated requests in these files. Both sides of the Dec 16 SAS–NYK game lacked a matching market.
 - Mastodon began caching queries in parallel. The first 122 October searches succeeded with no truncation. Monthly annotation and reconciliation with Bluesky still run serially.
+
+2026-12-17 (evening) · collection status · rules unchanged
+
+- Bluesky 2025-26 completed October through March. That's 1,139 games, 43,100 searches (all ok, 0 failed, 0 truncated) and 455,692 post-query rows. April through June 2025-26, then 2024-25 and 2026-27, are still running.
+- Kalshi offline check: 2025-26 has both team markets for 1,320 of 1,326 games (99.5%). 2026-27 to date has 398 of 399 (99.7%). 2024-25 has data only from April 2025 (Kalshi did not list KXNBAGAME earlier), so October to March 2024-25 have no market data. All saved Kalshi windows are ok. None failed or were truncated.
+- Mastodon prefetch stopped after 133 ok searches and 1 failed request (RetryError on repeated HTTP 429). Requests are now spaced to stay under mastodon.social's 300-per-5-minute quota and wait for the server's reset time. A 429 now stops the run with no retries.
+- Failed windows (social and Kalshi) are now retried on the next run and replaced in place, so a transient outage no longer leaves a permanent gap. Windows that fail again are still recorded as failed with an empty n_items.
