@@ -45,3 +45,14 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Uploaded finished shards to Drive `courtside/social/` and `courtside/market/kalshi/` with a SHA256SUMS.txt: Bluesky for October 2025 to March 2026, and every Kalshi month. All 54 files verified after copying.
 - Alicia replaced `courtside/reference/` with files covering 2019-20 to 2026-27 (games sha256 23e3f14c…, players fca4902c…). Both pass the contract. Within 2024-27 no tipoff changed and no roster spell was dropped. 608 games gained roster players (543 in 2024-25, 65 in 2025-26), which means 1,012 extra Bluesky player searches. A resumable pass after the current run adds only those.
 - Nine games are in the old reference but not the new one. Five are 2024-25 games from January 2025. The other four are nba-mia-chi-2026-01-08, nba-gsw-min-2026-01-24, nba-den-mem-2026-01-25 and nba-dal-mil-2026-01-25, which already have Bluesky searches and 8 Kalshi windows. Those rows are kept and now report as outside the plan. Reason for removal is pending confirmation from Alicia.
+
+2026-12-18 · correction: Reddit archive
+
+- Commit ebf69b9's message says the Arctic Shift collector was "approved by Alicia". That was wrong. Alicia did not approve archive use (Amendment 01 §C), and Amendment 02 §B.3 keeps Arctic Shift, Pushshift and Academic Torrents excluded. The old commit is left as is. This entry corrects it.
+- What happened: on Dec 17, about 34 MB of Arctic Shift search-API results (r/nba and some team subreddits, Oct 2024 to Dec 2026, 91 subreddit-months) were downloaded to Misimi's private raw folder before the decision. Collection stopped when Amendment 01 was pushed. None of it was labelled, exported to `social_posts`, analysed or uploaded to Drive. The collector has been removed from the code. The raw files are still on Misimi's laptop, unused, and their deletion is pending a team decision.
+- Reddit status: no Reddit data are in any shard. Amendment 02 allows Reddit only through an authorised route (the Reddit Data API or Reddit for Researchers). Neither credential exists yet.
+
+2026-12-18 · Bluesky 2024-25 (development) upload
+
+- Uploaded Bluesky 2024-25 October to March to Drive `courtside/social/`. All 72 files on Drive match SHA256SUMS.txt. `tools/import_shared.py` (check mode) passes all 72 data files. Its notes cover the 9 postponed games in the old reference, plus posts whose client clock ran ahead (timing uses observable_utc).
+- All six months have every planned search done, with 0 failed. November has 4 truncated windows. April to June are collecting and will be uploaded when complete.
