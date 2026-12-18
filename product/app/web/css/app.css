@@ -8,6 +8,7 @@ a:hover { text-decoration-color: currentColor; }
 .mono, time, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: .92em; }
 .muted { color: var(--color-ink-2); }
 .small { font-size: var(--type-sm); }
+li .small, p .small { overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; margin: 0 0 var(--space-3); }
 h1 { font-size: var(--type-2xl); letter-spacing: -.01em; }
 h2 { font-size: var(--type-xl); }

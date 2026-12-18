@@ -85,9 +85,11 @@ export const CATEGORY_LABEL = {
   injury_illness: "Injury / illness", rest: "Rest", personal: "Personal", suspension: "Suspension",
   protocol: "Health protocol", reconditioning: "Reconditioning", coach_decision: "Coach's decision",
   "roster.assignment": "G League / two-way", trade_pending: "Trade pending", not_submitted: "Report not submitted",
-  unknown: "Unspecified",
+  unknown: "Unspecified", lineup: "Lineup", officials: "Officials", schedule: "Schedule",
+  sportsbook_line: "Sportsbook line", claim: "Social claim",
 };
-export const categoryLabel = (c) => CATEGORY_LABEL[c] || c || "Unspecified";
+// Categories arrive namespaced (e.g. "availability.rest"); fall back to the part after the last dot.
+export const categoryLabel = (c) => CATEGORY_LABEL[c] || CATEGORY_LABEL[String(c || "").split(".").pop()] || c || "Unspecified";
 
 export const CLUSTER_STATUS = {
   confirmed_later: ["Confirmed later", "good"],
