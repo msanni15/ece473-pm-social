@@ -23,6 +23,9 @@ async function getJSON(path) {
 }
 
 const known = (t) => !S.asOf || (t && new Date(t) <= S.asOf);   // replay filter: knowable at the chosen time
+// a price move is knowable only once its whole window has passed (post uses prices up to report + 30 min)
+const moveKnown = (e) => !S.asOf || new Date(e.t_off).getTime() + 30 * 60e3 <= S.asOf.getTime();
+const shown = (e, v) => (e.locked ? "–" : !moveKnown(e) ? '<span class="muted" title="not yet knowable at the replay time">…</span>' : pp(v));
 
 function statusChip(e) {
   const d = RANK[e.after] - RANK[e.before];
@@ -70,8 +73,8 @@ function ledgerRows(events) {
       <td><a href="#/player/${esc(e.player_id || "")}" onclick="event.stopPropagation()">${esc(e.player)}</a> <span class="muted">${T(e.team)}</span></td>
       <td>${statusChip(e)}</td>
       <td>${socialChip(e)}${lockChip(e)}</td>
-      <td class="num">${e.locked ? "–" : pp(e.pre)}</td>
-      <td class="num">${e.locked ? "–" : pp(e.post)}</td></tr>`).join("");
+      <td class="num">${shown(e, e.pre)}</td>
+      <td class="num">${shown(e, e.post)}</td></tr>`).join("");
 }
 
 function viewLedger(q = "") {
@@ -80,7 +83,7 @@ function viewLedger(q = "") {
   if (ql) ev = ev.filter((e) => (e.player || "").toLowerCase().includes(ql) || T(e.team).toLowerCase().includes(ql) || e.game_id.includes(ql));
   ev = ev.sort((a, b) => b.t_off.localeCompare(a.t_off)).slice(0, 400);
   return `<h1>Event ledger</h1>
-    <p class="lede">One row per official status change. <b>Before report</b> is the move in the player's team's win probability between the previous report and the new one; <b>after report</b> is the 30 minutes after it. Both are signed so that positive means the price moved the way the news implies.</p>
+    <p class="lede">One row per official status change. <b>Before report</b> is the move in the player's team's win probability over the 2 hours before the report (or since the previous report, if later); <b>after report</b> is the 30 minutes after it. Both are signed so that positive means the price moved the way the news implies.</p>
     <div class="filters"><input id="q" placeholder="Filter by player, team or game" value="${esc(q)}"><span class="muted">${ev.length} shown</span></div>
     <table><thead><tr><th>Official report</th><th>Player</th><th>Change</th><th>Social</th><th class="num">Before report</th><th class="num">After report</th></tr></thead>
     <tbody>${ledgerRows(ev) || '<tr><td colspan="6" class="muted">No events yet.</td></tr>'}</tbody></table>`;
@@ -117,7 +120,8 @@ async function viewEvent(id) {
       const series = ser.series.map(([t, v]) => [t, flip ? 1 - v : v]);
       const toff = new Date(e.t_off);
       chart = timelineSVG(series, [{ t: e.t_off, c: "var(--accent)", l: "official report" }, { t: e.t_soc, c: "var(--soc)", l: "first social" }],
-        new Date(toff - 6 * 3600e3), new Date(Math.min(toff.getTime() + 2 * 3600e3, new Date(g.tipoff || toff).getTime())));
+        new Date(toff - 6 * 3600e3), new Date(Math.min(toff.getTime() + 2 * 3600e3, new Date(g.tipoff || toff).getTime(),
+          S.asOf ? S.asOf.getTime() : Infinity)));
     } catch { /* no series */ }
   }
   const flow = e.flow_before_report && Object.keys(e.flow_before_report).length
@@ -131,8 +135,8 @@ async function viewEvent(id) {
     <div class="kpis">
       <div class="kpi"><b>${fmtT(e.t_off)}</b><span><a href="${esc(e.source_url)}" target="_blank" rel="noopener">official report</a></span></div>
       <div class="kpi"><b>${e.t_soc ? fmtT(e.t_soc) : "–"}</b><span>${e.soc_url ? `<a href="${esc(e.soc_url)}" target="_blank" rel="noopener">first matching post</a>` : "no matching post found"}</span></div>
-      <div class="kpi"><b>${e.locked ? "hidden" : pp(e.pre)}</b><span>move before report</span></div>
-      <div class="kpi"><b>${e.locked ? "hidden" : pp(e.post)}</b><span>move in 30 min after</span></div>
+      <div class="kpi"><b>${e.locked ? "hidden" : shown(e, e.pre)}</b><span>move in 2 h before report</span></div>
+      <div class="kpi"><b>${e.locked ? "hidden" : shown(e, e.post)}</b><span>move in 30 min after</span></div>
     </div>
     <h2>${T(e.team)} win probability around the report</h2><div class="timeline card">${chart}</div>
     <div class="two"><div><h2>Order flow before the report</h2>${e.locked ? '<p class="muted">Hidden until the test is frozen.</p>' : flow}</div>

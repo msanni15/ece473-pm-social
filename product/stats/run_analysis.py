@@ -3,9 +3,9 @@
     python product/stats/run_analysis.py --role development            # 2024-25, exploratory, any time
     python product/stats/run_analysis.py --role confirmatory           # 2025-26 + 2026-27, ONLY after freezing
 
-Lock: the confirmatory role refuses to run unless product/spec/FROZEN.txt exists and the SHA-256 recorded
-there matches the spec file now, and unless no previous confirmatory output exists (it runs once).
-Outputs: $COURTSIDE_DATA/results/<role>/ (event table, summary JSON) and, for the app, evidence.json rows.
+Lock: the confirmatory role refuses to run unless product/spec/FROZEN.txt exists ("<sha256> <cutoff date>"),
+the spec's SHA-256 matches, and no previous confirmatory output exists (it runs once).
+Outputs: $COURTSIDE_DATA/results/<role>/ (event table, summary JSON) and the app's evidence.json rows.
 """
 from __future__ import annotations
 
@@ -23,29 +23,33 @@ ROOT = Path(__file__).resolve().parents[2]
 for sub in ("product", "product/stats", "product/ledger", "product/collectors/official", "product/collectors/reference", "src"):
     sys.path.insert(0, str(ROOT / sub))
 from event_moves import (cluster_bootstrap, design_effect, direction, holm, mde, moves,  # noqa: E402
-                         one_sided_p)
-from official_events import FULL_TO_KEY, game_id, parsed_reports  # noqa: E402
+                         one_sided_p, stratified_diff)
 from injury_pdf import tidy_team  # noqa: E402
-from player_minutes import build as build_minutes, rotation_flag  # noqa: E402
+from official_events import FULL_TO_KEY, game_id, parsed_reports  # noqa: E402
+from player_minutes import build as build_minutes, prior_minutes  # noqa: E402
 
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 SPEC = ROOT / "product" / "spec" / "PREREGISTRATION_DRAFT.md"
 FROZEN = ROOT / "product" / "spec" / "FROZEN.txt"
+HOLDOUT = ROOT / "research_extension" / "data" / "processed" / "expanded" / "split_manifest.csv"  # read only
 SEASONS = {"development": ["2024-25"], "confirmatory": ["2025-26", "2026-27"]}
-EQUIV = 0.01  # +-1 percentage point equivalence bound (spec section 5)
+EQUIV = 0.01
+ASSIGNMENT = r"G\s*League|Two-?\s*Way|On\s*Assignment"
 
 
-def check_lock(role: str):
+def check_lock(role: str) -> str | None:
+    """Returns the confirmatory cutoff date (or None for development)."""
     if role != "confirmatory":
-        return
+        return None
     if not FROZEN.exists():
         raise SystemExit("Refusing: the pre-registration is not frozen (product/spec/FROZEN.txt missing).")
-    want = FROZEN.read_text().split()[0]
+    want, cutoff = FROZEN.read_text().split()[:2]
     have = hashlib.sha256(SPEC.read_bytes()).hexdigest()
     if want != have:
         raise SystemExit(f"Refusing: spec hash {have[:12]} differs from frozen {want[:12]}.")
     if (DATA / "results" / "confirmatory" / "summary.json").exists():
         raise SystemExit("Refusing: the confirmatory analysis has already been run once.")
+    return cutoff
 
 
 def read_table(table: str) -> pd.DataFrame:
@@ -55,7 +59,6 @@ def read_table(table: str) -> pd.DataFrame:
 
 
 def prev_report_times(events: pd.DataFrame) -> pd.Series:
-    """event_id -> time of the team's previous submitted report for the same game (spec: T_prev)."""
     rep = parsed_reports(DATA / "raw" / "nba_injury_pdf")
     rep["gid"] = rep.apply(game_id, axis=1)
     rep["tk"] = rep.team.fillna("").map(lambda t: FULL_TO_KEY.get(tidy_team(t).lower()))
@@ -63,44 +66,82 @@ def prev_report_times(events: pd.DataFrame) -> pd.Series:
     times = sub.groupby(["gid", "tk"]).report_ts_utc.apply(lambda s: sorted(set(s)))
     out = {}
     for e in events.itertuples():
-        ts = times.get((e.game_id, e.team), [])
-        earlier = [t for t in ts if t < e.report_ts_utc]
+        earlier = [t for t in times.get((e.game_id, e.team), []) if t < e.report_ts_utc]
         if earlier:
             out[e.event_id] = earlier[-1]
     return pd.Series(out, dtype=object)
 
 
-def eligible(events, games, prices, minutes, seasons):
-    """Spec section 3 filters; returns (eligible events, drop counts)."""
+def published_times(events: pd.DataFrame) -> pd.Series:
+    f = DATA / "raw" / "nba_injury_published.csv"
+    if not f.exists():
+        return pd.Series(dtype=object)
+    pub = pd.read_csv(f, names=["name", "published_utc"], dtype=str).drop_duplicates("name", keep="last").set_index("name").published_utc
+    names = events.source_url.str.extract(r"Injury-Report_(.+)\.pdf")[0]
+    return pd.Series(names.map(pub).to_numpy(), index=events.event_id).dropna()
+
+
+def eligible(events, games, prices, minutes, seasons, cutoff):
     g = games.set_index("game_id")
     e = events[events.game_id.map(g.season).isin(seasons)].copy()
+    if cutoff:
+        e = e[e.game_id.map(g.game_date_local) <= cutoff]
     drops = {"events_in_seasons": len(e)}
     e = e[e.is_initial_listing.astype(str).str.lower() == "false"]; drops["changes"] = len(e)
     e = e[e.player_id.notna()]; drops["matched_player"] = len(e)
+    e = e[~e.reason_raw.fillna("").str.replace(" ", "").str.contains(ASSIGNMENT.replace(r"\s*", ""), case=False, regex=True)]
+    drops["not_assignment"] = len(e)
+    e["mins"] = [prior_minutes(minutes, p, t, g.tipoff_utc.get(gid)) for p, t, gid in zip(e.player_id, e.team, e.game_id)]
+    e = e[e.mins.fillna(0) >= 20]; drops["rotation_player"] = len(e)
     e["s"] = [direction(b, a) for b, a in zip(e.status_before, e.status_after)]
     e = e[e.s != 0]; drops["clear_direction"] = len(e)
     tip = pd.to_datetime(e.game_id.map(g.tipoff_utc), utc=True)
-    e = e[pd.to_datetime(e.report_ts_utc, utc=True) <= tip - pd.Timedelta(minutes=30)]; drops["30min_before_tip"] = len(e)
-    with_market = set(prices.loc[prices.venue == "polymarket", "game_id"])
-    e = e[e.game_id.isin(with_market)]; drops["has_polymarket"] = len(e)
-    rot = [rotation_flag(minutes, p, t, g.tipoff_utc.get(gid)) for p, t, gid in zip(e.player_id, e.team, e.game_id)]
-    e = e[[r is True for r in rot]]; drops["rotation_player"] = len(e)
+    rep = pd.to_datetime(e.report_ts_utc, utc=True)
+    e = e[rep <= tip - pd.Timedelta(minutes=30)]; drops["30min_before_tip"] = len(e)
+    e = e[e.game_id.isin(set(prices.loc[prices.venue == "polymarket", "game_id"]))]; drops["has_polymarket"] = len(e)
+    hours_to_tip = (pd.to_datetime(e.game_id.map(g.tipoff_utc), utc=True) - pd.to_datetime(e.report_ts_utc, utc=True)).dt.total_seconds() / 3600
+    e["stratum"] = np.where(e.mins >= 30, "star", "rotation") + "|" + np.where(hours_to_tip <= 3, "late", "early")
     return e, drops
 
 
-def summarise(df: pd.DataFrame, col: str, greater=True, draws=10_000, subset=None) -> dict:
-    d = df if subset is None else df[subset]
+def summarise(d: pd.DataFrame, col: str, draws: int, cluster: str = "date") -> dict:
+    if col not in d.columns:
+        return {"n": 0, "note": "no eligible events"}
     d = d.dropna(subset=[col])
     if len(d) < 5:
         return {"n": int(len(d)), "note": "too few events"}
-    est, boots = cluster_bootstrap(d, lambda x: x[col].mean(), draws=draws)
-    icc, n_eff = design_effect(d, col)
-    lo, hi = np.percentile(boots, [2.5, 97.5])
-    lo90, hi90 = np.percentile(boots, [5, 95])
-    return {"n": int(len(d)), "n_dates": int(d.date.nunique()), "estimate": est, "ci95": [lo, hi],
-            "p_one_sided": one_sided_p(est, boots, greater), "icc": icc, "n_eff": n_eff,
-            "sd": float(d[col].std(ddof=1)), "mde": mde(float(d[col].std(ddof=1)), n_eff),
-            "equivalent_within_1pt": bool(lo90 > -EQUIV and hi90 < EQUIV)}
+    est, boots = cluster_bootstrap(d, lambda x: x[col].mean(), cluster=cluster, draws=draws)
+    icc, n_eff = design_effect(d, col, cluster)
+    sd = float(d[col].std(ddof=1))
+    lo, hi = np.percentile(boots, [2.5, 97.5]); lo90, hi90 = np.percentile(boots, [5, 95])
+    return {"n": int(len(d)), "n_clusters": int(d[cluster].nunique()), "estimate": est, "ci95": [lo, hi],
+            "p_one_sided": one_sided_p(est, boots, True), "icc": icc, "n_eff": n_eff, "sd": sd,
+            "mde": mde(sd, n_eff), "equivalent_within_1pt": bool(lo90 > -EQUIV and hi90 < EQUIV)}
+
+
+def h3(m: pd.DataFrame, draws: int, cluster: str = "date") -> dict:
+    if "post" not in m.columns:
+        return {"note": "no eligible events"}
+    d = m.dropna(subset=["post"])
+    if d.social_first.sum() < 5 or (~d.social_first).sum() < 5:
+        return {"note": "not enough social-first events (social layer not joined yet or too few)",
+                "n_social_first": int(d.social_first.sum())}
+    est, boots = cluster_bootstrap(d, stratified_diff, cluster=cluster, draws=draws)
+    raw = d[d.social_first].post.mean() - d[~d.social_first].post.mean()
+    lo, hi = np.nanpercentile(boots, [2.5, 97.5])
+    return {"estimate": est, "ci95": [lo, hi], "p_one_sided": one_sided_p(est, boots[~np.isnan(boots)], greater=False),
+            "unadjusted_difference": raw, "n_social_first": int(d.social_first.sum()), "n_other": int((~d.social_first).sum())}
+
+
+def analyse(e, prices, social, trades, prev, draws, published=None, use_vwap=False, cluster="date"):
+    m = moves(e, prices, social, prev, trades=trades, published=published, use_vwap=use_vwap)
+    if len(m):
+        m = m.merge(e[["event_id", "stratum", "mins"]], on="event_id")
+    res = {"H1_post": summarise(m, "post", draws, cluster), "H2_pre": summarise(m, "pre", draws, cluster),
+           "H3_post_diff": h3(m, draws, cluster) if len(m) else {"note": "no events"}}
+    ps = {k: res[k]["p_one_sided"] for k in res if "p_one_sided" in res[k]}
+    res["holm"] = holm(ps) if ps else {}
+    return m, res
 
 
 def main():
@@ -108,49 +149,54 @@ def main():
     ap.add_argument("--role", choices=SEASONS, required=True)
     ap.add_argument("--draws", type=int, default=10_000)
     a = ap.parse_args()
-    check_lock(a.role)
-    seasons = SEASONS[a.role]
+    cutoff = check_lock(a.role)
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
-    events = read_table("official_events")
-    prices = read_table("market_prices")
-    social = read_table("social_posts")
-    minutes = build_minutes()
-    e, drops = eligible(events, games, prices, minutes, seasons)
+    events, prices, social, trades = (read_table(t) for t in ("official_events", "market_prices", "social_posts", "trades"))
+    social = social if len(social) else None
+    e, drops = eligible(events, games, prices, build_minutes(), SEASONS[a.role], cutoff)
     prev = prev_report_times(e)
-    m = moves(e, prices, social if len(social) else None, prev)
+    m, res = analyse(e, prices, social, trades, prev, a.draws)
+    res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff,
+           "spec_sha256": hashlib.sha256(SPEC.read_bytes()).hexdigest(), "eligibility": drops, **res}
+    # exploratory: what resting quotes gave up, and trading costs
+    if len(m) and "lp_loss_usd" in m.columns:
+        lp = m.lp_loss_usd.dropna()
+        res["exploratory_lp_loss"] = {"events": int(len(lp)), "total_usd": float(lp.sum()), "mean_usd": float(lp.mean()) if len(lp) else None,
+                                      "median_usd": float(lp.median()) if len(lp) else None, "share_positive": float((lp > 0).mean()) if len(lp) else None}
+        res["exploratory_roll_spread_median"] = float(m.roll_spread.median()) if m.roll_spread.notna().any() else None
+        res["exploratory_social_lead_min_median"] = float(m.lead_min.dropna().median()) if m.lead_min.notna().any() else None
+    # sensitivities (spec section 8)
+    sens = {}
+    pub = published_times(e)
+    if len(pub):
+        sens["published_time"] = analyse(e, prices, social, trades, prev, a.draws, published=pub)[1]
+    sens["vwap_10min"] = analyse(e, prices, social, trades, prev, a.draws, use_vwap=True)[1]
+    sens["game_cluster"] = analyse(e, prices, social, trades, prev, a.draws, cluster="game_id")[1]
+    if HOLDOUT.exists():
+        held = set(pd.read_csv(HOLDOUT, usecols=["slug", "split"]).query("split == 'test'").slug)
+        sens["without_earlier_holdout_games"] = analyse(e[~e.game_id.isin(held)], prices, social, trades, prev, a.draws)[1]
+    res["sensitivities"] = {k: {h: {kk: v.get(kk) for kk in ("n", "estimate", "ci95", "p_one_sided")} for h, v in r.items() if h.startswith("H")}
+                            for k, r in sens.items()}
     out_dir = DATA / "results" / a.role
     out_dir.mkdir(parents=True, exist_ok=True)
     m.to_csv(out_dir / "event_moves.csv", index=False)
-    res = {"role": a.role, "seasons": seasons, "spec_sha256": hashlib.sha256(SPEC.read_bytes()).hexdigest(),
-           "eligibility": drops,
-           "H1_post": summarise(m, "post", draws=a.draws),
-           "H2_pre": summarise(m, "pre", draws=a.draws),
-           "social_events": int(m.social_first.sum()) if len(m) else 0}
-    if len(m) and m.social_first.sum() >= 5 and (~m.social_first).sum() >= 5:
-        d = m.dropna(subset=["post"])
-        est, boots = cluster_bootstrap(d, lambda x: x[x.social_first].post.mean() - x[~x.social_first].post.mean(), draws=a.draws)
-        lo, hi = np.nanpercentile(boots, [2.5, 97.5])
-        res["H3_post_diff"] = {"estimate": est, "ci95": [lo, hi], "p_one_sided": one_sided_p(est, boots, greater=False),
-                               "n_social_first": int(d.social_first.sum()), "n_other": int((~d.social_first).sum())}
-    else:
-        res["H3_post_diff"] = {"note": "not enough social-first events (social layer not joined yet or too few)"}
-    ps = {k: res[k]["p_one_sided"] for k in ("H1_post", "H2_pre", "H3_post_diff") if "p_one_sided" in res[k]}
-    res["holm"] = holm(ps) if ps else {}
     (out_dir / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     # evidence rows for the app
     tier = "exploratory (development season)" if a.role == "development" else "confirmatory (pre-registered)"
     rows = []
-    for key, name in (("H1_post", "Price move in 30 min after the official report"), ("H2_pre", "Price move before the official report")):
+    for key, name in (("H1_post", "Price move in the 30 min after the official report"),
+                      ("H2_pre", "Price move in the 2 h before the official report")):
         r = res[key]
         if "estimate" in r:
             verdict = ("moves in the news direction" if r["ci95"][0] > 0 else
                        "no meaningful effect (within ±1 pt)" if r["equivalent_within_1pt"] else "inconclusive")
             rows.append({"name": name, "tier": tier, "estimate": r["estimate"], "lo": r["ci95"][0], "hi": r["ci95"][1],
                          "n": r["n"], "n_eff": r["n_eff"], "mde": r["mde"], "verdict": verdict})
-    ev_path = ROOT / "product" / "app" / "site" / "data" / "evidence.json"
-    ev_path.parent.mkdir(parents=True, exist_ok=True)
-    ev_path.write_text(json.dumps({"rows": rows, "note": f"Eligibility: {drops}. Moves are signed (positive = in the direction the news implies), in win-probability units."}, default=float))
-    print(json.dumps(res, indent=1, default=float))
+    site = ROOT / "product" / "app" / "site" / "data"
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "evidence.json").write_text(json.dumps({"rows": rows, "lp_loss": res.get("exploratory_lp_loss"),
+                                                    "note": f"Eligibility: {drops}. Moves are signed (positive = the direction the news implies), in win-probability units."}, default=float))
+    print(json.dumps({k: res[k] for k in ("eligibility", "H1_post", "H2_pre", "H3_post_diff", "holm")}, indent=1, default=float))
 
 
 if __name__ == "__main__":

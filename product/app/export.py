@@ -23,7 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 for sub in ("product", "product/ledger", "product/stats", "product/collectors/official", "product/collectors/reference", "src"):
     sys.path.insert(0, str(ROOT / sub))
 import contract  # noqa: E402
-from event_moves import SCALE, direction, price_at, team_prices  # noqa: E402
+from event_moves import SCALE, direction, moves, team_prices  # noqa: E402
+
+MOVES = None
 
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 SITE = ROOT / "product" / "app" / "site"
@@ -72,6 +74,20 @@ def main():
     social = read_all("social_posts")
     SITE.joinpath("data", "games").mkdir(parents=True, exist_ok=True)
 
+    # ---- price moves: exactly the analysis definitions (stats/event_moves.moves), never for locked seasons
+    global MOVES
+    open_ev = events[(events.is_initial_listing.astype(str).str.lower() == "false")
+                     & ~(events.game_id.map(games.set_index("game_id").season).isin(CONFIRMATORY) & (not FROZEN))]
+    if len(open_ev) and len(prices):
+        from run_analysis import prev_report_times
+        try:
+            prev = prev_report_times(open_ev)
+        except Exception:
+            prev = pd.Series(dtype=object)
+        MOVES = moves(open_ev, prices, social if len(social) else None, prev, trades=trades).set_index("event_id")
+    else:
+        MOVES = pd.DataFrame(columns=["pre", "post", "lp_loss_usd"])
+
     # ---- events
     ev_out = []
     events = events.sort_values("report_ts_utc")
@@ -100,18 +116,11 @@ def main():
                 rec.update(t_soc=first.observable_utc, soc_platform=first.platform, soc_url=first.url,
                            n_posts=int(len(win)), n_clusters=int(win.cluster_id.nunique()),
                            lead_min=round((toff - pd.Timestamp(first.observable_utc)).total_seconds() / 60, 1))
-        if not rec["initial"] and s != 0 and not locked:
-            px = team_prices(prices, e.game_id, e.team)
-            if len(px):
-                toff = pd.Timestamp(e.report_ts_utc)
-                tprev = prev_by_team.get(key)
-                p_prev = price_at(px, pd.Timestamp(tprev)) if tprev else np.nan
-                p_off = price_at(px, toff - pd.Timedelta(minutes=5))
-                p_post = price_at(px, toff + pd.Timedelta(minutes=30))
-                rec.update(p_prev=p_prev, p_off=p_off, p_post=p_post,
-                           pre=s * (p_off - p_prev), post=s * (p_post - p_off))
-                lo = pd.Timestamp(tprev) if tprev else toff - pd.Timedelta(hours=6)
-                rec["flow_before_report"] = wallet_flow(trades, e.game_id, e.team, lo, toff)
+        if not rec["initial"] and s != 0 and not locked and e.event_id in MOVES.index:
+            mv = MOVES.loc[e.event_id]
+            rec.update(pre=mv.pre, post=mv.post, lp_loss_usd=mv.lp_loss_usd)
+            toff = pd.Timestamp(e.report_ts_utc)
+            rec["flow_before_report"] = wallet_flow(trades, e.game_id, e.team, toff - pd.Timedelta(hours=2), toff)
         prev_by_team[key] = e.report_ts_utc
         ev_out.append({k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in rec.items()})
 

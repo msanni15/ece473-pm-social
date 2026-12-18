@@ -50,6 +50,15 @@ def build() -> pd.DataFrame:
     return pd.DataFrame(rows).drop_duplicates(["player_id", "game_id"])
 
 
+def prior_minutes(minutes: pd.DataFrame, player_id: str, team: str, tipoff_utc: str, n_games: int = 10) -> float | None:
+    """Average minutes over the team's previous n_games before tipoff (missed games = 0); None if < n_games."""
+    tm = minutes[minutes.team == team]
+    prev = tm[tm.tipoff_utc < tipoff_utc].drop_duplicates("game_id").sort_values("tipoff_utc").tail(n_games).game_id
+    if len(prev) < n_games:
+        return None
+    return float(tm[(tm.player_id == player_id) & tm.game_id.isin(prev)].minutes.sum() / n_games)
+
+
 def rotation_flag(minutes: pd.DataFrame, player_id: str, team: str, tipoff_utc: str,
                   n_games: int = 10, threshold: float = 20.0) -> bool | None:
     """True/False from the team's previous n_games before this tipoff; None if the team has < n_games."""

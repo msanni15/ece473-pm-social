@@ -54,3 +54,25 @@ Each entry records what was done, what was found and what changed as a result, i
   - **Fixed before use:** season date ranges assumed October–June, which would have missed the 2020 bubble (to Oct 11, 2020) and the 2020-21 season (Dec 2020 – Jul 2021).
   - **Fixed before use:** merging the rebuilt older seasons would have dropped newer roster spells.
 - Downloader bug: the attempts log was read with `.query`, which is a pandas method; it's now read as `["query"]`. The 2024-25 reports are fetched first, so the development analysis can run sooner.
+
+**Harsh self-review and fixes (`docs/CRITIQUE.md`)**
+- **The critique.** I wrote a professor-perspective critique: 30 issues, each with a severity and a status.
+- **Fixed in code:**
+  - **Report cadence.** Downloads automatically switch from hourly to 15-minute report names around Dec 2025, where the NBA's naming changes.
+  - **Upload time.** The NBA server's upload time (Last-Modified) is captured, and a script backfills it after the downloads (`backfill_published.py`). Spot checks: uploads land 3–4 s after the stamped time in both 2021 and 2026. So the stamped time is a good timing anchor; it is checked as a sensitivity.
+  - **Pre-report window.** Capped at 2 h, so moves from earlier, unrelated news aren't counted.
+  - **H3 test.** Stratified by minutes tier × lateness.
+  - **Exclusions.** Assignment / G League statuses are excluded.
+  - **Sensitivities:** upload time, VWAP prices, clustering by game, and dropping the previously evaluated holdout games (read-only use of the old split manifest).
+- **Course tie-ins added:** LP loss (Ch 5–7 adverse selection) and the Roll implied spread. Both are labelled exploratory.
+- **Replay leak fixed.** Price moves are hidden until report time + 30 min, and the chart is clipped at the as-of time.
+- **Export consistency.** `export.py` now computes moves with the same `event_moves.moves` code as the analysis.
+- **New checks:**
+  - **Data manifest:** sha256 per file, with a `--check` mode.
+  - **Parser cross-check** against pdfplumber's table extractor: identical on the 2021 sample.
+- **Evaluation kit** (`eval/`):
+  - stratified gold-label sampler and scorer (kappa);
+  - parser spot-check sheet (20 reports, 947 rows);
+  - ablations A1–A6;
+  - a stand-in-user study protocol (written only; no sessions run).
+- **Live order book.** `polymarket_book.py` takes live bid/ask snapshots for upcoming games.

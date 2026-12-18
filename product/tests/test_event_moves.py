@@ -29,8 +29,8 @@ def test_moves_are_signed_and_social_first_detected():
     m = moves(EVENT, PRICES, SOCIAL, PREV).iloc[0]
     # p(17:30)=0.60, p(18:25)=0.55, p(19:00)=0.50 ; s=-1 -> pre=+0.05, post=+0.05
     assert np.isclose(m.pre, 0.05) and np.isclose(m.post, 0.05)
-    # social at 18:05 -> p(18:00)=0.58 -> social_to_official = -(0.55-0.58) = 0.03
-    assert m.social_first and np.isclose(m.social_to_official, 0.03) and np.isclose(m.lead_min, 25)
+    # social post at 18:05, official at 18:30 -> social first by 25 minutes
+    assert m.social_first and np.isclose(m.lead_min, 25)
 
 
 def test_stale_price_is_missing():
@@ -61,3 +61,33 @@ def test_holm_and_design_effect():
     df = pd.DataFrame({"date": np.repeat(np.arange(50), 4), "x": shared + rng.normal(0, 0.3, 200)})
     icc, neff = design_effect(df, "x")
     assert icc > 0.8 and neff < 70
+
+
+def test_pre_window_capped_at_two_hours():
+    prev = pd.Series({"e1": "2025-01-10T08:00:00Z"})          # previous report 10.5 h earlier
+    px = PRICES.copy()
+    px.loc[len(px)] = ["polymarket", "nba-uta-det-2025-01-10", "det", "2025-01-10T08:00:00Z", "0.90"]
+    m = moves(EVENT, px, None, prev).iloc[0]
+    # T_start = 16:30 -> no trade within 30 min before 16:30 -> pre is missing, not the 0.90 -> 0.55 drift
+    assert np.isnan(m.pre)
+
+
+def test_lp_loss_sign():
+    from event_moves import lp_loss
+    tr = pd.DataFrame({"game_id": "g", "outcome_team": ["det", "det"], "side": ["SELL", "BUY"],
+                       "price": ["0.58", "0.57"], "size": ["100", "10"], "ts_utc": ["2025-01-10T18:00:00Z"] * 2})
+    # news: det player out (s=-1), price ends at 0.50. A taker who sold det at 0.58 gained 100*0.08 = 8;
+    # a taker who bought det at 0.57 lost 10*0.07 = 0.7. Makers' net loss = 8 - 0.7 = 7.3
+    v = lp_loss(tr, "g", "det", -1, pd.Timestamp("2025-01-10T17:00Z"), pd.Timestamp("2025-01-10T18:30Z"), 0.50)
+    assert np.isclose(v, 7.3)
+
+
+def test_stratified_difference_removes_confounding():
+    from event_moves import stratified_diff
+    # stars move 4 pts, others 1 pt; social-first only among stars; within strata no difference
+    df = pd.DataFrame({"stratum": ["star"] * 4 + ["role"] * 4,
+                       "social_first": [True, True, False, False, False, False, False, False],
+                       "post": [0.04, 0.04, 0.04, 0.04, 0.01, 0.01, 0.01, 0.01]})
+    assert np.isclose(stratified_diff(df), 0.0)
+    raw = df[df.social_first].post.mean() - df[~df.social_first].post.mean()
+    assert raw > 0.01   # the unadjusted comparison would wrongly show a difference

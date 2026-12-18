@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 PDF_DIR = DATA / "raw" / "nba_injury_pdf"
 LOG = DATA / "collection_windows" / "nba_pdf" / "attempts.csv"
+PUBLISHED = DATA / "raw" / "nba_injury_published.csv"  # report name, server Last-Modified (UTC)
 BASE = "https://ak-static.cms.nba.com/referee/injury/Injury-Report_"
 CANARY = "2021-01-10_05PM"  # verified to exist on Dec 17, 2026
 SWITCH = pd.Timestamp("2025-12-01")  # approximate start of 15-minute file names
@@ -38,6 +39,10 @@ S.headers["User-Agent"] = "courtside-research/0.1 (university course project)"
 
 
 class Blocked(RuntimeError):
+    pass
+
+
+class Unreachable(RuntimeError):
     pass
 
 
@@ -55,13 +60,15 @@ def name_time(name: str) -> pd.Timestamp:
     return pd.Timestamp(day) + pd.Timedelta(hours=h, minutes=m)
 
 
-def candidates(games: pd.DataFrame, cadence: int) -> list[str]:
+def candidates(games: pd.DataFrame, cadence: int | None) -> list[str]:
+    """cadence None = auto: every 15 min in the 15-minute era (near/after SWITCH), hourly before it."""
     out = []
     games = games.assign(tip_et=pd.to_datetime(games.tipoff_utc).dt.tz_convert("America/New_York"))
     for day, g in games.groupby("game_date_local"):
         d = pd.Timestamp(day)
         last = g.tip_et.max().tz_localize(None)
-        times = pd.date_range(d + pd.Timedelta(hours=11), last, freq=f"{cadence}min")
+        step = cadence or (15 if d >= SWITCH - pd.Timedelta(days=21) else 60)
+        times = pd.date_range(d + pd.Timedelta(hours=11), last, freq=f"{step}min")
         forms = [d >= SWITCH - pd.Timedelta(days=21), d < SWITCH + pd.Timedelta(days=21)]  # (fifteen, hourly)
         for t in times:
             if forms[0]:
@@ -75,23 +82,33 @@ class Client:
     def __init__(self, interval: float):
         self.interval, self.last, self.n, self.streak = interval, 0.0, 0, 0
 
-    def fetch(self, name: str) -> bytes | None:
-        wait = self.interval - (time.time() - self.last)
-        if wait > 0:
-            time.sleep(wait)
-        self.last = time.time()
-        self.n += 1
-        r = S.get(BASE + name + ".pdf", timeout=30)
-        return r.content if r.status_code == 200 and r.content[:4] == b"%PDF" else None
+    def fetch(self, name: str):
+        """(body or None, Last-Modified or None). Network errors are retried; after 4 failures the run stops
+        (Unreachable) rather than recording the report as missing."""
+        for attempt in range(4):
+            wait = self.interval - (time.time() - self.last)
+            if wait > 0:
+                time.sleep(wait)
+            self.last = time.time()
+            self.n += 1
+            try:
+                r = S.get(BASE + name + ".pdf", timeout=45)
+            except requests.RequestException:
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code == 200 and r.content[:4] == b"%PDF":
+                return r.content, r.headers.get("Last-Modified")
+            return None, None
+        raise Unreachable(f"network errors fetching {name}")
 
     def canary_ok(self) -> bool:
-        return self.fetch(CANARY) is not None
+        return self.fetch(CANARY)[0] is not None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seasons", nargs="+", required=True)
-    ap.add_argument("--cadence", type=int, default=60, help="minutes between candidate report times")
+    ap.add_argument("--cadence", type=int, default=None, help="minutes between candidate times (default: auto, 15 in the 15-minute era, else 60)")
     ap.add_argument("--interval", type=float, default=3.0, help="seconds between requests")
     ap.add_argument("--max-requests", type=int, default=None)
     a = ap.parse_args()
@@ -127,7 +144,7 @@ def main():
                     raise Blocked("canary failed")
                 flush()  # results are written only after a canary confirms the server was still answering
                 print(f"  {i}/{len(todo)} tried, {found} reports found", flush=True)
-            body = c.fetch(n)
+            body, last_mod = c.fetch(n)
             t = pd.Timestamp.now(tz="UTC").floor("s")
             now, end = t.strftime("%Y-%m-%dT%H:%M:%SZ"), (t + pd.Timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
             if body is None:
@@ -138,6 +155,9 @@ def main():
                 c.streak = 0
                 found += 1
                 (PDF_DIR / f"{n}.pdf").write_bytes(body)
+                if last_mod:  # the server's upload time = when the report became public (sensitivity analysis)
+                    with open(PUBLISHED, "a") as fh:
+                        fh.write(f"{n},{pd.Timestamp(last_mod).tz_convert('UTC').strftime('%Y-%m-%dT%H:%M:%SZ')}\n")
             # a missing name is logged as 'ok' with 0 items: the request worked and the file does not exist
             # (the canary rules out a block); a found file is 'ok' with 1 item
             if body is None and name_time(n) > now_et - pd.Timedelta(hours=3):
@@ -145,7 +165,7 @@ def main():
             rows.append({"run_id": run_id, "platform": "nba_pdf", "query": f"pdf:{n}",
                          "window_start_utc": now, "window_end_utc": end,
                          "status": "ok", "n_items": int(body is not None)})
-    except Blocked as e:
+    except (Blocked, Unreachable) as e:
         # the requests since the last successful canary may have been refused, so they are not logged
         rows.clear()
         print(f"STOPPED: {e}. The last unverified batch was discarded and will be retried. Try again later.", flush=True)

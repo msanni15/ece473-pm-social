@@ -48,6 +48,8 @@ jobs:
         continue-on-error: true   # a refusal stops the downloader; the rest of the refresh still runs
       - name: Polymarket trades
         run: python product/collectors/market/polymarket_collect.py --seasons "$SEASON" --max-games 40
+      - name: Order-book snapshots for upcoming games (bid, ask, spread)
+        run: python product/collectors/market/polymarket_book.py --hours 36
       # - name: Social layer (enable once product/social-misimi is merged)
       #   env: { REDDIT_CLIENT_ID: "${{ secrets.REDDIT_CLIENT_ID }}", REDDIT_CLIENT_SECRET: "${{ secrets.REDDIT_CLIENT_SECRET }}" }
       #   run: python product/collectors/social/run_shards.py --recent

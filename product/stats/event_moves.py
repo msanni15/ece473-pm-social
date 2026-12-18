@@ -25,6 +25,21 @@ def price_at(px: pd.DataFrame, t: pd.Timestamp) -> float:
     return float(px.p_team.iloc[i])
 
 
+def vwap_prices(trades: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
+    """Sensitivity: 10-minute trailing VWAP on the team's probability scale, one point per trade."""
+    t = trades[trades.game_id == game_id].copy()
+    if t.empty:
+        return pd.DataFrame(columns=["ts", "p_team"])
+    t["ts"] = pd.to_datetime(t.ts_utc, utc=True)
+    p = t.price.astype(float)
+    t["p"] = np.where(t.outcome_team == team, p, 1 - p)
+    t["w"] = t["size"].astype(float)
+    t = t.sort_values("ts").set_index("ts")
+    num = (t.p * t.w).rolling("10min").sum()
+    den = t.w.rolling("10min").sum()
+    return pd.DataFrame({"ts": t.index, "p_team": (num / den).to_numpy()}).reset_index(drop=True)
+
+
 def team_prices(prices: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
     """Polymarket prices for one game as P(team wins), sorted by time."""
     g = prices[(prices.game_id == game_id) & (prices.venue == "polymarket")].copy()
@@ -49,29 +64,81 @@ def first_social(social: pd.DataFrame, player_id: str, s: int, lo: pd.Timestamp,
     return t[ok].min() if ok.any() else pd.NaT
 
 
+PRE_CAP = pd.Timedelta(hours=2)
+SOCIAL_LOOKBACK = pd.Timedelta(hours=24)
+
+
+def lp_loss(trades: pd.DataFrame | None, game_id: str, team: str, s: int, lo: pd.Timestamp, hi: pd.Timestamp,
+            p_after: float) -> float:
+    """Spec 7: dollars gained by taker trades in (lo, hi] once the price reached p_after, i.e. what resting
+    quotes gave up. Positive = liquidity providers lost to trades positioned for the news."""
+    if trades is None or trades.empty or np.isnan(p_after):
+        return np.nan
+    t = trades[trades.game_id == game_id]
+    if t.empty:
+        return 0.0
+    ts = pd.to_datetime(t.ts_utc, utc=True)
+    t = t[(ts > lo) & (ts <= hi)]
+    if t.empty:
+        return 0.0
+    price = t.price.astype(float)
+    p_team = np.where(t.outcome_team == team, price, 1 - price)        # trade price on the team's scale
+    size = t["size"].astype(float).to_numpy()
+    long_team = (t.outcome_team == team).to_numpy() == (t.side == "BUY").to_numpy()   # taker long `team`
+    gain_long = size * (p_after - p_team)                               # value change of a long-team share
+    return float(np.sum(np.where(long_team, gain_long, -gain_long)))
+
+
+def roll_spread(px: pd.DataFrame) -> float:
+    """Roll (1984) effective spread from consecutive price changes; NaN if autocovariance is non-negative."""
+    d = px.p_team.diff().dropna()
+    if len(d) < 20:
+        return np.nan
+    c = np.cov(d.iloc[1:], d.iloc[:-1])[0, 1]
+    return float(2 * np.sqrt(-c)) if c < 0 else np.nan
+
+
 def moves(events: pd.DataFrame, prices: pd.DataFrame, social: pd.DataFrame | None, prev_report: pd.Series,
-          off_shift: pd.Timedelta = pd.Timedelta(0)) -> pd.DataFrame:
-    """events: eligible change events (already filtered per spec section 3). prev_report: event_id -> T_prev."""
+          off_shift: pd.Timedelta = pd.Timedelta(0), trades: pd.DataFrame | None = None,
+          published: pd.Series | None = None, use_vwap: bool = False) -> pd.DataFrame:
+    """events: eligible change events (spec section 3). prev_report: event_id -> previous report time.
+    published (optional): event_id -> server upload time, used for the T_off sensitivity analysis."""
     out = []
     for e in events.itertuples():
         s = direction(e.status_before, e.status_after)
         if s == 0:
             continue
-        px = team_prices(prices, e.game_id, e.team)
+        px = vwap_prices(trades, e.game_id, e.team) if use_vwap else team_prices(prices, e.game_id, e.team)
         t_off = pd.Timestamp(e.report_ts_utc) + off_shift
-        t_prev = pd.Timestamp(prev_report.get(e.event_id)) if e.event_id in prev_report else pd.NaT
-        p_prev = price_at(px, t_prev) if pd.notna(t_prev) else np.nan
+        if published is not None and e.event_id in published.index:
+            pub = pd.Timestamp(published[e.event_id])
+            if pd.Timedelta(0) <= pub - t_off <= pd.Timedelta(minutes=60):
+                t_off = pub
+        t_prev = pd.Timestamp(prev_report.get(e.event_id)) if e.event_id in prev_report.index else pd.NaT
+        t_start = max(t_prev, t_off - PRE_CAP) if pd.notna(t_prev) else t_off - PRE_CAP
+        p_start = price_at(px, t_start)
         p_off = price_at(px, t_off - pd.Timedelta(minutes=5))
         p_post = price_at(px, t_off + pd.Timedelta(minutes=30))
-        t_soc = first_social(social, e.player_id, s, t_prev if pd.notna(t_prev) else t_off - pd.Timedelta(hours=24),
-                             t_off + pd.Timedelta(minutes=30))
+        t_soc = first_social(social, e.player_id, s, t_off - SOCIAL_LOOKBACK, t_off + pd.Timedelta(minutes=30))
         social_first = pd.notna(t_soc) and t_soc <= t_off - pd.Timedelta(minutes=10)
-        p_soc = price_at(px, t_soc - pd.Timedelta(minutes=5)) if social_first else np.nan
         out.append({"event_id": e.event_id, "game_id": e.game_id, "date": e.game_id[-10:], "s": s,
-                    "pre": s * (p_off - p_prev), "post": s * (p_post - p_off),
-                    "social_to_official": s * (p_off - p_soc), "social_first": bool(social_first),
-                    "lead_min": (t_off - t_soc).total_seconds() / 60 if pd.notna(t_soc) else np.nan})
+                    "pre": s * (p_off - p_start), "post": s * (p_post - p_off),
+                    "social_first": bool(social_first),
+                    "lead_min": (t_off - t_soc).total_seconds() / 60 if pd.notna(t_soc) else np.nan,
+                    "lp_loss_usd": lp_loss(trades, e.game_id, e.team, s, t_start, t_off, p_post),
+                    "roll_spread": roll_spread(px)})
     return pd.DataFrame(out)
+
+
+def stratified_diff(df: pd.DataFrame, col: str = "post", flag: str = "social_first", strata: str = "stratum") -> float:
+    """Spec H3: within-stratum mean difference (flag - not flag), weighted by flagged events per stratum."""
+    num = den = 0.0
+    for _, g in df.dropna(subset=[col]).groupby(strata):
+        a, b = g[g[flag]], g[~g[flag]]
+        if len(a) and len(b):
+            num += len(a) * (a[col].mean() - b[col].mean())
+            den += len(a)
+    return num / den if den else np.nan
 
 
 def cluster_bootstrap(df: pd.DataFrame, stat, cluster: str = "date", draws: int = 10_000, seed: int = 473):
