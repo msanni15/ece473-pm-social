@@ -2,16 +2,24 @@
 // first-social-report markers, the tip-off line and, in replay, everything after "as of" removed.
 import { esc, timeET, pct } from "./util.js";
 
-const W = 900, H = 300, M = { l: 44, r: 14, t: 14, b: 26 };
+const W = 900, H = 300, M = { l: 44, r: 14, t: 16, b: 26 };
+const WINDOW = 12 * 3600e3;   // pre-game window shown: 12 h before tip-off (or before the replay clock)
 
 export function priceChart({ series, markers = [], tip, asOf, homeLabel = "home" }) {
   const lines = Object.entries(series).filter(([, s]) => s && s.points && s.points.length);
   if (!lines.length) return null;
   const cut = asOf ? asOf.getTime() : Infinity;
-  const data = lines.map(([k, s]) => [k, s.points.map(([t, v]) => [Date.parse(t), v]).filter(([t]) => t <= cut)]);
+  const tipT = tip ? Date.parse(tip) : null;
+  const end = Math.min(cut, tipT ?? Infinity);
+  const start = Number.isFinite(end) ? end - WINDOW : -Infinity;
+  const data = lines.map(([k, s]) => {
+    const pts = s.points.map(([t, v]) => [Date.parse(t), v]).filter(([t]) => t <= cut);
+    const before = pts.filter(([t]) => t < start).pop();
+    const inside = pts.filter(([t]) => t >= start);
+    return [k, before ? [[start, before[1]], ...inside] : inside];
+  });
   const all = data.flatMap(([, p]) => p);
   if (!all.length) return { html: `<div class="empty">No trades before ${esc(timeET(asOf.toISOString()))}.</div>`, attach() {} };
-  const tipT = tip ? Date.parse(tip) : null;
   let x0 = Math.min(...all.map((p) => p[0]));
   let x1 = Math.max(...all.map((p) => p[0]), tipT && tipT <= cut ? tipT : -Infinity);
   if (asOf && cut > x1) x1 = Math.min(cut, tipT ?? cut);
@@ -21,21 +29,24 @@ export function priceChart({ series, markers = [], tip, asOf, homeLabel = "home"
   y0 = Math.max(0, y0 - pad); y1 = Math.min(1, y1 + pad);
   const X = (t) => M.l + ((t - x0) / (x1 - x0)) * (W - M.l - M.r);
   const Y = (v) => M.t + (1 - (v - y0) / (y1 - y0)) * (H - M.t - M.b);
-  const path = (pts) => pts.map(([t, v], i) => `${i ? "L" : "M"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  const path = (pts) => pts.map(([t, v], i) => `${i ? `H${X(t).toFixed(1)}V` : `M${X(t).toFixed(1)},`}${Y(v).toFixed(1)}`).join("")
+    + (pts.length ? `H${X(Math.min(x1, cut)).toFixed(1)}` : "");
 
   const yt = niceTicks(y0, y1, 5).map((v) => `<g class="grid"><line x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/></g><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${pct(v)}</text>`).join("");
-  const xt = timeTicks(x0, x1, 6).map((t) => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${esc(timeET(new Date(t).toISOString()).replace(" ET", ""))}</text>`).join("");
+  const xt = timeTicks(x0, x1, 7).map((t) => `<line class="tick" x1="${X(t)}" x2="${X(t)}" y1="${H - M.b}" y2="${H - M.b + 4}"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle">${esc(timeET(new Date(t).toISOString()).replace(" ET", "").replace(":00", ""))}</text>`).join("")
+    ;
   const mk = markers.filter((m) => Date.parse(m.t) >= x0 && Date.parse(m.t) <= Math.min(x1, cut)).map((m) => {
     const x = X(Date.parse(m.t));
-    return `<line class="mk-${m.kind}" x1="${x}" x2="${x}" y1="${M.t}" y2="${H - M.b}"><title>${esc(m.label)}</title></line>`;
+    return `<g class="mk-${m.kind}"><line x1="${x}" x2="${x}" y1="${M.t}" y2="${H - M.b}"/><circle cx="${x}" cy="${M.t}" r="3.5"/><title>${esc(m.label)}</title></g>`;
   }).join("");
   const tipLine = tipT && tipT >= x0 && tipT <= x1 ? `<line class="mk-tip" x1="${X(tipT)}" x2="${X(tipT)}" y1="${M.t}" y2="${H - M.b}"/><text x="${X(tipT) - 4}" y="${M.t + 10}" text-anchor="end">tip-off</text>` : "";
   const cls = { polymarket: "pm", kalshi: "ks" };
+  const areas = data.filter(([k]) => k !== "kalshi").map(([, p]) => p.length ? `<path class="area" d="${path(p)}V${H - M.b}H${X(p[0][0]).toFixed(1)}Z"/>` : "").join("");
   const paths = data.map(([k, p]) => `<path class="${cls[k] || "pm"}" d="${path(p)}"/>`).join("");
   const id = "c" + Math.random().toString(36).slice(2, 8);
   const html = `
   <svg class="chart" id="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Win probability for ${esc(homeLabel)} over time">
-    ${yt}${xt}${tipLine}${mk}${paths}
+    ${yt}${xt}${tipLine}${mk}${areas}${paths}
     <g class="hover" style="display:none"><line y1="${M.t}" y2="${H - M.b}"/><text class="hv" x="0" y="${M.t + 10}"></text></g>
     <rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/>
   </svg>
