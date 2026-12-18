@@ -126,7 +126,9 @@ def moves(events: pd.DataFrame, prices: pd.DataFrame, social: pd.DataFrame | Non
                     "social_first": bool(social_first),
                     "lead_min": (t_off - t_soc).total_seconds() / 60 if pd.notna(t_soc) else np.nan,
                     "lp_loss_usd": lp_loss(trades, e.game_id, e.team, s, t_start, t_off, p_post),
-                    "roll_spread": roll_spread(px)})
+                    "roll_spread": roll_spread(px),
+                    # reported for display only (same quantities the moves are built from)
+                    "t_start": t_start, "t_off": t_off, "p_start": p_start, "p_off": p_off, "p_post": p_post})
     return pd.DataFrame(out)
 
 

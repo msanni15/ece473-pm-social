@@ -148,3 +148,21 @@ Each entry records what was done, what was found and what changed as a result, i
   - 619 reason texts restored; 300 events changed category; 0 events changed assignment status.
   - The v2 parser was only ever used for these rebuilds. No analysis or export used its output.
 10. **Polymarket collector crashed on one malformed market** (the postponed `nba-mia-chi-2026-01-08` has no `gameStartTime`). This stopped the 2025-26 run at game 750. The game is now recorded as excluded and the run continues. Test added. The repo's frozen `src/pmsocial` code was not changed.
+
+**Frontend API v1 and shared-data import**
+- **`app/export_v1.py`** writes the static API in `docs/FRONTEND_INTEGRATION.md`: about 18,000 files, 59 MB, about 7 min.
+  - It reuses `export.py`'s freeze lock (now `export.locked_season` / `export.compute_moves`), so the lock lives in one place.
+  - **Checked:**
+    - all 4,077 confirmatory-season events show `locked_until_freeze`;
+    - no confirmatory price paths;
+    - no wallet or author fields.
+  - Tests: `tests/test_export_v1.py`.
+- **Units fix (found while checking the output):** moves are in probability units. The spec examples and the code had labelled them "pts".
+- **Wilson intervals** are computed in-house, with no `statsmodels` dependency; checked against scipy.
+- **`stats/event_moves.moves`** also returns the window start, report time and the three prices, for display only. Definitions unchanged; tests pass.
+- **`tools/import_shared.py`** imports a teammate's downloaded Drive folder:
+  - SHA-256 check against SHA256SUMS.txt (it reports listed-but-missing and unlisted files);
+  - contract validation;
+  - integrity checks: unknown or postponed game_ids, unknown players, excerpts over 280 characters, observable time before created time, failed windows with counts, prices outside [0, 1];
+  - copies only files that pass. Tests: `tests/test_import_shared.py`.
+- **Daily workflow** (still inactive): installs `product/requirements.txt`, runs the context extractor and the v1 export, and lets the downloader choose the report cadence itself.

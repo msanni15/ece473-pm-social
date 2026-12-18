@@ -64,6 +64,25 @@ def wallet_flow(trades: pd.DataFrame, game_id: str, team: str, lo: pd.Timestamp,
     return out
 
 
+def locked_season(season: str) -> bool:
+    """FREEZE LOCK: confirmatory seasons show no price outcomes until the spec is frozen."""
+    return season in CONFIRMATORY and not FROZEN
+
+
+def compute_moves(events, games, prices, social, trades) -> pd.DataFrame:
+    """Event price moves with the analysis definitions, for unlocked seasons only. Index: event_id."""
+    season = events.game_id.map(games.set_index("game_id").season)
+    open_ev = events[(events.is_initial_listing.astype(str).str.lower() == "false") & ~season.map(locked_season)]
+    if not (len(open_ev) and len(prices)):
+        return pd.DataFrame(columns=["pre", "post", "lp_loss_usd"])
+    from run_analysis import prev_report_times
+    try:
+        prev = prev_report_times(open_ev)
+    except Exception:
+        prev = pd.Series(dtype=object)
+    return moves(open_ev, prices, social if len(social) else None, prev, trades=trades).set_index("event_id")
+
+
 def main():
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
     players = pd.read_csv(DATA / "reference" / "players.csv", dtype=str)
@@ -76,17 +95,7 @@ def main():
 
     # ---- price moves: exactly the analysis definitions (stats/event_moves.moves), never for locked seasons
     global MOVES
-    open_ev = events[(events.is_initial_listing.astype(str).str.lower() == "false")
-                     & ~(events.game_id.map(games.set_index("game_id").season).isin(CONFIRMATORY) & (not FROZEN))]
-    if len(open_ev) and len(prices):
-        from run_analysis import prev_report_times
-        try:
-            prev = prev_report_times(open_ev)
-        except Exception:
-            prev = pd.Series(dtype=object)
-        MOVES = moves(open_ev, prices, social if len(social) else None, prev, trades=trades).set_index("event_id")
-    else:
-        MOVES = pd.DataFrame(columns=["pre", "post", "lp_loss_usd"])
+    MOVES = compute_moves(events, games, prices, social, trades)
 
     # ---- events
     ev_out = []
