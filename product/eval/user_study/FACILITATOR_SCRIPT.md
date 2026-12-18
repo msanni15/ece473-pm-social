@@ -35,7 +35,7 @@ Hand over the task sheet for that day. For **each game**, read each question, st
 | # | Ask exactly this | Write down |
 |---|---|---|
 | T1 | "List every player on either team whose injury-report status changed in the 3 hours before tip-off. For each, give the old and new status." | `Name:old>new; …` |
-| T2 | "For **[player on sheet]**: when did the news first become public, and on which source? When did the official report show it?" | `HH:MM UTC\|source` |
+| T2 | "For **[player on sheet]**: when did the news first become public, and on which source? When did the official report show it?" | `HH:MM UTC\|source\|HH:MM UTC` (first public \| source \| official report) |
 | T3 | "How many *distinct* pieces of news about **[player]** were posted on social media? Count repeats of the same news once." | a number |
 | T4 | "For **[player]**: did the Polymarket price move mostly *before* or mostly *after* the official report?" | `before` / `after` |
 
