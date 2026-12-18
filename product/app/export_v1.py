@@ -219,6 +219,34 @@ def main():
             write(f"seasons/{season}/events/{month}.json", recs)
             months[month] = len(recs)
         write(f"seasons/{season}/events/index.json", {"season": season, "months": months})
+    # ---- cross-platform feed: Misimi's claim clusters tied to the official record (social_join.game_clusters)
+    clusters_by_game, clusters_by_event = {}, {}
+    if len(social):
+        soc_g = social[social.game_id.fillna("").ne("")]
+        ev_g = events.groupby("game_id")
+        for gid, posts in soc_g.groupby("game_id"):
+            if gid not in cov:            # posts without their collection windows are not shown as coverage
+                continue
+            off = ev_g.get_group(gid) if gid in ev_g.groups else events.iloc[0:0]
+            cl = social_join.game_clusters(posts, off)
+            for c in cl:
+                c["game_id"] = gid
+                c["player"] = names.get(c["player_id"]) if c["player_id"] else None
+                if c["official_event_id"]:
+                    clusters_by_event.setdefault(c["official_event_id"], []).append(c)
+            clusters_by_game[gid] = cl
+    feed_months = {}
+    for gid, cl in clusters_by_game.items():
+        season = season_of.get(gid)
+        for c in cl:
+            feed_months.setdefault((season, c["first_observable_utc"][:7]), []).append(
+                {k: v for k, v in c.items() if k != "posts"})
+    for (season, month), items in feed_months.items():
+        write(f"feed/{season}/{month}.json", sorted(items, key=lambda c: c["first_observable_utc"]))
+    write("feed/index.json", {"basis": social_join.BASIS,
+                              "months": sorted(f"{s}/{m}" for s, m in feed_months),
+                              "statuses": ["confirmed_later", "already_official", "contradicted", "unconfirmed"]})
+
     for r in ev_rows:
         if not r["initial_listing"]:
             write(f"events/{r['event_id']}.json", {
@@ -227,7 +255,7 @@ def main():
                                 "report_stamp_utc": r["report_stamp_utc"], "published_utc": r["published_utc"],
                                 "parser_version": __import__("injury_pdf").PARSER_VERSION,
                                 "previous_status": r["before"]}],
-                "clusters": [], "reaction": r["reaction"]})
+                "clusters": clusters_by_event.get(r["event_id"], []), "reaction": r["reaction"]})
 
     # ---- games
     lines = ctx["sportsbook_lines"].set_index("game_id") if len(ctx["sportsbook_lines"]) else pd.DataFrame()
@@ -268,6 +296,9 @@ def main():
                "market": market, "context": ctxt}
         by_season.setdefault(g.season, []).append(rec)
         detail = {"game": rec, "events": ev_by_game.get(g.game_id, []),
+                  "ledger": sorted(mine, key=lambda r: r["report_stamp_utc"]),
+                  "feed": clusters_by_game.get(g.game_id, []),
+                  "social_coverage": cov.get(g.game_id) or None,
                   "officials": {"names": refs.get(g.game_id), "knowable_utc": utc(
                       pd.Timestamp(f"{g.game_date_local} 09:00", tz="America/New_York")) if refs.get(g.game_id) else None,
                                 "timing_basis": "NBA posts crews at 9 a.m. ET on game day (league practice, not observed)"},
@@ -367,6 +398,50 @@ def main():
     else:
         write("stats/evidence.json", {"spec": {"frozen": v0.FROZEN}, "tests": [],
                                       "missing": missing("insufficient_data", "development analysis not run yet")})
+
+    # ---- research lab: comparisons and distributions (reactions from unlocked seasons only)
+    lab = {"basis_social": social_join.BASIS, "by_season_category": [], "lead_minutes_hist": [], "first_platform": {},
+           "reaction_hist": {}, "reaction_by_category": [], "cluster_status": {}}
+    chg = pd.DataFrame([{"season": r["season"], "category": r["category"], "sf": r["social"]["social_first"],
+                         "lead": r["social"]["lead_minutes"], "plat": r["social"]["first_platform"],
+                         "pre": (r["reaction"].get("pre") or {}).get("value"), "post": (r["reaction"].get("post") or {}).get("value"),
+                         "locked": v0.locked_season(r["season"])}
+                        for r in ev_rows if not r["initial_listing"] and r["direction"]])
+    if len(chg):
+        for (season, cat), g in chg.groupby(["season", "category"]):
+            cov_n = int(g.sf.notna().sum())
+            k = int((g.sf == True).sum())  # noqa: E712
+            sf = (estimate(k / cov_n, list(wilson(k, cov_n)), cov_n) if cov_n >= MIN_N_RATE else
+                  estimate(None, None, cov_n, miss=missing("insufficient_data" if cov_n else "not_collected")))
+            lab["by_season_category"].append({"season": season, "category": cat, "changes": int(len(g)),
+                                              "with_social_coverage": cov_n, "social_first_share": sf})
+        leads = chg.lead[chg.sf == True].dropna()  # noqa: E712
+        edges = [10, 30, 60, 120, 240, 480, 1440]
+        lab["lead_minutes_hist"] = [{"from": a, "to": b, "n": int(((leads >= a) & (leads < b)).sum())}
+                                    for a, b in zip(edges[:-1], edges[1:])]
+        lab["first_platform"] = chg.plat[chg.sf == True].value_counts().to_dict()  # noqa: E712
+        dev = chg[~chg.locked].dropna(subset=["pre", "post"])
+        bins = np.arange(-0.10, 0.1001, 0.01)
+        for col in ("pre", "post"):
+            h, _ = np.histogram(dev[col].clip(-0.0999, 0.0999), bins=bins)
+            lab["reaction_hist"][col] = {"edges_pts": [round(b * 100, 1) for b in bins], "n": h.tolist(),
+                                         "seasons": sorted(dev.season.unique()), "tier": "exploratory"}
+        for cat, g in dev.groupby("category"):
+            for col in ("pre", "post"):
+                v = g[col].astype(float)
+                if len(v) >= MIN_N_RATE:
+                    se = v.std(ddof=1) / math.sqrt(len(v))
+                    est = estimate(float(v.mean()), [float(v.mean() - 1.96 * se), float(v.mean() + 1.96 * se)], int(len(v)),
+                                   unit="probability", method="mean, normal CI (events treated as independent)",
+                                   tier="exploratory", caveat="ignores date clustering: CI too narrow")
+                else:
+                    est = estimate(None, None, int(len(v)), unit="probability", tier="exploratory",
+                                   miss=missing("insufficient_data"))
+                lab["reaction_by_category"].append({"category": cat, "move": col, "estimate": est})
+    for cl in clusters_by_game.values():
+        for c in cl:
+            lab["cluster_status"][c["status"]] = lab["cluster_status"].get(c["status"], 0) + 1
+    write("stats/lab.json", lab)
 
     # ---- taxonomy, teams, sources, meta
     write("categories.json", [{"category": c, "timing": CATEGORY_TIMING[c]} for c in CATEGORY_TIMING])

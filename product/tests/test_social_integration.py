@@ -82,3 +82,20 @@ def test_windows_without_their_post_shard_are_not_coverage(tmp_path):
     assert present == {("bluesky", "2025-02")}
     assert social_join.coverage(_windows(), present) == {}          # game is in 2025-01: posts not imported
     assert social_join.coverage(_windows(), {("bluesky", "2025-01")}) == {GAME["game_id"]: {"bluesky": "complete"}}
+
+
+def test_game_clusters_confirmation_states():
+    soc = _posts()
+    off = pd.DataFrame([{"event_id": "e1", "player_id": "espn:1", "status_after": "out",
+                         "report_ts_utc": "2025-01-10T21:30:00Z", "is_initial_listing": "False"}])
+    cl = social_join.game_clusters(soc, off)
+    out_cl = [c for c in cl if c["claim"] == "out"]
+    assert len(out_cl) == 2                   # the in-window pair (a, b) and the day-old post d (>6 h apart)
+    pair = [c for c in out_cl if c["first_observable_utc"] == "2025-01-10T20:00:00.000Z"
+            or c["first_observable_utc"].startswith("2025-01-10T20:00")][0]
+    assert pair["status"] == "confirmed_later" and pair["lead_minutes"] == 90.0 and pair["n_posts"] == 2
+    avail = [c for c in cl if c["claim"] == "available"][0]
+    assert avail["status"] == "contradicted"  # official said out after the 'available' post
+    later = pd.DataFrame([{"event_id": "e0", "player_id": "espn:1", "status_after": "out",
+                           "report_ts_utc": "2025-01-10T18:00:00Z", "is_initial_listing": "True"}])
+    assert {c["status"] for c in social_join.game_clusters(soc, later) if c["claim"] == "out"} >= {"already_official"}

@@ -136,6 +136,25 @@ def main():
     # ---- 5. social
     soc_dir = DATA / "social_posts"
     out["social"] = sorted(str(p.relative_to(DATA)) for p in soc_dir.rglob("*.csv*")) if soc_dir.exists() else []
+    # per season x platform: imported months, games with tip-off search windows, distinct posts, status claims
+    srow = []
+    for plat_dir in sorted(soc_dir.glob("*")) if soc_dir.exists() else []:
+        for season_dir in sorted(plat_dir.glob("*")):
+            files = sorted(season_dir.glob("*.csv*"))
+            posts = pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False, usecols=["post_id", "availability_claim", "relevance_pass"])
+                               for f in files], ignore_index=True).drop_duplicates("post_id")
+            wfiles = [DATA / "collection_windows" / plat_dir.name / season_dir.name / f.name for f in files]
+            win = pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False) for f in wfiles if f.exists()], ignore_index=True) \
+                if any(f.exists() for f in wfiles) else pd.DataFrame(columns=["run_id", "status"])
+            tip_runs = win[~win.run_id.str.contains("-preview-", regex=False)] if len(win) else win
+            srow.append({"season": season_dir.name, "platform": plat_dir.name, "months": len(files),
+                         "months_list": ", ".join(f.name[:7] for f in files),
+                         "games_covered": int(tip_runs.run_id.nunique()) if len(tip_runs) else 0,
+                         "posts": int(len(posts)), "relevant_posts": int((posts.relevance_pass == "True").sum()),
+                         "claim_posts": int((posts.availability_claim != "none").sum()),
+                         "failed_windows": int((win.status == "failed").sum()) if len(win) else 0,
+                         "truncated_windows": int((win.status == "truncated").sum()) if len(win) else 0})
+    out["social_coverage"] = srow
 
     # ---- 6. sufficiency
     suff = [{"min_detectable_pts": d, "n_eff_needed": n_needed(d)} for d in (0.5, 1.0, 2.0)]
@@ -160,7 +179,7 @@ def main():
            "\nTiming: officials are posted at 9 a.m. ET by league practice (not observed); starters are a post-game label "
            "(announcement time unknown); sportsbook lines have open/close only, no timestamps. ESPN's news and "
            "injury blocks are current-only and excluded.",
-           "\n## 5. Social", "Files: " + (", ".join(out["social"]) if out["social"] else "none yet (Misimi's collectors)."),
+           "\n## 5. Monitored social platforms (Misimi's collectors; Reddit not collected, Amendment 01 C)", t(pd.DataFrame(srow)),
            "\n## 6. Sufficiency (planning)", t(pd.DataFrame(suff)),
            f"\nn_eff needed = ((z_0.95 + z_0.80) × σ / δ)², σ = {PLAN_SIGMA} points (planning guess). Usable "
            "status changes per season are in section 3; n_eff after clustering is smaller than n."]

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Courtside: a pre-game NBA information ledger for prediction-market traders. Official injury reports, monitored social posts and Polymarket/Kalshi prices on one timeline.">
+<title>Courtside: pre-game NBA information ledger</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="fixture" class="fixture-banner" hidden>Demo fixture data, not real observations. Run the export to load verified data.</div>
+<header class="masthead">
+  <div class="row">
+    <a class="brand" href="#/">Courtside<small>Pre-game NBA information ledger</small></a>
+    <nav class="tabs" aria-label="Modules">
+      <a href="#/" data-tab="center">Game Center</a>
+      <a href="#/feed" data-tab="feed">Information Feed</a>
+      <a href="#/lab" data-tab="lab">Research Lab</a>
+    </nav>
+    <form class="replay" id="replay" title="Replay: show only what was knowable at this moment (no later information)">
+      <label for="asof">Replay as of</label>
+      <input id="asof" type="datetime-local" step="60">
+      <button type="submit">Go</button>
+      <button type="button" id="live">Live</button>
+    </form>
+  </div>
+</header>
+<main id="view" aria-live="polite" tabindex="-1"><p class="muted">Loading…</p></main>
+<footer>
+  <span id="meta"></span>
+  <span>ECE 473 research prototype (Princeton). Not betting or investment advice. Sources: NBA injury reports, Bluesky and Mastodon (monitored platforms only), Polymarket and Kalshi public data, ESPN schedules.</span>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

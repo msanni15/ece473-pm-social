@@ -24,3 +24,6 @@ product/data_private/
 product/**/raw/
 # exported app data is published only after Alicia approves (derived, but still a public release)
 product/app/site/data/
+
+# deployable static site (contains exported data)
+product/app/dist/

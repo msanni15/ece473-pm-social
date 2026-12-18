@@ -95,3 +95,58 @@ def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str |
                 n_posts=int(m.post_id.nunique()),
                 n_news_items=int(m.cluster_id.replace("", pd.NA).dropna().nunique()))
     return base
+
+
+def _side(label) -> int | None:
+    """-1 = out/doubtful/questionable, +1 = probable/available/not_listed (spec §3 scale, split at 2|3)."""
+    v = SCALE.get(label)
+    return None if v is None else (-1 if v <= 2 else 1)
+
+
+def game_clusters(posts: pd.DataFrame, official: pd.DataFrame) -> list[dict]:
+    """Misimi's claim clusters for one game, each tied to the official record.
+
+    posts: social_posts rows of one game (any number of query rows per post).
+    official: official_events rows of the same game (initial listings included: a first listing confirms too).
+    status:
+      confirmed_later  - the official report later said the same thing (lead_minutes > 0: social was earlier)
+      already_official - the official report had already said it (the post repeats official news)
+      contradicted     - only an opposite official status followed
+      unconfirmed      - nothing official on this player either way
+    """
+    if posts is None or not len(posts):
+        return []
+    p = posts[posts.platform.isin(MONITORED) & posts.cluster_id.fillna("").ne("")
+              & posts.relevance_pass.astype(str).str.lower().eq("true")].drop_duplicates("post_id")
+    if not len(p):
+        return []
+    p = p.assign(_t=pd.to_datetime(p.observable_utc, utc=True)).sort_values(["_t", "post_id"])
+    off = official.assign(_t=pd.to_datetime(official.report_ts_utc, utc=True)).sort_values("_t") if len(official) else official
+    out = []
+    for cid, c in p.groupby("cluster_id", sort=False):
+        first = c.iloc[0]
+        pid, claim = first.claim_player_id, first.availability_claim
+        side = _side(claim)
+        rec = {"cluster_id": cid, "player_id": pid or None, "team": first.team or None, "claim": claim,
+               "first_observable_utc": first.observable_utc, "knowable_utc": first.observable_utc,
+               "first_platform": first.platform, "first_url": first.url,
+               "excerpt": first.text_excerpt if isinstance(first.text_excerpt, str) else None,
+               "n_posts": int(c.post_id.nunique()),
+               "n_repeats": int(c.near_duplicate.astype(str).str.lower().eq("true").sum()),
+               "platforms": sorted(c.platform.unique()),
+               "posts": [{"platform": r.platform, "url": r.url, "observable_utc": r.observable_utc,
+                          "repeat_of": r.duplicate_of or None} for r in c.itertuples()][:25],
+               "status": "unconfirmed", "official_event_id": None, "lead_minutes": None}
+        if len(off) and pid and side is not None:
+            mine = off[off.player_id == pid]
+            same = mine[mine.status_after.map(_side) == side]
+            if len(same):
+                o = same.iloc[0]
+                rec["official_event_id"] = o.event_id
+                rec["lead_minutes"] = round((o._t - first._t).total_seconds() / 60, 1)
+                rec["status"] = "confirmed_later" if o._t >= first._t else "already_official"
+            elif len(mine[mine._t >= first._t]):
+                rec["status"] = "contradicted"
+                rec["official_event_id"] = mine[mine._t >= first._t].iloc[0].event_id
+        out.append(rec)
+    return out
