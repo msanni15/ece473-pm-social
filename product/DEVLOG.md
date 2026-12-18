@@ -89,3 +89,62 @@ Each entry records what was done, what was found and what changed as a result, i
   - **Tests:** `tests/test_reference_merge.py`.
 - **Drive:** corrected `games.csv` (9,318 games) and `players.csv` (2,959 spells) uploaded. The old copies were renamed "OLD_superseded", not deleted.
 - **Downloads:** injury reports for 2019-20 to 2023-24 are queued after the current downloads, at the same polite rate.
+
+**Dec 17–18: 2023-24 markets, other information types, frontend spec, and more data-integrity fixes**
+
+*2023-24 Polymarket (free public API)*
+- **What exists.** Per-game market pages (slugs) begin in October 2024. Before that, game markets sit inside one "nba-dailies-<date>" event per day.
+  - The collector now falls back to those daily bundles for dates before Oct 2024, matching tokens by team name, never by position (`tests/test_polymarket_dailies.py`).
+  - 308 of 1,319 games (73 dates) have a market.
+- **Quality, checked without looking at price moves** (`eval/market_quality.py`):
+
+| | 2023-24 | 2024-25 |
+|---|---|---|
+| Market games with any trade in the 48 h before tip | 77 | 1,265 of 1,271 |
+| Median trades per game | 14 | 684 |
+| Median trades in the last 2 h | 3 | 81 |
+| Median USD volume | $2.6k | $48k |
+| Fresh price at tip | 15% of games | 99% |
+
+- **Conclusion:** 2023-24 cannot support event-level price analysis. Using it would change the approved split, so that is Alicia's decision; the data alone argues against it.
+
+*Bugs, their consequences, and their regression tests*
+1. **Postponed and cancelled games were in the schedule twice** (original and make-up date). Tests: `test_reference_regressions.py`.
+   - *Consequence:* game counts and the Tonight board would be wrong. Events weren't affected: no report rows map to a game that wasn't played.
+2. **The 2023-24 In-Season Tournament final was counted as regular season.** Test added.
+   - *Consequence:* counts only.
+3. **A day's schedule cached before its games finished was never refreshed.** Test added.
+   - *Consequence:* the daily job would never have fetched box scores for that day, so rotation-player minutes would have gone stale.
+4. **Partial rebuilds erased player history.** Spells are now recomputed from stored appearances. Tests: `test_reference_merge.py`.
+   - *Consequence:* the first daily run would have shortened every current player's spell, causing name-matching failures and wrong team histories.
+5. **The schedule stopped at today.** It now looks 2 days ahead. Test added.
+   - *Consequence:* tomorrow's games (12 on Dec 18) were missing from the Tonight board and from the market collector's 36 h look-ahead. Their next-day report rows were dropped as "not in schedule" (2,600+ rows) until the games appeared.
+6. **The game → market map was overwritten by each run.** It now merges. Test added.
+   - *Consequence:* a run over some seasons erased the others' market IDs. It's only used for reporting, so no analysis was affected.
+7. **Player matching missed name variants**, e.g. "Jimmy Butler" vs ESPN "Jimmy Butler III", "Carlton" vs "Bub Carrington", "Alexandre" vs "Alex Sarr", and "Udeh, Jr., Ernest". Fixed with suffix-insensitive and unique-surname-on-team fallbacks. Test: `test_official_events.py`.
+   - *Consequence:* unmatched report rows fell from 1,733 to 387. Those players' events had no `player_id`, so the eligibility filter dropped them from the tests (Jimmy Butler: 466 report rows in 2024-25). The remaining 387 are two-way players with no NBA box-score appearance.
+8. **Parser: reasons that wrap across a page break** were attached to the next page's first player. Parser v2; test: `test_injury_pdf_regressions.py`.
+   - *Consequence:* wrong reason text. Worse, a G League "Two-Way" overflow could make the next player's injury look like an assignment, and the analysis excludes assignments.
+9. **Parser v2 regression, fixed in v3.** In the 2024-25 layout, a multi-line cell is centred on its row. So the first row on a continuation page has a reason line above it, and v2 wrongly treated that line as overflow (e.g. Mark Williams, Nov 30, 2024). v3 counts only lines above in excess of those below as overflow. Tests cover both layouts.
+   - *Lesson:* the v2 fix was checked on the 2026 layout only. Every parser change must now be spot-checked on both layouts.
+   - The parse cache is per parser version, so stale parses can't be reused.
+- **Integrity checks now in place:** `official_events.py` prints its row counts (not in schedule, unmatched). `eval/data_report.py` counts reasons with no category; most are "-", the NBA's blank for available players.
+
+*Other pre-game information (`collectors/context/espn_context.py`, from cached ESPN summaries, no new requests)*
+- **Sportsbook lines:** consensus closing lines 2019-20 to 2022-23; none for 2023-24 and 2024-25; DraftKings open and close from 2025-26.
+- **Referee crews:** about 99% of games.
+- **Starters:** 100%, but only as a post-game label.
+- **Schedule:** rest days and back-to-backs, known in advance.
+- **Excluded:** ESPN's news block, which holds current news only (0 of 6 items within 3 days of any past game), like its injury block.
+- **Information categories:** report reasons are mapped to categories (`ledger/categories.py`; test added).
+
+*Documents*
+- `docs/FRONTEND_INTEGRATION.md`: static JSON API v1 for the independently designed frontend (no server or database; built from the existing export and locks).
+- `eval/data_report.py`: an outcome-blind data quality and sufficiency report.
+- **Draft spec arithmetic error (flagged, not edited):** §6 says n_eff ≈ 620 for σ = 2.5 and δ = 0.5. The formula gives ≈ 155; 620 is the answer for δ = 0.25. To be fixed only with Alicia's approval.
+- **Effect of fixes 7–9 on the 2024-25 and 2026-27 events** (same PDFs, before vs after):
+  - fragment reasons: 309 → 6;
+  - events with no player ID: 187 → 37;
+  - 619 reason texts restored; 300 events changed category; 0 events changed assignment status.
+  - The v2 parser was only ever used for these rebuilds. No analysis or export used its output.
+10. **Polymarket collector crashed on one malformed market** (the postponed `nba-mia-chi-2026-01-08` has no `gameStartTime`). This stopped the 2025-26 run at game 750. The game is now recorded as excluded and the run continues. Test added. The repo's frozen `src/pmsocial` code was not changed.

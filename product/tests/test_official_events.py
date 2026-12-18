@@ -84,3 +84,35 @@ def test_camel_case_surnames_match_without_spaces():
 def test_surname_first_names_match():
     ev, stats = run(rep("a", "2025-01-10T18:30:00Z", [("Yang, Hansen", "out")]))
     assert list(ev.player_id) == ["espn:4"] and stats["player_rows_unmatched"] == 0
+
+
+# ---- regression (Dec 17, 2026): 10 report names unmatched once 2024-25 was added
+def _rep(rows):
+    return pd.DataFrame(rows, columns=["player", "team_key", "date_key"])
+
+
+def _pl(rows):
+    d = pd.DataFrame(rows, columns=["player_id", "name", "team", "valid_from", "valid_to"])
+    from espn_reference import normalize
+    d["name_normalized"] = d.name.map(normalize)
+    return d
+
+
+def test_matcher_suffix_nickname_and_comma_suffix():
+    from official_events import match_players
+    pl = _pl([("espn:1", "Jimmy Butler III", "mia", "2019-10-01", None),
+              ("espn:2", "Bub Carrington", "was", "2024-10-01", None),
+              ("espn:3", "Alex Sarr", "was", "2024-10-01", None),
+              ("espn:4", "Ernest Udeh Jr.", "cle", "2026-10-01", None),
+              ("espn:5", "Brandon Boston Jr.", "nop", "2025-02-01", None),
+              ("espn:6", "Jordan Poole", "was", "2024-10-01", None),
+              ("espn:7", "Keegan Poole", "was", "2024-10-01", None)])
+    rep = _rep([("Butler, Jimmy", "mia", "2024-11-10"),
+                ("Carrington, Carlton", "was", "2024-10-26"),
+                ("Sarr, Alexandre", "was", "2024-11-24"),
+                ("Udeh, Jr., Ernest", "cle", "2026-10-31"),
+                ("Boston, Brandon", "nop", "2025-02-10"),
+                ("Poole, J.", "was", "2024-11-01"),        # two Pooles on the team: ambiguous -> None
+                ("Carrington, Carlton", "bos", "2024-10-26")])  # wrong team: no surname fallback
+    got = [None if pd.isna(x) else x for x in match_players(rep, pl)]
+    assert got == ["espn:1", "espn:2", "espn:3", "espn:4", "espn:5", None, None]

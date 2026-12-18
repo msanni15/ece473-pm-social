@@ -17,6 +17,7 @@ Steps
 from __future__ import annotations
 
 import argparse
+import re
 import hashlib
 import os
 import sys
@@ -31,11 +32,11 @@ sys.path.insert(0, str(ROOT / "product" / "collectors" / "reference"))
 sys.path.insert(0, str(ROOT / "src"))
 import contract  # noqa: E402
 from espn_reference import normalize  # noqa: E402  (same normaliser as players.csv)
-from injury_pdf import parse, tidy_name, tidy_team  # noqa: E402
+from injury_pdf import PARSER_VERSION, parse, tidy_name, tidy_team  # noqa: E402
 from pmsocial.config import TEAMS  # noqa: E402
 
 DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
-PARSED = DATA / "raw" / "nba_injury_parsed"
+PARSED = DATA / "raw" / "nba_injury_parsed" / f"v{PARSER_VERSION}"  # cache is per parser version
 BASE = "https://ak-static.cms.nba.com/referee/injury/Injury-Report_"
 FULL_TO_KEY = {v[0].lower(): k for k, v in TEAMS.items()} | {"la clippers": "lac"}
 ABBR_FIX = {"gs": "gsw", "no": "nop", "ny": "nyk", "sa": "sas", "uth": "uta", "pho": "phx", "nor": "nop", "brk": "bkn"}
@@ -73,28 +74,56 @@ def game_id(row) -> str | None:
     return f"nba-{away}-{home}-{date}" if away in TEAMS and home in TEAMS else None
 
 
+SUFFIX = re.compile(r"(jr|sr|ii|iii|iv)$")
+
+
+def _key(name: str) -> str:
+    return normalize(name).replace(" ", "")
+
+
 def match_players(rep: pd.DataFrame, players: pd.DataFrame) -> pd.Series:
+    """Report name -> players.player_id. Fallbacks, in order, each accepted only if it gives exactly one
+    player (on the reported team that day when that narrows it down):
+      1. full name, spaces removed (modern PDFs drop spaces: McDaniels / Mc Daniels)
+      2. surname-first order (report "Yang, Hansen" = ESPN "Yang Hansen")
+      3. suffixes ignored on both sides (report "Butler, Jimmy" = ESPN "Jimmy Butler III")
+      4. surname alone among players on that team that day (report "Carrington, Carlton" = ESPN
+         "Bub Carrington"; "Sarr, Alexandre" = "Alex Sarr")
+    """
     players = players.copy()
     players["valid_to"] = players.valid_to.fillna("9999-12-31")
-    # names are compared with all spaces removed: modern PDFs drop spaces and restoring them is ambiguous
-    # (McDaniels, DeRozan, LaVine), so "jaden mcdaniels" and "jaden mc daniels" must be the same key
     players["key"] = players.name_normalized.str.replace(" ", "", regex=False)
-    rep_norm = rep.player.fillna("").map(lambda s: normalize(tidy_name(s)).replace(" ", "") if s else "")
-    # surname-first names (e.g. ESPN "Yang Hansen" vs report "Yang, Hansen" -> "hansen yang"): try reversed order
-    rep_rev = rep.player.fillna("").map(lambda s: normalize(s.replace(",", " ")).replace(" ", "") if s else "")
-    by_name = players.groupby("key")
-    out = []
-    for nm, rev, team, day in zip(rep_norm, rep_rev, rep.team_key, rep.date_key):
-        if nm not in by_name.groups and rev in by_name.groups:
-            nm = rev
-        if not nm or nm not in by_name.groups:
-            out.append(None); continue
-        cand = by_name.get_group(nm)
+    players["key_nosfx"] = players.key.str.replace(SUFFIX, "", regex=True)
+    players["sur"] = players.name_normalized.str.split().map(
+        lambda w: "".join(w[1:]) if len(w) > 1 else "").str.replace(SUFFIX, "", regex=True)
+    by = {c: players.groupby(c) for c in ("key", "key_nosfx")}
+
+    def pick(cand, team, day):
         spell = cand[(cand.team == team) & (cand.valid_from <= day) & (cand.valid_to >= day)]
-        if len(spell.player_id.unique()) == 1:
-            out.append(spell.player_id.iloc[0]); continue
+        if spell.player_id.nunique() == 1:
+            return spell.player_id.iloc[0]
         ids = cand.player_id.unique()
-        out.append(ids[0] if len(ids) == 1 else None)
+        return ids[0] if len(ids) == 1 else None
+
+    out = []
+    for raw, team, day in zip(rep.player.fillna(""), rep.team_key, rep.date_key):
+        if not raw:
+            out.append(None); continue
+        full = _key(tidy_name(raw))
+        rev = _key(raw.replace(",", " "))
+        pid = None
+        for k, col in ((full, "key"), (rev, "key"), (SUFFIX.sub("", full), "key_nosfx"), (SUFFIX.sub("", rev), "key_nosfx")):
+            if k and k in by[col].groups:
+                pid = pick(by[col].get_group(k), team, day)
+                if pid:
+                    break
+        if pid is None and "," in raw:
+            sur = SUFFIX.sub("", _key(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", raw.split(",")[0])))
+            onteam = players[(players.team == team) & (players.valid_from <= day) & (players.valid_to >= day)
+                             & ((players.sur == sur) | players.key_nosfx.str.endswith(sur))]
+            if sur and onteam.player_id.nunique() == 1:
+                pid = onteam.player_id.iloc[0]
+        out.append(pid)
     return pd.Series(out, index=rep.index)
 
 

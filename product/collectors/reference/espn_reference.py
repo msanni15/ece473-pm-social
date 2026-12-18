@@ -93,6 +93,17 @@ def season_dates(season: str) -> pd.DatetimeIndex:
 
 
 SKIP_STATUS = {"STATUS_POSTPONED", "STATUS_CANCELED"}
+# Scheduled games up to two days ahead are included: next-day injury reports already list them and the
+# Tonight board / market collector look 36 h ahead. Their box scores are fetched only once completed.
+LOOKAHEAD = pd.Timedelta(days=2)
+
+
+def scoreboard_stale(sb: dict) -> bool:
+    """A cached scoreboard must be refetched if any game on it had not finished (and was not
+    postponed or cancelled) when it was saved."""
+    return any(e.get("status", {}).get("type", {}).get("state") != "post"
+               and e.get("status", {}).get("type", {}).get("name") not in SKIP_STATUS
+               for e in sb.get("events", []))
 
 
 def phase_of(ev: dict) -> str | None:
@@ -110,14 +121,12 @@ def phase_of(ev: dict) -> str | None:
 def build_games(season: str, today: pd.Timestamp) -> tuple[pd.DataFrame, list[dict]]:
     rows, fails = [], []
     for d in season_dates(season):
-        if d > today:
+        if d > today + LOOKAHEAD:
             break
         ds = d.strftime("%Y%m%d")
         cache = RAW / "scoreboard" / f"{ds}.json"
         # a cached scoreboard is stale if any game on it had not finished when it was saved
-        stale = cache.exists() and any(e.get("status", {}).get("type", {}).get("state") != "post"
-                                       and e.get("status", {}).get("type", {}).get("name") not in SKIP_STATUS
-                                       for e in json.loads(cache.read_text()).get("events", []))
+        stale = cache.exists() and scoreboard_stale(json.loads(cache.read_text()))
         sb = get(f"{SITE}/scoreboard", {"dates": ds}, cache, refresh=stale)
         if sb is None:
             fails.append({"date": ds, "what": "scoreboard"})

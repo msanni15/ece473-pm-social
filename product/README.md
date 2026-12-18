@@ -25,7 +25,7 @@ It continues our ECE 473 research on Bluesky posts and Polymarket NBA prices. Th
 | `DEVLOG.md` | what was done, found and changed, including mistakes | both |
 
 ## Running it
-**Setup:** Python 3.11+, then `pip install -r requirements.txt pdfplumber`. Data goes in `product/data_private/` (git-ignored), or `$COURTSIDE_DATA`.
+**Setup:** Python 3.11+, then `pip install -r requirements.txt -r product/requirements.txt`. Data goes in `product/data_private/` (git-ignored), or `$COURTSIDE_DATA`.
 
 ```
 python product/collectors/reference/espn_reference.py --seasons 2024-25 2025-26 2026-27

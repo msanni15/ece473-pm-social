@@ -48,6 +48,9 @@ def _col(x: float, xs: list[float]) -> int:
     return c
 
 
+PARSER_VERSION = 3  # 2: page-break overflow stays with its row; 3: but centred multi-line cells (2024-25) are not overflow
+
+
 def parse(path: str | Path) -> tuple[pd.Timestamp, pd.DataFrame]:
     rows, report_ts, xs = [], None, None
     carry = dict.fromkeys(["game_date", "game_time", "matchup", "team"])
@@ -84,6 +87,14 @@ def parse(path: str | Path) -> tuple[pd.Timestamp, pd.DataFrame]:
                 cells.append({"top": ln[0]["top"], **{k: " ".join(v) for k, v in c.items()}})
             is_anchor = [c["status"].lower().replace(" ", "") in STATUSES or _not_sub(c["reason"]) for c in cells]
             anchors = [i for i, a in enumerate(is_anchor) if a]
+            # A reason that wraps across a page break continues at the top of the next page, above that
+            # page's first row. It belongs to the previous page's last row, not to the first row here.
+            if rows and anchors and page_xs is None:
+                spill, cells = split_page_spill(cells, anchors)
+                if spill:
+                    rows[-1]["reason"] = " ".join([rows[-1]["reason"] or ""] + spill).strip()
+                    is_anchor = [c["status"].lower().replace(" ", "") in STATUSES or _not_sub(c["reason"]) for c in cells]
+                    anchors = [i for i, a in enumerate(is_anchor) if a]
             for k, i in enumerate(anchors):
                 a = cells[i]
                 lo = (cells[anchors[k - 1]]["top"] + a["top"]) / 2 if k else -1
@@ -107,6 +118,24 @@ def parse(path: str | Path) -> tuple[pd.Timestamp, pd.DataFrame]:
     return report_ts, df
 
 
+def split_page_spill(cells: list[dict], anchors: list[int]) -> tuple[list[str], list[dict]]:
+    """Reason-only lines above a continuation page's first row that are the previous page's overflow.
+
+    Two layouts exist. 2026-27 reports: a reason that does not fit continues on the next page, above the
+    first row (lines above, none below). 2024-25 reports: a multi-line cell is centred on its row, so
+    its reason lines sit symmetrically above and below the player line. Only the lines above in excess
+    of those below are overflow. Returns (overflow reason texts in order, remaining cells)."""
+    if not anchors:
+        return [], cells
+    a0 = anchors[0]
+    reason_only = lambda c: bool(c.get("reason")) and not any(c.get(k) for k in COLS if k != "reason")  # noqa: E731
+    above = [i for i in range(a0) if reason_only(cells[i])]
+    lim = (cells[a0]["top"] + cells[anchors[1]]["top"]) / 2 if len(anchors) > 1 else float("inf")
+    below = [i for i in range(a0 + 1, len(cells)) if cells[i]["top"] < lim and reason_only(cells[i])]
+    spill = above[:max(0, len(above) - len(below))]
+    return [cells[i]["reason"] for i in spill], [c for i, c in enumerate(cells) if i not in set(spill)]
+
+
 def _not_sub(reason) -> bool:
     return "NOTYETSUBMITTED" in str(reason or "").replace(" ", "").upper()
 
@@ -116,6 +145,8 @@ def tidy_name(raw: str) -> str:
     before capitals and suffixes because modern PDFs drop them)."""
     s = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", raw)              # PaytonII -> Payton II ; RayJ -> Ray J
     s = re.sub(r"\b(Jr|Sr)\.", r"\1", s)
+    # "Udeh, Jr., Ernest": the suffix sits between two commas
+    s = re.sub(r"^([^,]+),\s*(Jr|Sr|II|III|IV)\s*,", r"\1 \2,", s)
     last, _, first = s.partition(",")
     full = f"{first.strip()} {last.strip()}".strip()
     full = re.sub(r"\s+", " ", full)

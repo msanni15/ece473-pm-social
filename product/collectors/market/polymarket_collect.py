@@ -33,6 +33,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "product"))
+from pmsocial.config import TEAMS  # noqa: E402
 from pmsocial.polymarket import candidate_table  # noqa: E402
 
 import contract  # noqa: E402
@@ -95,12 +96,43 @@ def utc(ts) -> str:
     return pd.Timestamp(ts).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+NICK_TO_KEY = {v[1].lower(): k for k, v in TEAMS.items()}
+DAILIES_UNTIL = "2024-10-01"  # before the 2024-25 season Polymarket bundled game markets into one event per day
+
+
+def dailies_match(markets: list[dict], home: str, away: str) -> dict | None:
+    """The market in a 'nba-dailies-<date>' bundle whose two outcomes are exactly these teams.
+    Tokens are matched to teams by outcome label, never by position."""
+    for m in markets:
+        try:
+            outcomes, tokens = json.loads(m["outcomes"]), json.loads(m["clobTokenIds"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        keys = [NICK_TO_KEY.get(o.strip().lower()) for o in outcomes]
+        if len(keys) == 2 and set(keys) == {home, away} and len(tokens) == 2:
+            tok = dict(zip(keys, tokens))
+            return {"condition_id": m["conditionId"], "token_home": tok[home], "token_away": tok[away],
+                    "volume": m.get("volume"), "exclusion": None, "listing": "dailies"}
+    return None
+
+
 def market_for(game) -> dict | None:
     evs = cached(f"gamma/{game.game_id}.json", lambda: get(f"{GAMMA}/events", {"slug": game.game_id}))
-    if not evs:
-        return None
-    row = candidate_table(evs).iloc[0].to_dict()
-    return row
+    if evs:
+        try:
+            row = candidate_table(evs).iloc[0].to_dict()
+        except (KeyError, IndexError, ValueError) as e:
+            # e.g. the postponed nba-mia-chi-2026-01-08 market has no gameStartTime; one bad listing must
+            # not stop a season. Recorded as an exclusion, never silently dropped.
+            return {"exclusion": f"malformed market ({type(e).__name__}: {e})"}
+        row["listing"] = "game"
+        return row
+    if game.game_date_local < DAILIES_UNTIL:
+        d = game.game_date_local
+        daily = cached(f"gamma/dailies-{d}.json", lambda: get(f"{GAMMA}/events", {"slug": f"nba-dailies-{d}"}))
+        if daily:
+            return dailies_match(daily[0].get("markets", []), game.home, game.away)
+    return None
 
 
 def trades(cid: str, start: pd.Timestamp, final: bool = True) -> dict | None:
@@ -134,7 +166,8 @@ def collect(games: pd.DataFrame, run_id: str):
             mk.append({"game_id": g.game_id, "condition_id": None, "exclusion": (m or {}).get("exclusion") or "no event"})
             continue
         mk.append({"game_id": g.game_id, "condition_id": m["condition_id"], "token_home": m["token_home"],
-                   "token_away": m["token_away"], "volume": m["volume"], "exclusion": None})
+                   "token_away": m["token_away"], "volume": m["volume"], "exclusion": None,
+                   "listing": m.get("listing")})
         t = trades(m["condition_id"], start, final=pd.Timestamp.now(tz="UTC") > tip + pd.Timedelta(hours=2))
         ok = t is not None
         kept = [x for x in (t or {}).get("trades", []) if start.timestamp() <= x["timestamp"] <= tip.timestamp()]
@@ -210,7 +243,14 @@ def main():
         write(win, "collection_windows", DATA / "collection_windows" / "polymarket" / f"{season}.csv.gz")
         print(f"{season}: {mk.condition_id.notna().sum()}/{len(mk)} games with a market, {len(px)} prices, "
               f"{len(tr)} pre-game trades, {(win.status != 'ok').sum() if len(win) else 0} non-ok windows", flush=True)
-    pd.concat(allmk).to_csv(DATA / "reference" / "polymarket_markets.csv", index=False)
+    write_markets(pd.concat(allmk), DATA / "reference" / "polymarket_markets.csv")
+
+
+def write_markets(mk: pd.DataFrame, path: Path):
+    """game -> market map. Merged by game_id: a run over some seasons must not erase the others."""
+    if path.exists() and path.stat().st_size > 1:
+        mk = pd.concat([pd.read_csv(path, dtype=str), mk.astype(str).where(mk.notna(), None)], ignore_index=True)
+    mk.drop_duplicates("game_id", keep="last").sort_values("game_id").to_csv(path, index=False)
 
 
 if __name__ == "__main__":
