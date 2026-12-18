@@ -98,10 +98,13 @@ def post(platform, native_id, url, author, handle, created, observable, text):
 
 
 def checkpoint(path, fetch):
-    """One compressed private record per query. Interrupted writes never count as done."""
+    """One compressed private record per query. Interrupted writes never count as done.
+    A cached failure is retried: a transient outage should not become a permanent gap."""
     if path.exists():
         with gzip.open(path, "rt", encoding="utf8") as f:
-            return json.load(f)
+            data = json.load(f)
+        if data.get("window", {}).get("status") != "failed":
+            return data
     path.parent.mkdir(parents=True, exist_ok=True)
     reserve = int(os.environ.get("COURTSIDE_RESERVE_BYTES", "0"))
     if reserve and shutil.disk_usage(path.parent).free < reserve:

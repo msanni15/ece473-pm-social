@@ -130,7 +130,7 @@ def prefetch_mastodon(root, get, games, season, month):
     done = set()
     if path.exists():
         done = {(w["run_id"], w["query"], utc(w["window_start_utc"]))
-                for w in records(path, "collection_windows")}
+                for w in records(path, "collection_windows") if w["status"] != "failed"}
     states = Counter()
     cutoff = now()
     shared = {}
@@ -175,7 +175,11 @@ def social_shard(root, source, get, games, players, season, month, *, as_of=None
     window_path = table_path(root, "collection_windows", platform, season, month)
     previous, windows = load_pair(post_path, "social_posts", window_path, platform)
     saved_searches(previous, windows)
-    changed = False
+    # Retry failed tipoff windows. Their row is replaced by the new attempt.
+    retry = [w for w in windows if w["status"] == "failed"
+             and not w["run_id"].startswith(f"{platform}-preview-")]
+    windows = [w for w in windows if w not in retry]
+    changed = bool(retry)
     done = {(w["run_id"], w["query"], iso(w["window_start_utc"])) for w in windows}
     saved_ends = {w["run_id"]: utc(w["window_end_utc"]) for w in windows}
     by_key = {(p["post_id"], p["query"]): p for p in previous}

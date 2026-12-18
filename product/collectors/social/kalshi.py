@@ -178,7 +178,8 @@ def collect_prices(root, grouped, get=None, *, as_of=None):
                             (not preview and (w["run_id"] != "kalshi-" + game["game_id"]
                                               or utc(w["window_end_utc"]) != tip))):
                         raise ValueError(f"Reference changed for {ticker}. Rebuild separately.")
-                    if not preview or utc(w["window_end_utc"]) >= end:
+                    # A failed window is retried; a successful one is final.
+                    if w["status"] != "failed" and (not preview or utc(w["window_end_utc"]) >= end):
                         continue
                 token = f"{ticker}-{int(end.timestamp())}.json.gz"
                 cache = root / "raw" / "kalshi" / season / month / token

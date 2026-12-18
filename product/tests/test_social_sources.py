@@ -155,6 +155,16 @@ def test_kalshi_denial_saves_one_failed_window_and_stops(tmp_path):
     assert summary["failed"] == summary["unverified_sides"] == 1
     assert summary["exported_rows"] == 0
 
+    def recovered(url, **params):
+        if url.endswith("/markets"):
+            return get(url)
+        return dict(candlesticks=[dict(end_period_ts=int((END - timedelta(hours=1)).timestamp()),
+                                       price={"close": "0.40"})])
+
+    kalshi.collect_prices(tmp_path, {key: [GAME]}, recovered)
+    summary = check_month(tmp_path, kalshi, [GAME], [], *key)
+    assert summary.get("failed", 0) == 0 and summary["ok"] == 2 and summary["exported_rows"] == 2
+
 
 def test_mastodon_timestamp_visibility_and_paging():
     mid = END - timedelta(hours=1)

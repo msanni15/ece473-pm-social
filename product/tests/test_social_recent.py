@@ -108,3 +108,32 @@ def test_space_guard_keeps_checkpoints_readable(tmp_path, monkeypatch):
     assert checkpoint(path, pytest.fail) == {"saved": True}
     with pytest.raises(SystemExit, match="disk"):
         checkpoint(tmp_path / "second.json.gz", pytest.fail)
+
+
+def test_failed_window_is_retried_on_next_run(tmp_path):
+    def get(url, **p):
+        if get.outage:
+            raise requests.Timeout()
+        return dict(posts=[dict(uri="at://did:fake/post/1", author={"did": "did:fake"},
+                                indexedAt=iso(TIP - timedelta(hours=1)),
+                                record=dict(createdAt=iso(TIP - timedelta(hours=1)), text="Jordan Doe out"))]
+                    if p["q"] == '"Jordan Doe"' else [])
+
+    window_path = table_path(tmp_path, "collection_windows", "bluesky", *KEY)
+    get.outage = True
+    run_shards.social_shard(tmp_path, bluesky, get, [GAME], PLAYERS, *KEY)
+    first = records(window_path, "collection_windows")
+    assert first and all(w["status"] == "failed" and w["n_items"] == "" for w in first)
+    get.outage = False
+    n, states = run_shards.social_shard(tmp_path, bluesky, get, [GAME], PLAYERS, *KEY)
+    second = records(window_path, "collection_windows")
+    assert len(second) == len(first) and set(states) == {"ok"} and n == 1
+    assert run_shards.social_shard(tmp_path, bluesky, pytest.fail, [GAME], PLAYERS, *KEY) == (n, states)
+
+
+def test_cached_failure_is_refetched_but_success_is_not(tmp_path):
+    path = tmp_path / "w.json.gz"
+    checkpoint(path, lambda: {"window": {"status": "failed"}, "posts": []})
+    ok = {"window": {"status": "ok"}, "posts": []}
+    assert checkpoint(path, lambda: ok) == ok
+    assert checkpoint(path, pytest.fail) == ok
