@@ -5,6 +5,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+import shutil
 import time
 
 import pandas as pd
@@ -85,8 +86,11 @@ def checkpoint(path, fetch):
     if path.exists():
         with gzip.open(path, "rt", encoding="utf8") as f:
             return json.load(f)
-    data = fetch()
     path.parent.mkdir(parents=True, exist_ok=True)
+    reserve = int(os.environ.get("COURTSIDE_RESERVE_BYTES", "0"))
+    if reserve and shutil.disk_usage(path.parent).free < reserve:
+        raise SystemExit("Low disk space. Existing collection checkpoints are safe.")
+    data = fetch()
     temp = path.with_suffix(".tmp")
     with gzip.open(temp, "wt", encoding="utf8") as f:
         json.dump(data, f, ensure_ascii=False)
@@ -124,6 +128,13 @@ def save(path, table, rows):
     frame.to_csv(temp, index=False)
     contract.read(temp, table)
     temp.replace(path)
+
+
+def log_failed_refresh(root, season, month, row):
+    """Keep a failed attempt separate from the last usable pregame snapshot."""
+    key = digest("|".join(row[k] for k in ("run_id", "query", "window_start_utc", "window_end_utc")))
+    path = root / "collection_windows" / row["platform"] / season / "failed_refreshes"
+    save(path / f"{month}-{key}.csv.gz", "collection_windows", [row])
 
 
 def data_root():

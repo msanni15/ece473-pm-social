@@ -19,3 +19,10 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 
 - Offline checks reconciled all 19 social searches and both Kalshi windows. No failed or truncated windows. Export checksums stayed unchanged. Both pilot rosters were partial.
 - Public Kalshi inventory check covered 3,890 market tickers across 1,945 events. Of those events, 1,943 had matching team pairs using contract codes. Two included teams outside the contract. The game mapping rate still needs the shared schedule.
+
+2026-12-17 · first reference-backed run · in progress
+
+- The local reference files passed contract validation with 3,051 games and 1,264 roster spells. Both teams had active roster entries for every game.
+- Matched both Kalshi team tickers for 1,320 of 1,326 scheduled games in 2025-26 and 399 of 399 in 2026-27. The 2024-25 match count was 86 of 1,326. These counts describe inventory coverage only.
+- Initial checkpoints covered 352 Bluesky searches in 2025-26 (4,555 query matches) and 274 Kalshi windows (160,362 closes), with no failures or truncation in this snapshot. The full run is incomplete. Mastodon follows Bluesky. Reddit remains disabled.
+- Tested the inactive workflow's recent refresh command offline, including pregame updates, outage recovery and final collection at tipoff. No workflow or publishing changes.

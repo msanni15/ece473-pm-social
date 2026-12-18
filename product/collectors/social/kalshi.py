@@ -6,7 +6,8 @@ from math import isfinite
 
 import requests
 
-from .common import PublicClient, checkpoint, iso, load_pair, now, save, table_path, utc, window
+from .common import (PublicClient, checkpoint, iso, load_pair, log_failed_refresh,
+                     now, save, table_path, utc, window)
 
 BASE = "https://external-api.kalshi.com/trade-api/v2"
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
@@ -124,7 +125,7 @@ def saved_markets(prices, windows):
     for row in prices:
         ticker = row["market_id"]
         w = by_ticker.get(ticker)
-        if (not w or w["run_id"] != "kalshi-" + row["game_id"]
+        if (not w or w["run_id"] not in ("kalshi-" + row["game_id"], "kalshi-preview-" + row["game_id"])
                 or not utc(w["window_start_utc"]) <= utc(row["ts_utc"]) <= utc(w["window_end_utc"])):
             raise ValueError(f"Price outside its recorded Kalshi window for {ticker}")
         counts[ticker] += 1
@@ -135,25 +136,35 @@ def saved_markets(prices, windows):
     return by_ticker
 
 
-def collect_prices(root, grouped, get=None):
+def collect_prices(root, grouped, get=None, *, as_of=None):
     get = get or PublicClient(.12)
+    cutoff = as_of or now()
     markets = inventory(get)
+    if as_of:
+        # The inventory includes the entire archive. Only the selected events
+        # belong to this refresh, so do not label other seasons as unmapped.
+        selected = {event_id(g) for group in grouped.values() for g in group}
+        markets = {k: v for k, v in markets.items() if v[0] in selected}
     mapped = map_markets((g for group in grouped.values() for g in group), markets)
     for (season, month), games in grouped.items():
         price_path = table_path(root, "market_prices", "kalshi", season, month)
         window_path = table_path(root, "collection_windows", "kalshi", season, month)
         prices, windows = load_pair(price_path, "market_prices", window_path, "kalshi")
         saved = saved_markets(prices, windows)
-        initial = len(windows)
+        replaced = set()
+        updated = []
+        added = []
         for ticker in saved.keys() - markets.keys():
-            LOG.warning("Retaining previously collected market missing from inventory %s", ticker)
+            if not as_of or ticker.rsplit("-", 1)[0] in selected:
+                LOG.warning("Retaining previously collected market missing from inventory %s", ticker)
         for game in games:
             if getattr(get, "blocked", False) is True:
                 break
-            end = utc(game["tipoff_utc"])
-            if end > now():
+            tip = utc(game["tipoff_utc"])
+            start = tip - timedelta(hours=48)
+            if start >= cutoff or (tip > cutoff and as_of is None):
                 continue
-            start = end - timedelta(hours=48)
+            end = min(tip, cutoff)
             sides = mapped.get(game["game_id"], [])
             if len(sides) != 2:
                 LOG.warning("Incomplete market coverage %s (%d sides)", game["game_id"], len(sides))
@@ -162,17 +173,30 @@ def collect_prices(root, grouped, get=None):
                     break
                 if ticker in saved:
                     w = saved[ticker]
-                    if (w["run_id"] != "kalshi-" + game["game_id"]
-                            or utc(w["window_start_utc"]) != start or utc(w["window_end_utc"]) != end):
+                    preview = w["run_id"] == "kalshi-preview-" + game["game_id"]
+                    if (utc(w["window_start_utc"]) != start or
+                            (not preview and (w["run_id"] != "kalshi-" + game["game_id"]
+                                              or utc(w["window_end_utc"]) != tip))):
                         raise ValueError(f"Reference changed for {ticker}. Rebuild separately.")
-                    continue
+                    if not preview or utc(w["window_end_utc"]) >= end:
+                        continue
                 token = f"{ticker}-{int(end.timestamp())}.json.gz"
                 cache = root / "raw" / "kalshi" / season / month / token
                 result = checkpoint(cache, lambda: fetch_market(
                     get, game, ticker, team, historical, start, end))
-                prices.extend(result["rows"])
-                windows.append(result["window"])
-        if not window_path.exists() or initial != len(windows):
+                if end < tip:
+                    result["window"]["run_id"] = "kalshi-preview-" + game["game_id"]
+                if ticker in saved:
+                    if saved[ticker]["status"] != "failed" and result["window"]["status"] == "failed":
+                        log_failed_refresh(root, season, month, result["window"])
+                        continue
+                    replaced.add(ticker)
+                added.extend(result["rows"])
+                updated.append(result["window"])
+        if not window_path.exists() or updated:
+            prices = [p for p in prices if p["market_id"] not in replaced] + added
+            windows = [w for w in windows if w["query"] not in replaced] + updated
+            saved_markets(prices, windows)
             save(price_path, "market_prices", prices)
             save(window_path, "collection_windows", windows)
         print("kalshi", season, month, "closes", len(prices), dict(Counter(w["status"] for w in windows)))

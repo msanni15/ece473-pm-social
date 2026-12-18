@@ -1,16 +1,22 @@
-"""Run from the repo root with python -m product.collectors.social.run_shards --help."""
+"""Collect historical shards or refresh games within 24 hours of tipoff with --recent."""
 import argparse
 from collections import Counter, defaultdict
 from datetime import timedelta
 import gzip
 import json
 from pathlib import Path
+import sys
 
 import requests
 
+if not __package__:
+    # The scheduled workflow invokes this file directly from the repository.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    __package__ = "product.collectors.social"
+
 from . import bluesky
-from .common import (PublicClient, checkpoint, data_root, digest, iso, load_pair, now,
-                     records, roster, save, table_path, utc, window)
+from .common import (PublicClient, checkpoint, data_root, digest, iso, load_pair,
+                     log_failed_refresh, now, records, roster, save, table_path, utc, window)
 
 SEASONS = ("2025-26", "2024-25", "2026-27")
 
@@ -25,7 +31,10 @@ def saved_searches(posts, windows):
         if key in by_query:
             raise ValueError("Repeated search for a game and query")
         start, end = utc(w["window_start_utc"]), utc(w["window_end_utc"])
-        if end - start != timedelta(hours=24):
+        preview = w["run_id"].startswith(("bluesky-preview-", "mastodon-preview-"))
+        duration = end - start
+        if not (timedelta(0) < duration <= timedelta(hours=24)) or (
+                not preview and duration != timedelta(hours=24)):
             raise ValueError("Unexpected pregame search duration")
         by_query[key] = (start, end, w["status"])
         if w["status"] != "failed":
@@ -92,7 +101,7 @@ def collect_query(source, get, run, platform, query, kind, start, end):
     return {"window": window(run, platform, query, start, end, status, len(posts)), "posts": posts}
 
 
-def social_shard(root, source, get, games, players, season, month):
+def social_shard(root, source, get, games, players, season, month, *, as_of=None):
     from product.social.match import Matcher
 
     platform = source.__name__.split(".")[-1]
@@ -100,32 +109,60 @@ def social_shard(root, source, get, games, players, season, month):
     window_path = table_path(root, "collection_windows", platform, season, month)
     previous, windows = load_pair(post_path, "social_posts", window_path, platform)
     saved_searches(previous, windows)
-    initial = len(windows)
+    changed = False
     done = {(w["run_id"], w["query"], iso(w["window_start_utc"])) for w in windows}
     saved_ends = {w["run_id"]: utc(w["window_end_utc"]) for w in windows}
     by_key = {(p["post_id"], p["query"]): p for p in previous}
+    previous_keys = defaultdict(list)
+    for key, p in by_key.items():
+        if p["run_id"].startswith(f"{platform}-preview-"):
+            previous_keys[p["run_id"], p["query"]].append(key)
+    cutoff = as_of or now()
     for game in sorted(games, key=lambda g: utc(g["tipoff_utc"])):
         if getattr(get, "blocked", False) is True:
             break
-        end = utc(game["tipoff_utc"])
-        if end > now():
+        tip = utc(game["tipoff_utc"])
+        start = tip - timedelta(days=1)
+        if start >= cutoff or (tip > cutoff and as_of is None):
             continue
-        start = end - timedelta(days=1)
+        end = min(tip, cutoff)
         active = roster(game, players)
         matcher = Matcher(game, active)
         run = f"{platform}-{game['game_id']}"
-        if run in saved_ends and saved_ends[run] != end:
+        if run in saved_ends and saved_ends[run] != tip:
             raise ValueError(f"Tipoff changed for {run}. Rebuild in a separate data directory.")
+        preview = f"{platform}-preview-{game['game_id']}"
+        if end < tip:
+            if run in saved_ends:
+                continue
+            run = preview
+        # Re-search the full elapsed interval to catch late indexing. Only the
+        # tipoff run is permanent. Replays of the same cutoff reuse checkpoints.
+        prior = {w["query"]: w for w in windows if w["run_id"] == preview} if preview in saved_ends else {}
+        replaced = set()
         for query, kind in source.queries(game, active).items():
             if getattr(get, "blocked", False) is True:
                 break
-            if (run, query, iso(start)) in done:
+            old = prior.get(query)
+            if old and run == preview and utc(old["window_end_utc"]) >= end:
                 continue
-            token = digest(f"{run}|{query}|{iso(start)}")
+            if run != preview and (run, query, iso(start)) in done:
+                continue
+            token = digest(f"{run}|{query}|{iso(start)}" + (f"|{iso(end)}" if end < tip else ""))
             cache = root / "raw" / platform / season / month / f"{token}.json.gz"
             data = checkpoint(cache, lambda: collect_query(
                 source, get, run, platform, query, kind, start, end))
+            if old:
+                if old["status"] != "failed" and data["window"]["status"] == "failed":
+                    log_failed_refresh(root, season, month, data["window"])
+                    continue
+                replaced.add((preview, query, old["window_end_utc"]))
+                done.discard((preview, query, iso(old["window_start_utc"])))
+                for key in previous_keys.get((preview, query), ()):
+                    if key in by_key and by_key[key]["run_id"] == preview:
+                        del by_key[key]
             windows.append(data["window"])
+            changed = True
             done.add((run, query, iso(start)))
             for p in data["posts"]:
                 matcher.label(p)
@@ -133,10 +170,13 @@ def social_shard(root, source, get, games, players, season, month):
                 if key not in by_key or (p["relevance_pass"] and
                                          str(by_key[key]["relevance_pass"]).lower() == "false"):
                     by_key[key] = p
+        if replaced:
+            windows = [w for w in windows
+                       if (w["run_id"], w["query"], w["window_end_utc"]) not in replaced]
     posts = list(by_key.values())
     if len(done) != len(windows):
         raise ValueError("Repeated collection window")
-    if not window_path.exists() or len(windows) != initial:
+    if not window_path.exists() or changed:
         saved_searches(posts, windows)
         annotate_month(root, season, month, post_path, posts)
         save(window_path, "collection_windows", windows)
@@ -145,7 +185,7 @@ def social_shard(root, source, get, games, players, season, month):
     return len(posts), Counter(w["status"] for w in windows)
 
 
-def check_month(root, source, games, players, season, month):
+def check_month(root, source, games, players, season, month, *, as_of=None):
     """Compare planned work with on-disk exports without making any API calls."""
     platform = source.__name__.split(".")[-1]
     table = "market_prices" if platform == "kalshi" else "social_posts"
@@ -159,10 +199,11 @@ def check_month(root, source, games, players, season, month):
     saved = {(w["run_id"], w["query"], utc(w["window_start_utc"]), utc(w["window_end_utc"])): w
              for w in windows}
     summary = Counter(exported_rows=len(rows))
-    cutoff = now()
+    cutoff = as_of or now()
     for game in games:
         end = utc(game["tipoff_utc"])
-        if end > cutoff:
+        upcoming = end > cutoff
+        if upcoming and as_of is None:
             summary["future_games"] += 1
             continue
         summary["games"] += 1
@@ -176,8 +217,11 @@ def check_month(root, source, games, players, season, month):
             summary["sides_without_rosters"] += 2 - len(teams)
             queries = source.queries(game, active)
         run = f"{platform}-{game['game_id']}"
+        if upcoming:
+            run = f"{platform}-preview-{game['game_id']}"
+            summary["pregame"] += 1
         for query in queries:
-            found = saved.pop((run, query, start, end), None)
+            found = saved.pop((run, query, start, min(end, cutoff)), None)
             if found is None:
                 # An absent market is not evidence of zero trades.
                 summary["unverified_sides" if platform == "kalshi" else "pending"] += 1
@@ -187,43 +231,65 @@ def check_month(root, source, games, players, season, month):
     return dict(summary)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", type=Path, required=True,
-                        help="Folder with games.csv and, for social sources, players.csv")
-    parser.add_argument("--source", choices=["bluesky", "mastodon", "kalshi"], default="bluesky")
+    parser.add_argument("--reference", type=Path, default=data_root() / "reference",
+                        help="Defaults to $COURTSIDE_DATA/reference")
+    parser.add_argument("--source", choices=["bluesky", "mastodon", "kalshi"],
+                        help="Defaults to Bluesky for backfills or all three sources with --recent")
+    parser.add_argument("--recent", action="store_true",
+                        help="Refresh the last and next 24 hours of tipoffs, including elapsed pregame time")
     parser.add_argument("--month", help="Only this local game month, YYYY-MM")
     parser.add_argument("--check", action="store_true",
                         help="Summarize coverage and missing windows offline without changing any files")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    sources = [args.source] if args.source else (["bluesky", "mastodon", "kalshi"]
+                                                if args.recent else ["bluesky"])
+    as_of = now().replace(second=0, microsecond=0) if args.recent else None
+    if not (args.reference / "games.csv").is_file():
+        parser.error(f"Missing reference file {args.reference / 'games.csv'}")
     games = records(args.reference / "games.csv", "games")
     grouped = defaultdict(list)
     for game in games:
         if game["game_id"] != f"nba-{game['away']}-{game['home']}-{game['game_date_local']}":
             parser.error(f"Game ID conflicts with reference teams or date: {game['game_id']}")
+        if as_of and abs(utc(game["tipoff_utc"]) - as_of) >= timedelta(hours=24):
+            continue
         month = game["game_date_local"][:7]
         if game["season"] in SEASONS and (not args.month or args.month == month):
             grouped[game["season"], month].append(game)
     if not grouped:
+        if args.recent:
+            print("No games in the refresh window")
+            return
         parser.error("No eligible season or month in reference")
-    if args.source == "kalshi":
+    players = []
+    if sources != ["kalshi"]:
+        if not (args.reference / "players.csv").is_file():
+            parser.error(f"Missing reference file {args.reference / 'players.csv'}")
+        players = records(args.reference / "players.csv", "players")
+    for name in sources:
+        run_source(name, grouped, players, args.check, as_of)
+
+
+def run_source(name, grouped, players, check, as_of):
+    if name == "kalshi":
         from . import kalshi as source
-        if not args.check:
-            return source.collect_prices(data_root(), grouped)
-    elif args.source == "mastodon":
+        if not check:
+            return source.collect_prices(data_root(), grouped, as_of=as_of)
+    elif name == "mastodon":
         from . import mastodon as source
     else:
         source = bluesky
-    players = [] if args.source == "kalshi" else records(args.reference / "players.csv", "players")
-    get = None if args.check else PublicClient(source.SPACING)
+    get = None if check else PublicClient(source.SPACING)
     for season, month in sorted(grouped, key=lambda k: (SEASONS.index(k[0]), k[1])):
-        if args.check:
-            print(args.source, season, month, check_month(
-                data_root(), source, grouped[season, month], players, season, month))
+        if check:
+            print(name, season, month, check_month(
+                data_root(), source, grouped[season, month], players, season, month, as_of=as_of))
             continue
         count, states = social_shard(data_root(), source, get, grouped[season, month],
-                                     players, season, month)
-        print(args.source, season, month, "rows", count, dict(states))
+                                     players, season, month, as_of=as_of)
+        print(name, season, month, "rows", count, dict(states))
 
 
 if __name__ == "__main__":
