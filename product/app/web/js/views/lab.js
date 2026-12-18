@@ -24,6 +24,19 @@ function histogram(h, label) {
     <div class="track"><span style="width:${(100 * n) / max}%"></span></div><span class="num">${nfmt(n)}</span></div>`).join("")}</div>`;
 }
 
+/** One plain-language sentence per result. */
+function verdict(t) {
+  const e = t.estimate || {}, v = e.value, p = t.p_holm;
+  if (v == null || p == null) return "";
+  const sig = p < 0.05;
+  const say = {
+    H1_post: sig ? `Yes: prices kept moving about ${Math.abs(v * 100).toFixed(1)} pts in the news direction after the official report.` : "No clear move after the official report.",
+    H2_pre: sig ? `Yes: prices had already moved about ${Math.abs(v * 100).toFixed(1)} pts before the official report.` : "No clear move before the official report.",
+    H3_post_diff: sig ? `Yes: when social media had the news first, about ${Math.abs(v * 100).toFixed(1)} pts less was left to move at the report.` : "No meaningful difference between social-first and other news (within ±1 pt).",
+  }[t.id];
+  return say ? `<p class="verdict ${sig ? "yes" : "no"}">${say}</p>` : "";
+}
+
 export async function lab() {
   const [ev, lab, br, src] = await Promise.all([load("stats/evidence.json"), load("stats/lab.json"), load("stats/base_rates.json"), load("sources.json")]);
   const tests = (ev?.tests || []).map((t) => {
@@ -33,6 +46,7 @@ export async function lab() {
       <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:baseline"><h3>${esc(t.id.split("_")[0])}</h3>${tierChip(t.tier)}</div>
       <p>${esc(Q[t.id] || t.question || "")}</p>
       <p>${estimateHTML(e, (v) => pts(v, 2))}</p>
+      ${verdict(t)}
       ${t.n_social_first != null ? `<p class="small muted">${nfmt(t.n_social_first)} social-first vs ${nfmt(t.n_other)} other events</p>` : ""}
       <p class="small muted">${esc(t.label || "")}</p>
       ${ciBar(e)}
@@ -71,6 +85,7 @@ export async function lab() {
       <div class="grid games">${tests || `<div class="empty">Development analysis not run yet.</div>`}</div>
       <p class="small muted">Statistical significance and economic size are separate: a move can be reliably above zero and still smaller than the cost of trading on it.</p>
     </section>
+    <details class="more"><summary>Show the detailed tables: which events are tested, reaction distributions, categories, base rates, earlier study, data coverage</summary>
     <section class="section"><header><h2>Which events are tested</h2><span class="muted small">development season</span></header>
       <div class="bars">${funnel.map((f) => `<div class="b"><span class="small">${esc(f.step.replace(/_/g, " "))}</span><div class="track"><span style="width:${(100 * f.n) / fmax}%"></span></div><span class="num">${nfmt(f.n)}</span></div>`).join("")}</div>
     </section>
@@ -105,7 +120,8 @@ export async function lab() {
     </section>
     <section class="section"><header><h2>Data coverage</h2></header>
       ${src ? coverage(src) : `<div class="empty">Coverage report not built.</div>`}
-    </section>`,
+    </section>
+    </details>`,
   };
 }
 
