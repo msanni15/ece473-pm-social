@@ -169,8 +169,8 @@ def fetch_months(games):
 def fetch(root, get, months, workers=2):
     """Checkpoint every (subreddit, month). r/nba first: it carries most breaking news."""
     jobs = [(m, s) for m in months for s in SUBREDDITS]
-    # Confirmatory months (2025-26 onward) before development months; r/nba first within each.
-    jobs.sort(key=lambda j: (j[0] < "2025-08", j[1] != "nba", months.index(j[0])))
+    # Months in the caller's season priority order; r/nba first within each month.
+    jobs.sort(key=lambda j: (months.index(j[0]), j[1] != "nba"))
 
     def one(job):
         month, sub = job
