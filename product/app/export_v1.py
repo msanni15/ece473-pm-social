@@ -413,7 +413,8 @@ def main():
                                                    method="date-cluster bootstrap", tier=tier,
                                                    miss=None if n else missing("insufficient_data")),
                               "p_one_sided": r.get("p_one_sided"), "p_holm": (rs.get("holm") or {}).get(h),
-                              "mde": r.get("mde"), "n_social_first": r.get("n_social_first"), "n_other": r.get("n_other")})
+                              "mde": r.get("mde"), "n_social_first": r.get("n_social_first"), "n_other": r.get("n_other"),
+                              "roll_spread_pts": None if rs.get("exploratory_roll_spread_median") is None else 100 * rs["exploratory_roll_spread_median"]})
         write("stats/evidence.json", {"spec": {"frozen": v0.FROZEN}, "tests": tests,
                                       "eligibility_funnel": [{"step": k, "n": v} for k, v in (sm.get("eligibility") or {}).items()],
                                       "sensitivities": sm.get("sensitivities")})

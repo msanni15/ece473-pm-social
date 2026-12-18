@@ -39,7 +39,7 @@ export async function lab() {
       <table class="small"><tbody>
         <tr><td>Statistical: Holm-adjusted one-sided p</td><td class="num">${esc(sig)}</td></tr>
         <tr><td>Minimum detectable effect (80% power)</td><td class="num">${t.mde == null ? "–" : pts(t.mde, 2).replace("+", "")}</td></tr>
-        <tr><td>Economic: typical spread (Roll estimate)</td><td class="num">${ev?.economic?.roll_spread_median_pts != null ? ev.economic.roll_spread_median_pts.toFixed(1) + " pts" : "~1.7 pts (development)"}</td></tr>
+        <tr><td>Economic: typical spread (Roll estimate)</td><td class="num">${t.roll_spread_pts != null ? t.roll_spread_pts.toFixed(2) + " pts" : "–"}</td></tr>
       </tbody></table>
       ${e.value == null ? `<p class="note">${esc(missingText(e.missing) || "Not computed")}</p>` : ""}
     </section>`;
