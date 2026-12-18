@@ -22,7 +22,7 @@ Final development run of Dec 18, 05:18 ET: Bluesky + Reddit complete for every 2
 | Effective spread (trade-side estimate) | **1.0 pt** median (one tick), 852 games | Roll estimator: 1.71 pts |
 | Taker acting on the official report | **−0.13 pts** on average before fees (upper bound) | Not economically significant for a taker. The pre-report move exceeds half the spread (+0.12 pts) |
 | Bid-ask bounce check | Bounce-robust post move 0.438 vs 0.403 pts (last trade, same events) | The move is a real change in the price level |
-| Liquidity providers' loss to pre-report taker flow (§7) | $75.9k counting each trade window once, over 1,499 distinct trade windows (1,843 events). Per window: mean **$50.63**, median −$8.50, positive in 34%. Per event: $41 | Skewed: a minority of windows carries the loss. The `mean_usd` $78 in `summary.json` is the naive sum ($143.5k, which counts a shared trade window again for every player in the same report) ÷ events: don't use it |
+| Liquidity providers' loss to pre-report taker flow (§7, exploratory) | Per event, as §7 defines it, 1,843 events: mean **$78**, median −$7.88, positive in 36% | Skewed: a minority of events carries the loss. **Double-counting check (disclosed extra):** several players in one report share trades; counting each of the 1,499 distinct trade windows once gives $75.9k in total (vs $143.5k summed over events). Per window: mean $50.63, descriptive only, a unit §7 doesn't define |
 
 **Reading:** most of the price adjustment happens before the official report, and what remains at the report is smaller than the cost of trading on it. In the development season the pre-registered H3 difference in the post-report move shows no meaningful effect (±1 pt). Social-first events have a larger pre-report share of the move (H3b, exploratory, secondary; Figure 2).
 
@@ -43,7 +43,7 @@ Final development run of Dec 18, 05:18 ET: Bluesky + Reddit complete for every 2
 - A3 no social layer: 646 social-first events lose a median 30 min of warning (704 h in total).
 - A4 no relevance filter: 532,541 collected → 281,766 relevant (53%).
 - A5 no market layer: 1.7% of events have no usable price move.
-- A6 no wallet layer: pre-report taker flow pointed the way of the news in 36% of 1,843 events. This is the same quantity as the LP-loss "positive" share counted per event (`lp_loss_usd > 0`), not a separate result. Report it once.
+- A6 no wallet layer: pre-report taker flow pointed the way of the news in 36% of 1,843 events. This is the same quantity as the LP-loss "positive in 36%" share (`lp_loss_usd > 0`), not a separate result. Report it once.
 
 ### Technical evaluation (automated, no hand labels)
 `results/TECHNICAL_EVAL.md`
