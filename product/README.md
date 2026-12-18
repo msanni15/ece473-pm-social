@@ -2,9 +2,17 @@
 
 Courtside is a pre-game ledger for NBA prediction markets. For every change in a player's official status (e.g. *Questionable → Out*), it records:
 - when the NBA's official injury report showed it;
-- when free social platforms (Bluesky, Reddit, Mastodon) first reported it;
+- when the social platforms we monitor (Bluesky, Mastodon) first carried it. "First seen" means first on these platforms, not first on the internet: X/Twitter and Reddit are not collected (spec Amendment 01 §C, §E);
 - how Polymarket's price and taker flow moved around those times;
 - what that cost the liquidity providers whose quotes were still resting.
+
+**Four modules** (static web app in `app/web/`):
+- **Game Center:** each day's games, tip-off times and market-implied probabilities (Polymarket; Kalshi as a second venue), plus the pre-game developments known so far.
+- **Game Intelligence:** the price chart with official-report and first-social markers, the Information Event Ledger, report clusters with links to their sources, and per-event market reactions.
+- **Information Feed:** official changes and social report clusters in one stream, filterable by team, player, source, status and category. Repeats are grouped, and each cluster is labelled confirmed later, repeats official news, contradicted or unconfirmed.
+- **Research Lab:** pre-registered tests, eligibility funnel, distributions, category comparisons, base rates, coverage, and the earlier study's findings. Exploratory and confirmatory results are kept apart.
+
+**Replay:** on every page, "Replay as of" hides everything that was not yet public at that moment, so nothing from the future leaks.
 
 It continues our ECE 473 research on Bluesky posts and Polymarket NBA prices. The earlier in-game, aggregate-count signal was too slow and too coarse, so the question moves to individual news events before the game, where the official report gives a precise clock to measure against. See the app's "What we learned" page and `docs/CRITIQUE.md`.
 
@@ -14,13 +22,14 @@ It continues our ECE 473 research on Bluesky posts and Polymarket NBA prices. Th
 | `contract.py`, `CONTRACT.md` | data contract (schemas and rules) shared by both halves | both |
 | `collectors/reference/` | ESPN games and roster spells, 2019-20 onwards | Alicia |
 | `collectors/official/` | NBA injury-report PDFs: polite downloader, positional parser, upload-time backfill | Alicia |
-| `collectors/market/` | Polymarket wallet-level trades, trade-derived prices, live order-book snapshots | Alicia |
-| `collectors/social/`, `social/` | Bluesky, Reddit, Mastodon, Kalshi; matching, claims, de-duplication | Misimi (`MISIMI_HANDOFF.md`) |
-| `ledger/` | official status changes, rotation-player minutes | Alicia |
+| `collectors/market/` | Polymarket wallet-level trades, trade-derived prices, live order-book snapshots (Alicia); Kalshi one-minute candles (`kalshi.py`, Misimi) | both |
+| `collectors/social/`, `social/` | Bluesky and Mastodon collectors; player matching, status claims, repeat grouping | Misimi (`MISIMI_HANDOFF.md`) |
+| `ledger/` | official status changes, categories, rotation-player minutes, social join (`social_join.py`: Misimi's clusters → official events) | Alicia |
 | `stats/` | pre-registered analysis (frozen-spec lock), base rates | Alicia |
-| `spec/` | pre-registration draft (freeze writes `FROZEN.txt`) | both |
-| `eval/` | gold labels, parser spot-check, ablations, stand-in-user protocol | both |
-| `app/` | static site plus export (freeze lock and privacy lock) | Alicia |
+| `spec/` | pre-registration draft, dated amendments (`AMENDMENT_01_…`); freezing writes `FROZEN.txt` | both |
+| `eval/` | data report, market quality, gold labels, parser spot-check, ablations, controlled user comparison (`user_study/`) | both |
+| `app/` | `export_v1.py` (JSON API, freeze and privacy locks), `web/` (the app), `build_site.py` (privacy-gated deploy build) | Alicia |
+| `docs/` | frontend–backend contract, competitors, critique | both |
 | `tools/` | data manifest, parser cross-check | Alicia |
 | `DEVLOG.md` | what was done, found and changed, including mistakes | both |
 
@@ -34,9 +43,14 @@ python product/collectors/market/polymarket_collect.py --seasons 2024-25
 python product/ledger/official_events.py
 python product/stats/run_analysis.py --role development                     # exploratory, 2024-25
 python product/stats/base_rates.py
-python product/app/export.py && python -m http.server -d product/app/site 8000
-python -m pytest product/tests
+python product/tools/import_shared.py ~/Downloads/courtside --copy          # Misimi's Drive uploads: checksum + contract
+python product/eval/data_report.py                                         # coverage by season, source, category
+python product/app/export_v1.py && python product/app/build_site.py         # JSON API, then app + data in app/dist/
+python -m http.server -d product/app/dist 8000                              # open http://localhost:8000
+python -m pytest product/tests && python product/tests/browser_check.py     # unit tests; real-browser check
 ```
+
+**Deploy (static, any host):** `product/app/dist/` is self-contained. For Vercel, run `npx vercel deploy product/app/dist --prod`. Deploying publishes the exported data, so it needs Alicia's approval. `build_site.py` refuses to build if the data contains wallet addresses, author IDs, full post text, or confirmatory prices before the freeze.
 
 **Running the confirmatory analysis:** `run_analysis.py --role confirmatory` refuses to run until the spec is frozen (`spec/FROZEN.txt` holds the spec's SHA-256 and the cutoff date). It also refuses a second run.
 
@@ -45,9 +59,13 @@ python -m pytest product/tests
 - **Committed instead:** `DATA_MANIFEST.csv`, with a hash for every data file. `python product/tools/data_manifest.py --check` verifies a copy against it.
 - **No paid APIs, no X/Twitter, no evading rate limits.** Wallet data is shown only as aggregates.
 
-## Status (Dec 17, 2026)
-- **Collectors, ledger, analysis, app and tests:** built (37 tests passing, plus a headless app smoke test with a replay-leak check).
-- **Collection:** running.
-- **Spec:** draft; freezing needs Alicia's approval.
-- **Social layer:** in progress (Misimi).
+## Status (Dec 18, 2026)
+- **Built:** collectors, ledger, social join, analysis, app (four modules), deploy build and tests.
+- **Spec:** draft plus Amendment 01 (approved Dec 18). Freezing and the single confirmatory run need Alicia's go-ahead.
+- **Data imported:**
+  - **Bluesky 2025-26:** 4 of 9 months (the other 5 files exceed the Drive connector's 10 MB limit and need a manual download).
+  - **Kalshi:** 2025-26 and 2026-27.
+  - **Bluesky 2024-25** (development) is still being collected by Misimi.
+  - **Reddit:** not collected (Amendment 01 §C).
+- **Official reports:** 2025-26 is still downloading. The confirmatory run refuses to start while any confirmatory month lacks social posts.
 - **Daily workflow:** written but inactive until the branch is merged and approved.
