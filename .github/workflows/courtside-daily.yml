@@ -8,8 +8,10 @@
 name: courtside-daily
 
 on:
-  schedule:
-    - cron: "15 */2 * * *"
+  # Schedule off (Dec 18, 2026): the live refresh is not enabled. Re-add the cron line below only with both authors'
+  # approval, after GitHub Pages is set up and the publish step runs build_site.py's privacy gate.
+  # schedule:
+  #   - cron: "15 */2 * * *"
   workflow_dispatch: {}
 
 permissions:
