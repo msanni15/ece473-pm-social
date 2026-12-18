@@ -49,5 +49,17 @@ def test_amendment_01_power_numbers():
     assert round(pw.n_eff_one_sample(0.025, 0.005, 0.05 / 3)) == 220
     assert round(pw.n_eff_one_sample(0.04, 0.005, 0.05 / 3)) == 564
     s = {"H1_post": {"sd": 0.020543025367664943, "n": 1791, "n_eff": 1382.8418370620977}}
-    t = pw.table(s)["h3_mde_holm_strictest"]
+    t = pw.table(s)["h3_mde_holm_strictest_one_sided"]
     assert [round(t[k] * 100, 2) for k in ("share=0.05", "share=0.10", "share=0.20", "share=0.30")] == [0.75, 0.55, 0.41, 0.36]
+
+
+def test_one_and_two_sided_are_distinct():
+    pw = importlib.import_module("power")
+    assert pw.z_sum(0.05, sided=2) > pw.z_sum(0.05, sided=1)
+    assert round(pw.n_eff_one_sample(0.025, 0.005, sided=2)) == 196   # (1.96 + 0.84)^2 * 25
+    assert round(pw.n_eff_one_sample(0.025, 0.005, 0.05 / 3, sided=2)) == 262
+    try:
+        pw.z_sum(0.05, sided=3)
+        raise AssertionError
+    except ValueError:
+        pass

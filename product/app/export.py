@@ -123,7 +123,7 @@ def main():
             if len(win):
                 first = win.loc[pd.to_datetime(win.observable_utc).idxmin()]
                 rec.update(t_soc=first.observable_utc, soc_platform=first.platform, soc_url=first.url,
-                           n_posts=int(len(win)), n_clusters=int(win.cluster_id.nunique()),
+                           n_posts=int(win.post_id.nunique()), n_clusters=int(win.cluster_id.nunique()),
                            lead_min=round((toff - pd.Timestamp(first.observable_utc)).total_seconds() / 60, 1))
         if not rec["initial"] and s != 0 and not locked and e.event_id in MOVES.index:
             mv = MOVES.loc[e.event_id]

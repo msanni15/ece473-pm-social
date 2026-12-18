@@ -1,0 +1,75 @@
+"""End to end: Misimi's social code (post -> Matcher.label -> dedup.annotate, window) feeds Alicia's join
+(ledger/social_join) and the analysis rule (stats/event_moves.first_social). Synthetic posts, no network."""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+P = Path(__file__).resolve().parents[1]
+for sub in ("ledger", "stats", "app", "", "collectors/official", "collectors/reference"):
+    sys.path.insert(0, str(P / sub))
+sys.path.insert(0, str(P.parent / "src"))
+
+from product.collectors.social.common import post, window  # noqa: E402
+from product.social.dedup import annotate  # noqa: E402
+from product.social.match import Matcher  # noqa: E402
+import social_join  # noqa: E402
+from event_moves import first_social  # noqa: E402
+
+GAME = {"game_id": "nba-bos-nyk-2025-01-10", "away": "bos", "home": "nyk", "tipoff_utc": "2025-01-11T00:30:00Z"}
+ROSTER = [{"player_id": "espn:1", "team": "nyk", "name": "Jordan Doe", "name_normalized": "jordan doe", "aliases": ""},
+          {"player_id": "espn:2", "team": "bos", "name": "Sam Roe", "name_normalized": "sam roe", "aliases": ""}]
+T_OFF = pd.Timestamp("2025-01-10T21:30:00Z")
+
+
+def _posts():
+    m = Matcher(GAME, ROSTER)
+    raw = [("bluesky", "a", "2025-01-10T20:00:00Z", "Knicks: Jordan Doe (ankle) is out tonight vs Celtics"),
+           ("bluesky", "b", "2025-01-10T20:05:00Z", "Knicks: Jordan Doe (ankle) is out tonight vs Celtics!"),   # repeat
+           ("mastodon", "c", "2025-01-10T19:00:00Z", "Knicks say Jordan Doe is available tonight vs Celtics"),  # wrong direction
+           ("bluesky", "d", "2025-01-09T12:00:00Z", "Knicks: Jordan Doe is out tonight vs Celtics")]             # > 24 h before
+    rows = []
+    for plat, nid, ts, text in raw:
+        r = post(plat, nid, f"https://x/{nid}", f"did:{nid}", "", ts, ts, text)
+        r = m.label(r)
+        for q in ("player:jordan doe", "team:knicks"):            # same post found by two searches
+            rows.append(dict(r, query=q, run_id=f"{plat}-{GAME['game_id']}"))
+    annotate(rows)
+    return pd.DataFrame([{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]).astype(str)
+
+
+def _windows(status="ok"):
+    return pd.DataFrame([window(f"{p}-{GAME['game_id']}", p, "q", "2025-01-10T00:30:00Z", GAME["tipoff_utc"], status, 1)
+                         for p in ("bluesky", "mastodon")]
+                        + [window(f"kalshi-{GAME['game_id']}", "kalshi", "KX", "2025-01-10T00:30:00Z", GAME["tipoff_utc"], "ok", 9)])
+
+
+def test_her_labels_reach_the_join_and_agree_with_the_analysis_rule():
+    soc = _posts()
+    assert set(soc[soc.post_id == "bluesky:a"].availability_claim) == {"out"}
+    assert set(soc[soc.post_id == "bluesky:a"].claim_player_id) == {"espn:1"}
+    cov = social_join.coverage(_windows())
+    assert cov == {GAME["game_id"]: {"bluesky": "complete", "mastodon": "complete"}}   # Kalshi ignored (market)
+    out = social_join.event_social(soc, cov, GAME["game_id"], "espn:1", -1, T_OFF)
+    t_soc = first_social(soc, "espn:1", -1, T_OFF - pd.Timedelta(hours=24), T_OFF + pd.Timedelta(minutes=30))
+    assert pd.Timestamp(out["first_observable_utc"]) == t_soc == pd.Timestamp("2025-01-10T20:00:00Z")
+    assert out["social_first"] is True and out["lead_minutes"] == 90.0
+    assert out["n_posts"] == 2            # a and b, each counted once although found by two queries
+    assert out["n_news_items"] == 1       # her cluster rule groups the repeat
+    assert out["first_platform"] == "bluesky"
+    assert "not first on the internet" in out["basis"]
+
+
+def test_uncovered_game_is_missing_not_zero_and_partial_coverage_is_flagged():
+    soc = _posts()
+    assert social_join.event_social(soc, {}, GAME["game_id"], "espn:1", -1, T_OFF)["missing"] == "not_collected"
+    cov = social_join.coverage(_windows("failed"))
+    assert cov[GAME["game_id"]] == {"bluesky": "partial", "mastodon": "partial"}
+
+
+def test_kalshi_home_series():
+    import export_v1
+    px = pd.DataFrame([{"venue": "kalshi", "game_id": "g", "outcome_team": "bos", "ts_utc": "2025-01-10T20:00:00Z", "price": "0.4"},
+                       {"venue": "polymarket", "game_id": "g", "outcome_team": "nyk", "ts_utc": "2025-01-10T20:00:00Z", "price": "0.9"}])
+    s = export_v1.kalshi_home(px, "g", "nyk")
+    assert list(s.round(3)) == [0.6]      # 1 - away, and Polymarket rows never mixed in

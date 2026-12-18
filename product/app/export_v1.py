@@ -27,12 +27,30 @@ import contract  # noqa: E402
 import export as v0  # noqa: E402  (locks, readers, wallet flow, moves)
 from categories import CATEGORIES, category_of  # noqa: E402
 from event_moves import direction, team_prices  # noqa: E402
+import social_join  # noqa: E402  (Misimi's social layer -> events)
 from pmsocial.config import TEAMS  # noqa: E402
 
 API_VERSION = "1.0.0"
 DATA = v0.DATA
 OUT = v0.SITE / "data" / "v1"
 POST_WINDOW = pd.Timedelta(minutes=30)
+
+
+def kalshi_home(prices: pd.DataFrame, game_id: str, home: str) -> pd.Series:
+    """Kalshi one-minute candle closes as P(home wins) (Misimi's collector, venue = kalshi).
+
+    Kalshi lists one market per team; the home team's market is used, else 1 - the away team's.
+    """
+    if not len(prices):
+        return pd.Series(dtype=float)
+    k = prices[(prices.venue == "kalshi") & (prices.game_id == game_id)]
+    if not len(k):
+        return pd.Series(dtype=float)
+    side = k[k.outcome_team == home]
+    p = side.price.astype(float) if len(side) else 1 - k.price.astype(float)
+    src = side if len(side) else k
+    out = pd.Series(p.to_numpy(), index=pd.to_datetime(src.ts_utc, utc=True)).sort_index()
+    return out[~out.index.duplicated(keep="last")]
 STALE = pd.Timedelta(minutes=30)
 MIN_N_RATE = 10  # player summaries below this n show "too few events"
 CATEGORY_TIMING = {c: "report_stamp" for c in CATEGORIES}
@@ -145,6 +163,7 @@ def main():
     prices = v0.read_all("market_prices")
     trades = v0.read_all("trades")
     social = v0.read_all("social_posts")
+    cov = social_join.coverage(v0.read_all("collection_windows"))
     ctx = {n: read_csv(DATA / "context" / f"{n}.csv") for n in ("sportsbook_lines", "officials", "starters", "schedule_context")}
     pub = read_csv(DATA / "raw" / "nba_injury_published.csv")
     now = pd.Timestamp.now(tz="UTC")
@@ -180,18 +199,10 @@ def main():
                "report_stamp_utc": stamp, "published_utc": published, "knowable_utc": knowable,
                "minutes_before_tip": round((tip - pd.Timestamp(stamp)).total_seconds() / 60) if tip is not None else None,
                "source_url": e.source_url,
-               "social": {"first_observable_utc": None, "lead_minutes": None, "n_posts": 0, "n_clusters": 0,
-                          "missing": missing("not_collected") if not len(social) else None}}
-        if len(social) and row["player_id"] and not row["initial_listing"]:
-            c = social[(social.claim_player_id == row["player_id"]) & (social.relevance_pass.str.lower() == "true")]
-            t = pd.to_datetime(c.observable_utc, utc=True)
-            toff = pd.Timestamp(stamp)
-            c = c[(t > toff - pd.Timedelta(hours=24)) & (t <= toff + POST_WINDOW)]
-            if len(c):
-                first = c.loc[pd.to_datetime(c.observable_utc, utc=True).idxmin()]
-                row["social"] = {"first_observable_utc": first.observable_utc,
-                                 "lead_minutes": round((toff - pd.Timestamp(first.observable_utc)).total_seconds() / 60, 1),
-                                 "n_posts": int(len(c)), "n_clusters": int(c.cluster_id.nunique()), "missing": None}
+               "social": social_join.event_social(
+                   social, cov, e.game_id, e.player_id if isinstance(e.player_id, str) else None,
+                   0 if str(e.is_initial_listing).lower() == "true" else direction(e.status_before, e.status_after),
+                   pd.Timestamp(stamp))}
         row["reaction"] = reaction(e, mv, prices, trades, tip)
         if locked:
             row["eligible_for_tests"] = {"value": None, "reasons": ["confirmatory season: shown after freeze"]}
@@ -233,12 +244,15 @@ def main():
         mine = rows_by_game.get(g.game_id, [])
         market = {"venue": "polymarket", "p_home_last": None, "p_home_last_utc": None, "missing": missing("no_market")}
         series = None
+        kseries = kalshi_home(prices, g.game_id, g.home) if g.game_id in px_games else pd.Series(dtype=float)
         if g.game_id in px_games:
             px = team_prices(prices, g.game_id, g.home)
             if len(px):
                 market = {"venue": "polymarket", "p_home_last": float(px.p_team.iloc[-1]),
                           "p_home_last_utc": utc(px.ts.iloc[-1]), "missing": None}
                 series = px
+        if len(kseries):
+            market["kalshi"] = {"p_home_last": round(float(kseries.iloc[-1]), 4), "p_home_last_utc": utc(kseries.index[-1])}
         ctxt = {}
         if len(sched):
             for side, team in (("home", g.home), ("away", g.away)):
@@ -250,7 +264,7 @@ def main():
                "phase": g.phase, "away": g.away, "home": g.home, "status": "final" if tip < now else "scheduled",
                "counts": {"changes": sum(not r["initial_listing"] for r in mine),
                           "initial_listings": sum(r["initial_listing"] for r in mine),
-                          "social_first": sum(1 for r in mine if (r["social"]["lead_minutes"] or 0) >= 10)},
+                          "social_first": sum(1 for r in mine if r["social"]["social_first"])},
                "market": market, "context": ctxt}
         by_season.setdefault(g.season, []).append(rec)
         detail = {"game": rec, "events": ev_by_game.get(g.game_id, []),
@@ -270,21 +284,23 @@ def main():
                                     "total": pd.to_numeric(ln.total, errors="coerce"),
                                     "timing_basis": "open and close only, no timestamps"}
         write(f"games/{g.game_id}.json", detail)
-        if series is not None:
+        if series is not None or len(kseries):
             if v0.locked_season(g.season):
                 write(f"games/{g.game_id}/prices.json", {"game_id": g.game_id, "outcome_team": g.home,
                                                           "missing": missing("locked_until_freeze")})
             else:
-                s = series.set_index("ts").p_team
-                late = s[s.index > tip - pd.Timedelta(hours=6)]
-                early = s[s.index <= tip - pd.Timedelta(hours=6)].resample("5min").last().dropna()
-                pts = [[utc(t), round(float(v), 4)] for t, v in pd.concat([early, late]).items()]
+                def thin(s):
+                    late = s[s.index > tip - pd.Timedelta(hours=6)]
+                    early = s[s.index <= tip - pd.Timedelta(hours=6)].resample("5min").last().dropna()
+                    return [[utc(t), round(float(v), 4)] for t, v in pd.concat([early, late]).items()]
+                pm = ({"resolution": "5min before tip-6h, then every trade", "source": "trade",
+                       "points": thin(series.set_index("ts").p_team)} if series is not None
+                      else {"missing": missing("no_market")})
+                ks = ({"resolution": "5min before tip-6h, then 1min candle closes", "source": "candle_close",
+                       "points": thin(kseries)} if len(kseries) else {"missing": missing("no_market")})
                 write(f"games/{g.game_id}/prices.json", {
                     "game_id": g.game_id, "outcome_team": g.home,
-                    "series": {"polymarket": {"resolution": "5min before tip-6h, 1min after", "source": "trade",
-                                              "points": pts},
-                               "kalshi": {"missing": missing("not_collected")}},
-                    "missing": None})
+                    "series": {"polymarket": pm, "kalshi": ks}, "missing": None})
     for season, recs in by_season.items():
         write(f"seasons/{season}/games.json", recs)
     upcoming = [r for recs in by_season.values() for r in recs
@@ -303,9 +319,9 @@ def main():
                     "current_team": cur.team.iloc[-1] if len(cur) else None, "active": bool(len(cur))})
         evs = ev_by_player.get(pid, [])
         changes = [r for r in evs if not r["initial_listing"]]
-        with_soc = [r for r in changes if r["social"]["missing"] is None]
+        with_soc = [r for r in changes if r["social"]["social_first"] is not None]
         if len(with_soc) >= MIN_N_RATE:
-            k = sum(1 for r in with_soc if (r["social"]["lead_minutes"] or 0) >= 10)
+            k = sum(1 for r in with_soc if r["social"]["social_first"])
             lo, hi = wilson(k, len(with_soc))
             sf = estimate(k / len(with_soc), [lo, hi], len(with_soc))
         else:
