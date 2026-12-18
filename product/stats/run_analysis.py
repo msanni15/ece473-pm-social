@@ -63,6 +63,20 @@ def check_lock(role: str) -> str | None:
     return cutoff
 
 
+def missing_social_months(games: pd.DataFrame, seasons, cutoff, platform: str = "bluesky") -> list[str]:
+    """Game months (local date) in the given seasons, up to the cutoff, with no imported social_posts shard.
+
+    H3 classifies an event as not social-first when no post is found, so a month whose posts were never imported
+    would be silently misclassified. The confirmatory run refuses to start until this list is empty.
+    """
+    g = games[games.season.isin(seasons)]
+    if cutoff:
+        g = g[g.game_date_local <= cutoff]
+    g = g[pd.to_datetime(g.tipoff_utc, utc=True) < pd.Timestamp.now(tz="UTC")]
+    have = {(f.parts[-2], f.name[:7]) for f in (DATA / "social_posts" / platform).glob("*/*.csv*")}
+    return sorted({f"{s}/{d[:7]}" for s, d in zip(g.season, g.game_date_local) if (s, d[:7]) not in have})
+
+
 def read_table(table: str) -> pd.DataFrame:
     files = sorted((DATA / table).rglob("*.csv.gz")) if (DATA / table).exists() else []
     return pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False, na_values=[""]) for f in files],
@@ -162,6 +176,9 @@ def main():
     a = ap.parse_args()
     cutoff = check_lock(a.role)
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
+    gaps = missing_social_months(games, SEASONS[a.role], cutoff)
+    if gaps and a.role == "confirmatory":
+        raise SystemExit(f"Refusing: social posts not imported for {gaps} (H3 would misclassify those events).")
     events, prices, social, trades = (read_table(t) for t in ("official_events", "market_prices", "social_posts", "trades"))
     social = social if len(social) else None
     e, drops = eligible(events, games, prices, build_minutes(), SEASONS[a.role], cutoff)

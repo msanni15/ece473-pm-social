@@ -111,6 +111,9 @@ def main():
     ap.add_argument("--cadence", type=int, default=None, help="minutes between candidate times (default: auto, 15 in the 15-minute era, else 60)")
     ap.add_argument("--interval", type=float, default=3.0, help="seconds between requests")
     ap.add_argument("--max-requests", type=int, default=None)
+    ap.add_argument("--oldest-first", action="store_true",
+                    help="walk candidates oldest first, so a second process can meet a newest-first run in the middle; "
+                         "files already on disk (from either process) are skipped at fetch time")
     a = ap.parse_args()
     games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
     now_et = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
@@ -118,7 +121,7 @@ def main():
     games = games[games.season.isin(a.seasons) & (games.game_date_local <= today)]
     # only report times already in the past (20 min grace for publication)
     names = [n for n in candidates(games, a.cadence) if name_time(n) <= now_et - pd.Timedelta(minutes=20)]
-    names = sorted(names, reverse=True)  # newest first
+    names = sorted(names, reverse=not a.oldest_first)  # newest first unless --oldest-first
     done = set(pd.read_csv(LOG)["query"].str.replace("pdf:", "")) if LOG.exists() else set()
     todo = [n for n in names if n not in done and not (PDF_DIR / f"{n}.pdf").exists()]
     print(f"{len(names)} candidate reports, {len(todo)} not yet attempted; ~{len(todo) * a.interval / 3600:.1f} h", flush=True)
@@ -144,6 +147,8 @@ def main():
                     raise Blocked("canary failed")
                 flush()  # results are written only after a canary confirms the server was still answering
                 print(f"  {i}/{len(todo)} tried, {found} reports found", flush=True)
+            if (PDF_DIR / f"{n}.pdf").exists():  # fetched meanwhile by a parallel run
+                continue
             body, last_mod = c.fetch(n)
             t = pd.Timestamp.now(tz="UTC").floor("s")
             now, end = t.strftime("%Y-%m-%dT%H:%M:%SZ"), (t + pd.Timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")

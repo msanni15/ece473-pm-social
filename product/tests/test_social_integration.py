@@ -73,3 +73,12 @@ def test_kalshi_home_series():
                        {"venue": "polymarket", "game_id": "g", "outcome_team": "nyk", "ts_utc": "2025-01-10T20:00:00Z", "price": "0.9"}])
     s = export_v1.kalshi_home(px, "g", "nyk")
     assert list(s.round(3)) == [0.6]      # 1 - away, and Polymarket rows never mixed in
+
+
+def test_windows_without_their_post_shard_are_not_coverage(tmp_path):
+    (tmp_path / "bluesky" / "2024-25").mkdir(parents=True)
+    (tmp_path / "bluesky" / "2024-25" / "2025-02.csv.gz").write_bytes(b"")
+    present = social_join.post_months(tmp_path)
+    assert present == {("bluesky", "2025-02")}
+    assert social_join.coverage(_windows(), present) == {}          # game is in 2025-01: posts not imported
+    assert social_join.coverage(_windows(), {("bluesky", "2025-01")}) == {GAME["game_id"]: {"bluesky": "complete"}}

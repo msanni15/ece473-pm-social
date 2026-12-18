@@ -25,17 +25,28 @@ SOCIAL_FIRST_MIN = pd.Timedelta(minutes=10)
 BASIS = "first seen on monitored social platforms (Bluesky, Mastodon); not first on the internet"
 
 
-def coverage(windows: pd.DataFrame) -> dict[str, dict[str, str]]:
+def post_months(social_root) -> set[tuple[str, str]]:
+    """{(platform, 'YYYY-MM')} for which a social_posts shard exists (Misimi's layout <platform>/<season>/<month>)."""
+    from pathlib import Path
+    root = Path(social_root)
+    return {(f.parts[-3], f.name[:7]) for f in root.glob("*/*/*.csv*")} if root.exists() else set()
+
+
+def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None = None) -> dict[str, dict[str, str]]:
     """{game_id: {platform: 'complete' | 'partial'}} from the tip-off runs ('<platform>-<game_id>').
 
     complete = every recorded window ok; partial = at least one failed or truncated window.
     Games with no run for a platform are absent from the inner dict (not collected).
+    posts_present: if given, a game counts only when the post shard for its month was imported as well
+    (windows without posts would otherwise read as "searched, nothing found").
     """
     if windows is None or not len(windows):
         return {}
     w = windows[windows.platform.isin(MONITORED)].copy()
     w = w[~w.run_id.str.contains("-preview-", regex=False)]
     w["game_id"] = [r[len(p) + 1:] for r, p in zip(w.run_id, w.platform)]
+    if posts_present is not None:
+        w = w[[(p, g[-10:-3]) in posts_present for p, g in zip(w.platform, w.game_id)]]
     out: dict[str, dict[str, str]] = {}
     for (gid, plat), g in w.groupby(["game_id", "platform"]):
         out.setdefault(gid, {})[plat] = "complete" if g.status.eq("ok").all() else "partial"

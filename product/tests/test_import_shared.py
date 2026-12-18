@@ -45,3 +45,9 @@ def test_end_to_end_flags_mismatch_and_missing(tmp_path):
     assert "1 checksum mismatch" in r.stdout and "listed in SHA256SUMS but not present: 1" in r.stdout
     assert (tmp_path / "data" / "market_prices" / "kalshi" / "2025-26" / "2025-11.csv").exists()
     assert not (tmp_path / "data" / "social_posts").exists()   # the mismatched file was not copied
+
+
+def test_subminute_client_clock_skew_is_not_flagged(tmp_path):
+    import pandas as pd
+    from import_shared import SKEW_TOLERANCE
+    assert SKEW_TOLERANCE == pd.Timedelta(seconds=60)

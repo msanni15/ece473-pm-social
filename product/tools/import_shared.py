@@ -32,6 +32,9 @@ DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
 TABLES = set(contract.SCHEMAS)
 
 
+SKEW_TOLERANCE = pd.Timedelta(seconds=60)
+
+
 def sha256(p: Path) -> str:
     h = hashlib.sha256()
     with open(p, "rb") as f:
@@ -86,9 +89,12 @@ def integrity(df: pd.DataFrame, table: str, games: pd.DataFrame, players: pd.Dat
                 issues.append(f"{n} excerpt(s) longer than 280 characters (privacy rule)")
         if {"observable_utc", "created_utc"} <= set(df.columns):
             o, c = pd.to_datetime(df.observable_utc, utc=True), pd.to_datetime(df.created_utc, utc=True)
-            n = int((o < c - pd.Timedelta(seconds=1)).sum())
+            # createdAt is author-claimed (client clock); indexedAt is the server's. Sub-minute skew is normal;
+            # timing always uses observable_utc, so this is a note, not an error.
+            n = int((o < c - SKEW_TOLERANCE).sum())
             if n:
-                issues.append(f"{n} post(s) observable before created (check indexedAt vs createdAt)")
+                issues.append(f"{n} post(s) observable more than {SKEW_TOLERANCE.seconds} s before their author-claimed "
+                              "creation time (client clock ahead; timing uses observable_utc)")
     if table == "collection_windows" and {"status", "n_items"} <= set(df.columns):
         n = int(((df.status == "failed") & df.n_items.notna() & (df.n_items.astype(str) != "")).sum())
         if n:

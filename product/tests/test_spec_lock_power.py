@@ -63,3 +63,15 @@ def test_one_and_two_sided_are_distinct():
         raise AssertionError
     except ValueError:
         pass
+
+
+def test_missing_social_months_listed(tmp_path, monkeypatch):
+    import pandas as pd
+    ra = importlib.import_module("run_analysis")
+    monkeypatch.setattr(ra, "DATA", tmp_path)
+    d = tmp_path / "social_posts" / "bluesky" / "2025-26"
+    d.mkdir(parents=True)
+    (d / "2025-10.csv.gz").write_bytes(b"")
+    games = pd.DataFrame({"season": ["2025-26"] * 3, "game_date_local": ["2025-10-22", "2025-11-02", "2026-12-01"],
+                          "tipoff_utc": ["2025-10-23T00:00:00Z", "2025-11-03T00:00:00Z", "2099-01-01T00:00:00Z"]})
+    assert ra.missing_social_months(games, ["2025-26"], None) == ["2025-26/2025-11"]   # future game ignored
