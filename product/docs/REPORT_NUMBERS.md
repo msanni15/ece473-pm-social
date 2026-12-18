@@ -9,15 +9,15 @@ For Alicia and Misimi, who write the report. A lookup table, not prose. Copied f
 | # | Quantity | Development 2024-25 (E) | Confirmatory, main (C) | Confirmatory, without the 202 holdout games (sensitivity) | Source |
 |---|---|---|---|---|---|
 | 1 | Eligible change events | 1,867 (18,414 report rows, 174 game days) | | | `results/<role>/summary.json` → eligibility |
-| 2 | H1: move in 30 min after the report | +0.40 pts [0.28, 0.53], n = 1,836, n_eff = 1,370, Holm p = 0.0003 | | | summary.json |
+| 2 | H1: move in 30 min after the report | +0.40 pts [0.28, 0.53], n = 1,836, n_eff = 1,370, Holm p < 0.001 | | | summary.json |
 | 3 | H1 label (spec §5) | significant; inside ±1 pt (small) | | | spec §5 line 125 |
-| 4 | H2: move before the report | +0.62 pts [0.47, 0.80], n = 1,822, n_eff = 1,128, Holm p = 0.0003 | | | summary.json |
+| 4 | H2: move before the report | +0.62 pts [0.47, 0.80], n = 1,822, n_eff = 1,128, Holm p < 0.001 | | | summary.json |
 | 5 | H2 label | significant; inside ±1 pt | | | spec §5 |
 | 6 | H1/H2 sensitivities (upload time, 10-min VWAP, game clustering, isolated, without earlier holdout) | H1 0.32–0.44; H2 0.54–0.63; every CI excludes 0 | | | summary.json |
 | 7 | Placebo: report 3 h earlier | H1 +0.07 [−0.01, 0.17]; H2 −0.02 [−0.08, 0.05] | | | summary.json |
 | 8 | Placebo: same team, no-change day | H1 −0.05 [−0.16, 0.06]; H2 −0.15 [−0.43, 0.05] | | | summary.json |
 
-Note: H1 and H2 both have Holm p = 0.0003, which looks like the smallest p a 10,000-draw bootstrap can give (about 1/10,000) times 3 for Holm. Check in summary.json. If it is the floor, write "p < 0.001", not an exact value.
+Note: checked. H1 and H2 one-sided p = 1/10,001, the floor of the 10,000-draw bootstrap (spec §5), so Holm = 3/10,001 ≈ 0.0003. Written as "p < 0.001", not an exact value.
 
 ## 2. Economic significance (statistical ≠ economic)
 
@@ -94,4 +94,4 @@ The 36% in row 13 is the same quantity as ablation A6 (row 31). Cite it once.
 | 50 | Answer-key hand check | ___ of 24 rows confirmed by each author | `key_hand_check.csv` |
 
 ## Wording to check in REPORT_STATUS before copying
-- The "Reading" line still says "most of the price adjustment happens before the official report". The two windows differ in length, so "more of the move came before the report than after (+0.62 vs +0.40 pts)" is safer.
+- Done: the "Reading" line in REPORT_STATUS now says "more of the move came before the report than in the 30 min after it (+0.62 vs +0.40 pts)".
