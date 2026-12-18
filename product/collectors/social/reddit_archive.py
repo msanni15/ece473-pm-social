@@ -65,9 +65,12 @@ class ArchiveClient:
             self._slot()
             try:
                 r = self.session.get(API, params=params, timeout=(10, 90))
-            except requests.RequestException:
+            except requests.RequestException as e:
+                print("archive network", type(e).__name__, params.get("subreddit"), flush=True)
                 time.sleep(5 * 2 ** attempt)
                 continue
+            if r.status_code != 200:
+                print("archive", r.status_code, params.get("subreddit"), params.get("after"), r.text[:80], flush=True)
             if r.status_code == 429:
                 reset = r.headers.get("X-RateLimit-Reset", "")
                 wait = int(reset) + 1 if reset.isdigit() else 60
