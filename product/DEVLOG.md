@@ -166,3 +166,21 @@ Each entry records what was done, what was found and what changed as a result, i
   - integrity checks: unknown or postponed game_ids, unknown players, excerpts over 280 characters, observable time before created time, failed windows with counts, prices outside [0, 1];
   - copies only files that pass. Tests: `tests/test_import_shared.py`.
 - **Daily workflow** (still inactive): installs `product/requirements.txt`, runs the context extractor and the v1 export, and lets the downloader choose the report cadence itself.
+
+**Development analysis, 2024-25 (EXPLORATORY; `results/development/summary.json`)**
+- **Eligibility funnel:**
+  - 4,706 status changes → 4,702 with a matched player → 4,033 not G League assignments → 1,878 rotation players (≥ 20 min) → 1,871 with a clear direction → 1,868 at least 30 min before tip → **1,821 with Polymarket**.
+- **H1, post-report move** (30 min): +0.42 pts [0.30, 0.55]; n = 1,791 on 172 dates; ICC 0.03; n_eff ≈ 1,383; Holm p = 0.0002; SD 2.05 pts.
+- **H2, pre-report move:** +0.62 pts [0.48, 0.80]; n = 1,780; n_eff ≈ 1,123; Holm p = 0.0002; SD 2.60 pts.
+- **Reading:** prices move the way the news implies, more before the report than after.
+  - Statistically clear; economically small. Both averages lie inside ±1 pt, below the median Roll implied spread (1.7 pts).
+- **Sensitivities:**
+  - VWAP: +0.43 / +0.56. Game clustering: same.
+  - Upload time: identical *because the upload-time backfill has not run yet* (not evidence).
+  - Without the earlier holdout games: identical *because none fall in 2024-25* (not evidence).
+- **Exploratory:** LP loss, 1,797 events: mean $80, median −$7.60, 36% positive.
+- **H3** not computable: no 2024-25 social data yet.
+- **Power, using the real σ** (σ_post = 2.05 pts, about 1,800 events, design effect 1.30, Holm-strictest α = .05/3, 80% power).
+  - H3 minimum detectable difference by social-first share: **0.75 pts at 5%, 0.55 at 10%, 0.41 at 20%, 0.36 at 30%**.
+  - But the whole average post-report move is 0.42 pts, so a realistic H3 effect is likely ≤ 0.4–0.5 pts. **H3 is adequately powered only if social sources come first in roughly ≥ 20% of events.** The 2024-25 social-first share decides this.
+  - Draft spec §6: the planning σ (2.5) is close to the real one (2.05–2.60), and the 620 figure was computed with σ = 5 (confirmed independently by Misimi). Not edited: needs Alicia's approval.
