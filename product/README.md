@@ -2,7 +2,7 @@
 
 Courtside is a pre-game ledger for NBA prediction markets. For every change in a player's official status (e.g. *Questionable → Out*), it records:
 - when the NBA's official injury report showed it;
-- when the social platforms we monitor (Bluesky, Mastodon, Reddit) first carried it. "First seen" means first on these platforms, not first on the internet: X/Twitter is not collected (spec Amendment 01 §E, Amendment 02);
+- when the social platforms we monitor (Bluesky, Mastodon, Reddit) first carried it. "First seen" means first on these platforms, not first on the internet: X/Twitter is not collected (spec §4, §4a);
 - how Polymarket's price and taker flow moved around those times;
 - what that cost the liquidity providers whose quotes were still resting.
 
@@ -26,7 +26,7 @@ It continues our ECE 473 research on Bluesky posts and Polymarket NBA prices. Th
 | `collectors/social/`, `social/` | Bluesky, Mastodon and Reddit collectors; player matching, status claims, repeat grouping | Misimi (`MISIMI_HANDOFF.md`) |
 | `ledger/` | official status changes, categories, rotation-player minutes, social join (`social_join.py`: Misimi's clusters → official events) | Alicia |
 | `stats/` | pre-registered analysis (frozen-spec lock), base rates | Alicia |
-| `spec/` | pre-registration draft, dated amendments (`AMENDMENT_01_…`); freezing writes `FROZEN.txt` | both |
+| `spec/` | pre-registration draft (consolidated Dec 18); freezing writes `FROZEN.txt`; any change after freezing goes in a dated addendum | both |
 | `eval/` | data report, market quality, gold labels, parser spot-check, ablations, controlled user comparison (`user_study/`) | both |
 | `app/` | `export_v1.py` (JSON API, freeze and privacy locks), `web/` (the app), `build_site.py` (privacy-gated deploy build) | Alicia |
 | `docs/` | frontend–backend contract, competitors, critique | both |
@@ -61,11 +61,11 @@ python -m pytest product/tests && python product/tests/browser_check.py     # un
 
 ## Status (Dec 18, 2026)
 - **Built:** collectors, ledger, social join, analysis, app (four modules), deploy build and tests.
-- **Spec:** draft plus Amendment 01 (approved Dec 18). Freezing and the single confirmatory run need Alicia's go-ahead.
+- **Spec:** one consolidated draft (Dec 18; not frozen). Freezing and the single confirmatory run need Alicia's go-ahead.
 - **Data imported:**
-  - **Bluesky 2025-26:** 4 of 9 months (the other 5 files exceed the Drive connector's 10 MB limit and need a manual download).
+  - **Bluesky 2025-26:** all 9 months (Oct–Jun).
   - **Kalshi:** 2025-26 and 2026-27.
-  - **Bluesky 2024-25** (development) is still being collected by Misimi.
-  - **Reddit:** added by Amendment 02; Misimi is collecting it (method and access basis to be logged).
+  - **Bluesky 2024-25** (development): on Drive, being imported.
+  - **Reddit:** Misimi is collecting 2024-25 to 2026-27 through the Arctic Shift search API (spec §4a).
 - **Official reports:** 2025-26 is still downloading. The confirmatory run refuses to start while any confirmatory month lacks social posts.
 - **Daily workflow:** written but inactive until the branch is merged and approved.

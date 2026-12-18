@@ -141,8 +141,15 @@ def main():
                 r["copied"] = "skipped: destination differs (use --force)"
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(path, dest)
-                r["copied"] = True
+                # copy to a temporary name, verify, then rename: an interrupted copy never leaves a partial shard
+                tmp = dest.with_name(dest.name + ".part")
+                shutil.copy2(path, tmp)
+                if sha256(tmp) != sha256(path):
+                    tmp.unlink()
+                    r["copied"] = "failed: copy did not match source"
+                else:
+                    os.replace(tmp, dest)
+                    r["copied"] = True
         report["files"][rel] = r
     out = DATA / "results" / f"import_{folder.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

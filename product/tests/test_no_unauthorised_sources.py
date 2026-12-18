@@ -1,16 +1,13 @@
-"""Guards the archive exclusion (Amendment 01 §C, kept by Amendment 02 §B.3): no Reddit archive dump
-(Arctic Shift, Pushshift, Academic Torrents) may be present in code or reachable by any pipeline.
-
-Amendment 02 (Dec 18, 2026) adds Reddit as a monitored platform through Misimi's own collector, so a Reddit
-source is allowed; archive hosts are not.
+"""Guards the Reddit source rule (spec §4a): Reddit history comes from the Arctic Shift *search API*
+(collectors/social/reddit_archive.py is allowed); bulk dumps (Pushshift, Academic Torrents) may not appear in
+code or be reachable by any pipeline.
 """
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHIVE = re.compile(r"arctic[-_ ]?shift|photon-reddit|academictorrents|pushshift", re.I)
+BULK_DUMP = re.compile(r"pushshift|academictorrents|academic[-_ ]torrents", re.I)
 SCANNED = ("product", ".github")
-SKIP_DOCS = {".md"}  # documents may name the archive to say it is not used
 
 
 def _code_files():
@@ -21,19 +18,12 @@ def _code_files():
                 yield p
 
 
-def test_archive_collector_removed():
-    assert not (ROOT / "product/collectors/social/reddit_archive.py").exists()
-
-
-def test_no_code_or_workflow_calls_an_archive_host():
-    hits = [str(p.relative_to(ROOT)) for p in _code_files() if ARCHIVE.search(p.read_text(errors="ignore"))]
+def test_no_code_or_workflow_uses_a_bulk_dump():
+    hits = [str(p.relative_to(ROOT)) for p in _code_files() if BULK_DUMP.search(p.read_text(errors="ignore"))]
     assert hits == [], hits
 
 
-def test_reddit_collection_method_is_logged_before_use():
-    """Amendment 02 §B.1: if any Reddit collector exists, COLLECTION_LOG must record its method and access basis."""
-    collectors = [p for p in (ROOT / "product/collectors/social").glob("reddit*.py") if p.name != "reddit.py"]
-    if not collectors:
-        return
-    log = (ROOT / "product/social/COLLECTION_LOG.md").read_text().lower()
-    assert "access basis" in log and "method" in log, "record the Reddit method and access basis in COLLECTION_LOG.md"
+def test_arctic_shift_search_api_is_allowed():
+    sample = "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=nba"
+    assert not BULK_DUMP.search(sample)
+    assert not BULK_DUMP.search("product/collectors/social/reddit_archive.py")

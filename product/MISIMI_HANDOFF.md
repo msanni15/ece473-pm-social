@@ -66,23 +66,20 @@ Don't touch `product/contract.py`. Propose contract changes to Alicia instead.
   - `observable_utc` = `indexedAt`; `query_type` = `player` or `team`.
 - **Done when:** a full month passes `contract.read`; a rerun adds no duplicates; there's a test where a failed request produces a `failed` window with empty `n_items`; volume is logged in COLLECTION_LOG.
 
-### T2. Reddit collector
-- **Access:** create a free "script" app at https://www.reddit.com/prefs/apps (yours or Alicia's).
-  - If Reddit asks for an API access request, apply as a non-commercial university research project and log the outcome.
-  - Credentials go in `.env`: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT="courtside-research/0.1 by u/<username>"`.
+### T2. Reddit collector (`product/collectors/social/reddit_archive.py`)
+- **Source (spec §4a, Dec 18, 2026):** historical posts for 2024-25 through 2026-27 come from the **Arctic Shift search API**, queried per subreddit and per game window. Bulk dumps (Pushshift, Academic Torrents) are not used; `tests/test_no_unauthorised_sources.py` fails if one appears in code.
 - **Subreddits** (check that each name resolves before collecting):
   - r/nba, r/fantasybball, r/sportsbook;
   - team subs: AtlantaHawks, bostonceltics, GoNets, CharlotteHornets, chicagobulls, clevelandcavs, Mavericks, denvernuggets, DetroitPistons, warriors, rockets, pacers, LAClippers, lakers, memphisgrizzlies, heat, MkeBucks, timberwolves, NOLAPelicans, NYKnicks, Thunder, OrlandoMagic, sixers, suns, ripcity, kings, NBASpurs, torontoraptors, UtahJazz, washingtonwizards.
-- **What to collect:**
-  - `/new` submissions for every subreddit;
-  - comments from posts that mention a rostered player together with an availability term, and from r/nba and team "Game Thread" / "Pre-game" posts.
-  - Stay under 100 requests per minute.
-- **Limit:** listings return only about the newest 1,000 items, so this runs **every 6 hours from now on**; it can't backfill. The schedule is a cron job locally for now; Alicia's session will move it to GitHub Actions.
-- **Reddit is in scope again (spec Amendment 02, Dec 18, 2026).** Use your new collector. Before its data enter any analysis:
-  - record the method and the **access basis** (why it is permitted) in `social/COLLECTION_LOG.md`; a test checks this;
-  - do not bypass access controls: no other logins, no rate-limit or block evasion, no private or deleted content;
-  - archive dumps (Arctic Shift, Pushshift, Academic Torrents) stay excluded, and a test fails if one returns;
-  - log every window in `collection_windows`.
+- **Same rules as Bluesky:**
+  - run posts through your existing matching, claims and dedup (`social/match.py`, `claims.py`, `dedup.py`);
+  - drop removed or deleted posts;
+  - if the archive captured a post more than 1 hour after it was created, keep only the title;
+  - log every query window in `collection_windows` (`ok`, `truncated` or `failed`); a month with no posts is "not collected", never "no report";
+  - be polite to the API (spacing between requests, back off on errors);
+  - author names and IDs never leave `data_private`.
+- **Shards:** `social_posts/reddit/<season>/<YYYY-MM>.csv.gz` and `collection_windows/reddit/...`, contract-valid, listed in `SHA256SUMS.txt` (keep each file under 10 MB if you can, so the Drive connector can fetch it).
+- **Write-up:** the method is disclosed in the report.
 - **Output fields:**
   - `observable_utc` = `created_utc`; `post_id` = `reddit:t3_<id>` or `reddit:t1_<id>`;
   - `query` = `<subreddit>/new` or `<subreddit>/comments/<id>`;

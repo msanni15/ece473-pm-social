@@ -185,8 +185,8 @@ Each entry records what was done, what was found and what changed as a result, i
   - But the whole average post-report move is 0.42 pts, so a realistic H3 effect is likely ≤ 0.4–0.5 pts. **H3 is adequately powered only if social sources come first in roughly ≥ 20% of events.** The 2024-25 social-first share decides this.
   - Draft spec §6: the planning σ (2.5) is close to the real one (2.05–2.60), and the 620 figure was computed with σ = 5 (confirmed independently by Misimi). Not edited: needs Alicia's approval.
 
-**Dec 18, 2026: Amendment 01, Misimi's social layer merged, Reddit decision**
-- **Spec amendment.** `spec/AMENDMENT_01_2026-12-18.md` is dated and approved by Alicia. The draft is unchanged.
+**Dec 18, 2026: spec corrections, Misimi's social layer merged, Reddit decision**
+- **Spec corrections** (power, 2023-24 exclusion, labels, social-first definition, Kalshi) approved by Alicia; later the same day folded into the draft (see the consolidation entry below).
   - **Corrects the §6 power figure.** §6's 620 was what σ = 5 gives; the stated inputs give 155.
   - **States every input to the revised calculation:**
     - test: one-sided, α = 0.05 and Holm-strictest α/3, 80% power;
@@ -197,12 +197,12 @@ Each entry records what was done, what was found and what changed as a result, i
   - **Documents the 2023-24 exclusion** with outcome-blind coverage criteria (disclosed as written after the coverage table) and the Reddit decision.
   - **Reproducible with code:** `stats/power.py`; tested by `tests/test_spec_lock_power.py`.
 - **Freeze lock.**
-  - **Bug:** `run_analysis.check_lock` hashed only the draft, so an amendment could have been edited after freezing without tripping the lock.
-  - **Fix:** `spec_hash()` now covers the draft plus all `AMENDMENT_*.md`. Regression test added.
+  - **Bug:** `run_analysis.check_lock` hashed only the draft, so a separate spec file could have been edited after freezing without tripping the lock.
+  - **Fix:** `spec_hash()` now covers the draft plus any dated addendum file. Regression test added.
   - **Consequence:** none yet, because nothing is frozen. FROZEN.txt must be written with `spec_hash()`.
 - **Labels.** The development figure and `evidence.json` now carry "Exploratory (development, 2024-25)". The confirmatory label is "Confirmatory (independent evaluation)".
 - **Merged `product/social-misimi`** (Bluesky, Mastodon, Kalshi collectors; claims, matching, duplicate rules). The trial merge had no conflicts and all tests passed (140 now).
-  - The branch contains `reddit_archive.py` and a commit titled "...(approved by Alicia)". **That approval was not given.** On Dec 18 Alicia decided not to use Arctic Shift (Amendment 01 §C). The code stays in Misimi's folder but is not run. No archive data are used.
+  - The branch contains `reddit_archive.py` and a commit titled "...(approved by Alicia)". **That approval was not given.** At that point Alicia had decided not to use Arctic Shift; the code was not run and no archive data were used. Later on Dec 18 Alicia and Misimi agreed to use the Arctic Shift search API (spec §4a, consolidation entry below).
 
 **Dec 18, 2026: integration of Misimi's code, Reddit removal, app v1, technical evaluation**
 - **Misimi's code merged and reused, not rebuilt:**
@@ -220,7 +220,7 @@ Each entry records what was done, what was found and what changed as a result, i
   - **Missing months read as zero:** collection windows imported without their month's post shard would have read as "searched, nothing found". Coverage now requires the shard.
   - **Confirmatory lock:** `run_analysis.py --role confirmatory` refuses to run while any confirmatory month lacks imported social posts.
   - **Importer false alarms:** it flagged sub-second client clock skew (Bluesky `createdAt` is client-set). It now flags only skew over 60 s. Timing uses `observable_utc` (indexedAt) throughout.
-- **Reddit archive:** `reddit_archive.py` and its test removed in a new commit (Amendment 01 §C). `tests/test_no_unauthorised_sources.py` fails if any archive host returns to code or workflows, or if a runner can select Reddit.
+- **Reddit archive:** `reddit_archive.py` and its test removed in a new commit (superseded later that day; see below). `tests/test_no_unauthorised_sources.py` fails if any archive host returns to code or workflows, or if a runner can select Reddit.
 - **Data imported from Drive** (SHA256SUMS verified, contract checks passed, 37 files):
   - Bluesky 2025-26: 4 of 9 post months (Oct, Apr, May, Jun) plus all 9 window months. Nov–Mar exceed the Drive connector's 10 MB limit and need a manual download.
   - Kalshi 2025-26 and 2026-27.
@@ -236,8 +236,8 @@ Each entry records what was done, what was found and what changed as a result, i
 - **User study:** `eval/user_study/` kit (seeded days, objective answer keys from the ledger, counterbalancing, scorer). No sessions run.
 - **Parallel 2025-26 report download** (`--oldest-first`) started next to the running newest-first job. Each skips files already on disk.
 
-**Dec 18, 2026: Amendment 02, Reddit back in scope (Alicia's decision)**
-- **What changed:** Misimi has a new Reddit collector. `spec/AMENDMENT_02_2026-12-18.md` adds Reddit as a monitored platform. Amendment 01 is kept unchanged on file.
+**Dec 18, 2026: Reddit back in scope (Alicia's decision)**
+- **What changed:** Misimi has a new Reddit collector. Reddit added as a monitored platform (now spec §4a).
 - **Conditions:**
   - the method and access basis are logged in COLLECTION_LOG (a test enforces this once a Reddit collector exists);
   - no bypassing access controls;
@@ -246,3 +246,10 @@ Each entry records what was done, what was found and what changed as a result, i
 - **H3 unchanged.** No H3 statistic has been computed in any season.
 - **Code updated for Reddit:** `social_join.MONITORED` and `BASIS`, and the app text and feed source filter.
 - **Removed:** the test that stopped a runner from selecting Reddit.
+
+**Dec 18, 2026: spec consolidated (agreed by Alicia and Misimi; the draft is not frozen)**
+- **Folded into `spec/PREREGISTRATION_DRAFT.md`:** the corrected power calculation (§6, one-sided, Holm α/3 rows, development σ and design effects, two-sided for reference); the H3 power-recompute rule; the 2023-24 exclusion with its coverage table and the disclosure that thresholds came after the table (§2); the exploratory/confirmatory labels (§7); "social-first = first on monitored platforms" (§4); Kalshi as market data (§4a).
+- **Reddit (§4a):** a monitored platform. History for 2024-25 to 2026-27 comes from the Arctic Shift search API, not bulk dumps. Same rules as Bluesky; the method is disclosed in the write-up.
+- **Separate spec files deleted** in a new commit (no history rewrite); they are no longer binding. Their text remains in git history.
+- **Tests:** `reddit_archive.py` and the Arctic Shift API host are allowed; Pushshift and Academic Torrents stay blocked.
+- **Importer:** copies now go to a `.part` file, are verified and then renamed. An interrupted import had left a 0-byte Kalshi shard (2026-01), which was removed and must be re-imported.

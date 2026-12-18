@@ -1,6 +1,6 @@
 # Courtside pre-registration (DRAFT, not frozen)
 
-**Status:** draft, revised Dec 17, 2026 after an internal critique (`docs/CRITIQUE.md`). No outcome in the confirmatory seasons has been computed.
+**Status:** draft, revised Dec 17, 2026 after an internal critique (`docs/CRITIQUE.md`), and consolidated Dec 18, 2026 (Alicia and Misimi): the power correction, the 2023-24 exclusion, the labelling rules, the social-first definition and the source list now live in this file. Earlier wording is in the git history. No outcome in the confirmatory seasons has been computed, and no H3 statistic has been computed in any season.
 - **Freezing:** this spec is frozen only when Alicia approves it. Its SHA-256 and the cutoff date then go in `spec/FROZEN.txt`, and `stats/run_analysis.py` refuses to run the confirmatory analysis otherwise, or a second time. Changes after freezing go in a dated addendum and are reported as deviations.
 - **What has been looked at so far:**
   - pipeline test output for 5 games from 2024-25 (development);
@@ -23,6 +23,20 @@ These are the pre-game, event-level versions of our in-game question about socia
 
 - **Split approved by Alicia** on Dec 17, 2026.
 - **Disclosure:** the confirmatory set includes the 202 games of our earlier in-game holdout, which were used for a different (in-game) question. Results are reported with and without them.
+
+**2023-24 is excluded** from both the primary analysis and development. The decision used market coverage only, with no price-move outcomes:
+
+| Criterion (outcome-blind) | Threshold | 2023-24 | 2024-25 |
+|---|---|---|---|
+| Games with a findable game market | most of the regular season | 308 of 1,230 (bundled "dailies" listings only) | 1,271 |
+| Games with any trade in the 48 h before tip-off | most games with a market | 77 | 1,265 |
+| Median trades in the last 2 h | at least 30 | 3 | 81 |
+| Share of games with a fresh price at tip-off (trade ≤ 30 min old) | at least 90% | 15% | 99% |
+
+- **Disclosure:** the thresholds were written after the coverage table above was produced. They were not written in advance.
+- **Use of 2023-24:** official-layer base rates only (no prices), labelled exploratory (§7).
+- **The confirmatory set is unchanged** by this exclusion. No 2023-24 data enter it.
+- **The earlier in-game holdout is unchanged.** Its 202 games were not rerun or modified. The 351 games evaluated in the earlier study are referred to as previously evaluated.
 
 ## 3. Unit: a change event
 An `official_events` row that passes every filter below. The number dropped at each step is reported.
@@ -53,6 +67,30 @@ An `official_events` row that passes every filter below. The number dropped at e
 - **post** = s·[p(T_off + 30 min) − p(T_off − 5 min)]
 - **social_first** = T_soc ≤ T_off − 10 min
 
+**Social-first means first on the platforms we monitor.**
+- An event is social-first when the earliest observed report on a **monitored** social platform (Bluesky, Mastodon, Reddit; sources in §4a) comes at least 10 minutes before the official stamp.
+- "Observed" means the post's `observable_utc` falls inside a window recorded in `collection_windows` with status `ok`. Months without collected posts for a platform are "not collected", never "no report".
+- It does not mean "first on the internet". X/Twitter, team and reporter websites, television and private channels are not monitored, and a report there may come earlier. The social-first share is therefore a lower bound.
+- Wording in every table, figure and app screen: "first seen on monitored social platforms". Never "first reported".
+
+## 4a. Sources
+**Social (monitored platforms)**
+- **Bluesky:** public search API (Misimi's collectors).
+- **Mastodon:** public instance APIs (Misimi's collectors).
+- **Reddit:** r/nba, the 30 team subreddits, r/fantasybball and r/sportsbook.
+  - Historical posts for 2024-25 through 2026-27 come from the **Arctic Shift search API** (per-subreddit, per-window queries). Bulk dumps (Pushshift, Academic Torrents) are not used.
+  - The method is disclosed in the write-up.
+- **Same rules as Bluesky** for every platform:
+  - Misimi's matching, claims and repeat grouping (`social/match.py`, `social/claims.py`, `social/dedup.py`), with no platform-specific treatment in H3;
+  - removed or deleted posts are dropped;
+  - if the archive captured a Reddit post more than 1 hour after it was created, only its title is used;
+  - every search or listing window is logged in `collection_windows` (`ok`, `truncated` or `failed`);
+  - author names and IDs are never exported; the app shows a link, a time, the claim and an excerpt of at most 280 characters.
+
+**Markets**
+- **Polymarket** trades are the price source for H1–H3.
+- **Kalshi is market data, not social.** It goes only to `market_prices` (venue `kalshi`) and its collection windows. It never enters `social_posts`, T_soc or the social-first flag, and it is used only in the exploratory cross-venue lead/lag analysis (§7). The collector lives under `collectors/market/`.
+
 ## 5. Confirmatory hypotheses (Holm across three, one-sided α = 0.05)
 | # | Claim | Statistic |
 |---|---|---|
@@ -75,7 +113,45 @@ An `official_events` row that passes every filter below. The number dropped at e
 **Equivalence:** a non-significant result is called "no meaningful effect" only if the 90% CI lies within ±1 percentage point. Otherwise it is "inconclusive".
 
 ## 6. Power
-For σ = 2.5 points per event and δ = 0.5 points (one-sided α = 0.05, 80% power), n_eff ≈ 620. The real σ comes from 2024-25 (`results/development/summary.json`) and replaces the guess before freezing.
+Reproducible: `python product/stats/power.py results/development/summary.json`. No confirmatory data enter these inputs.
+
+- An earlier version of this section gave n_eff ≈ 620 for σ = 2.5 and δ = 0.5 points. That was an arithmetic error: those inputs give 155, and 620 corresponds to σ = 5. Misimi Sanni found it independently.
+
+**Assumptions**
+- **Test:** one-sided, normal approximation, because H1–H3 are directional (§5): z_α = z(1 − α). Two-sided numbers are shown for reference only. The 95% CIs in §5 are two-sided percentile intervals, and the equivalence rule uses a two-sided 90% CI (= two one-sided tests at 5%).
+- **Significance:** α = 0.05. The strictest Holm step tests at α/3 ≈ 0.0167, so both levels are given.
+- **Power:** 80%. **Effect size:** δ = 0.5 percentage points of win probability per event.
+- **Variance** (per-event SD, 2024-25 development): post-report move σ = 2.05 pts; pre-report move σ = 2.60 pts. The planning value 2.5 and a conservative 4 are shown too.
+- **Dependence:** events cluster by date; deff = 1 + (m − 1)·ICC. Development: deff = 1.30 for the post move (ICC 0.031) and 1.58 for the pre move (ICC 0.063). Raw events = n_eff × deff.
+
+**H1 and H2 (one-sample means), one-sided**
+
+| σ (pts) | n_eff at α = 0.05 | n_eff at α/3 | Raw events at α/3, post-move deff 1.30 | Raw events at α/3, pre-move deff 1.58 |
+|---|---|---|---|---|
+| 2.05 (post, development) | 104 | 148 | 192 | — |
+| 2.50 (planning value) | 155 | 220 | 286 | 349 |
+| 2.60 (pre, development) | 167 | 238 | — | 378 |
+| 4.00 (conservative) | 396 | 564 | 731 | 894 |
+
+Reference, two-sided n_eff (not pre-registered): σ 2.05 → 132 / 176; 2.50 → 196 / 262; 2.60 → 212 / 283; 4.00 → 502 / 670 (α = 0.05 / α/3).
+
+**H3 (difference, social-first vs other events)**
+MDE = (z₁₋α/₃ + z₀.₈₀) · σ · √deff · √(1/(nq) + 1/(n(1 − q))), with q the social-first share. This ignores the stratum weights, so it is a slightly optimistic floor. Development inputs: σ = 2.05, n = 1,791, deff 1.30.
+
+| Social-first share q | 5% | 10% | 20% | 30% |
+|---|---|---|---|---|
+| MDE (pts), one-sided (pre-registered) | 0.75 | 0.55 | 0.41 | 0.36 |
+| MDE (pts), two-sided (reference) | 0.82 | 0.60 | 0.45 | 0.39 |
+
+- **H1 and H2** are adequately powered if the confirmatory sets contain roughly 200–400 eligible events with prices.
+- **H3 depends on q.** The development mean post move is 0.42 pts, so a realistic H3 difference is at most of that order, detectable only if q is about 20% or more.
+
+**Rules for recomputing H3 power (binding)**
+1. **Recompute once,** when the 2024-25 social layer (all monitored platforms) is complete, using the 2024-25 social-first share q.
+2. **No confirmatory data in the power inputs.** The only confirmatory-season quantity allowed is a count of eligible events, from timestamps only, never prices.
+3. **H3 is fixed.** Hypothesis, statistic, strata, eligibility, windows and its place in the Holm family do not change, whatever the recomputed power.
+4. **Underpowered H3 is still reported.** If the recomputed MDE exceeds 0.5 pts, H3 is still run once and reported in full; a non-significant result is "inconclusive (underpowered)", not "no effect". The TOST rule in §5 still applies.
+5. **No sample selection.** The sample is never restricted (by platform, period, team or source) to raise power or significance.
 
 ## 7. Exploratory (labelled as such; BH within each family; never promoted)
 - **Liquidity providers' loss (Ch 5–7).** For taker trades in (T_start, T_off) on the event's market:
@@ -88,6 +164,11 @@ For σ = 2.5 points per event and δ = 0.5 points (one-sided α = 0.05, 80% powe
 - **Subgroups:** stars (≥ 30 minutes), back-to-backs, playoffs.
 - **Official-layer base rates, 2020 onwards** (no prices).
 
+**Exploratory vs confirmatory labels**
+- Every 2024-25 statistic is exploratory, including the development results (H1 +0.42 pts [0.30, 0.55]; H2 +0.62 pts [0.48, 0.80]; liquidity-provider loss; spread). Tables and figures carry "Exploratory (development, 2024-25)".
+- Confirmatory results come only from the single run on 2025-26 and 2026-27 after freezing, labelled "Confirmatory (independent evaluation)".
+- The two are never pooled, and never presented as if one replicated the other unless both labels are shown.
+
 ## 8. Sensitivity analyses
 1. **T_off = the server's upload time** (`Last-Modified`), when it falls within 0–60 minutes after the stamp.
 2. **10-minute VWAP** instead of the last trade.
@@ -95,8 +176,8 @@ For σ = 2.5 points per event and δ = 0.5 points (one-sided α = 0.05, 80% powe
 4. **Without the 202 earlier holdout games.**
 
 ## 9. Known limitations (stated in every write-up)
-- **X/Twitter is not collected,** because there is no free or permitted access. Most NBA news breaks there. "Social first" therefore means *first on the free platforms we collect*, not first anywhere, and H3 is biased toward the null.
-- **Reddit history** is only collected from Dec 2026 onwards, unless archive use is approved. H3 in 2025-26 rests mainly on Bluesky.
+- **X/Twitter is not collected,** because there is no free or permitted access. Most NBA news breaks there. "Social first" therefore means *first on the platforms we monitor*, not first anywhere, and H3 is biased toward the null.
+- **Reddit comes from a third-party archive's search API** (Arctic Shift). Removed posts are dropped and late-captured posts keep only their title, so the earliest Reddit report is occasionally missed. Coverage is reported per season and platform (`results/DATA_QUALITY_REPORT.md` §5).
 - **The report stamp may come before public availability.** Covered by sensitivity 1.
 - **Trade-based prices are noisy in thin markets.** Only games with Polymarket markets are studied, and these skew toward high-profile games.
 - **No real users were studied.** Usefulness is argued from measured adverse-selection costs and a stand-in-user workflow comparison, not from observed adoption.

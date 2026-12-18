@@ -179,7 +179,7 @@ def main():
            "\nTiming: officials are posted at 9 a.m. ET by league practice (not observed); starters are a post-game label "
            "(announcement time unknown); sportsbook lines have open/close only, no timestamps. ESPN's news and "
            "injury blocks are current-only and excluded.",
-           "\n## 5. Monitored social platforms (Misimi's collectors; Reddit not collected, Amendment 01 C)", t(pd.DataFrame(srow)),
+           "\n## 5. Monitored social platforms (Misimi's collectors; Reddit via Arctic Shift search API, spec §4a)", t(pd.DataFrame(srow)),
            "\n## 6. Sufficiency (planning)", t(pd.DataFrame(suff)),
            f"\nn_eff needed = ((z_0.95 + z_0.80) × σ / δ)², σ = {PLAN_SIGMA} points (planning guess). Usable "
            "status changes per season are in section 3; n_eff after clustering is smaller than n."]

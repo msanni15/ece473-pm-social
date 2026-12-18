@@ -54,11 +54,11 @@ flowchart TB
 | Design choice | Where it is justified |
 |---|---|
 | Pre-registered windows, one-sided tests, Holm, date clustering, TOST | `spec/PREREGISTRATION_DRAFT.md` §4–5 |
-| Power: corrected numbers, one- vs two-sided | `spec/AMENDMENT_01_2026-12-18.md` §A |
-| Development and confirmatory split; 2023-24 excluded | Amendment 01 §B; `results/DATA_QUALITY_REPORT.md` §3 |
-| "Social-first" = first on *monitored* platforms | Amendment 01 §E |
-| Kalshi is market data, not social | Amendment 01 §F |
-| Reddit not used (not authorised) | Amendment 01 §C |
+| Power: corrected numbers, one- vs two-sided; H3 recompute rule | `spec/PREREGISTRATION_DRAFT.md` §6 |
+| Development and confirmatory split; 2023-24 excluded | spec §2; `results/DATA_QUALITY_REPORT.md` §3 |
+| "Social-first" = first on *monitored* platforms | spec §4 |
+| Kalshi is market data, not social | spec §4a |
+| Reddit sources: Arctic Shift search API, no bulk dumps (disclose the method) | spec §4a, §9 |
 | No-server static architecture | `docs/FRONTEND_INTEGRATION.md` §1 |
 
 ## 3. Evaluation and results
