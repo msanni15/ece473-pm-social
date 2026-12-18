@@ -1,8 +1,8 @@
-"""Guards Amendment 01 §C: no Reddit archive collector may be present or reachable by any pipeline.
+"""Guards the archive exclusion (Amendment 01 §C, kept by Amendment 02 §B.3): no Reddit archive dump
+(Arctic Shift, Pushshift, Academic Torrents) may be present in code or reachable by any pipeline.
 
-Alicia decided on Dec 18, 2026 not to use Arctic Shift / Academic Torrents (Reddit for Researchers is Reddit's
-authorised academic route). The collector was removed in a new commit; this test fails if it, or any call to an
-archive host, comes back, or if a runner or workflow is wired to collect Reddit.
+Amendment 02 (Dec 18, 2026) adds Reddit as a monitored platform through Misimi's own collector, so a Reddit
+source is allowed; archive hosts are not.
 """
 import re
 from pathlib import Path
@@ -30,11 +30,10 @@ def test_no_code_or_workflow_calls_an_archive_host():
     assert hits == [], hits
 
 
-def test_runner_cannot_select_reddit():
-    from product.collectors.social import run_shards
-    src = Path(run_shards.__file__).read_text()
-    choices = re.search(r'"--source", choices=\[([^\]]*)\]', src).group(1)
-    assert "reddit" not in choices
-    for wf in (ROOT / ".github/workflows").glob("*.yml"):
-        live = "\n".join(l for l in wf.read_text().splitlines() if not l.strip().startswith("#"))
-        assert not re.search(r"reddit", live, re.I), wf.name
+def test_reddit_collection_method_is_logged_before_use():
+    """Amendment 02 §B.1: if any Reddit collector exists, COLLECTION_LOG must record its method and access basis."""
+    collectors = [p for p in (ROOT / "product/collectors/social").glob("reddit*.py") if p.name != "reddit.py"]
+    if not collectors:
+        return
+    log = (ROOT / "product/social/COLLECTION_LOG.md").read_text().lower()
+    assert "access basis" in log and "method" in log, "record the Reddit method and access basis in COLLECTION_LOG.md"

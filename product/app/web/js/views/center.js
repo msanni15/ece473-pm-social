@@ -29,7 +29,7 @@ export async function center({ params, state }) {
   const html = `
   <h1>${esc(dayET(date + "T17:00:00Z"))}</h1>
   <p class="lede">Every game's win probability and the availability news around it: official NBA injury-report changes,
-  and reports first seen on the social platforms we monitor (Bluesky, Mastodon). ${state.asOf ? `<b>Replay:</b> showing only what was knowable at ${esc(timeET(state.asOf.toISOString()))}.` : ""}</p>
+  and reports first seen on the social platforms we monitor (Bluesky, Mastodon, Reddit). ${state.asOf ? `<b>Replay:</b> showing only what was knowable at ${esc(timeET(state.asOf.toISOString()))}.` : ""}</p>
   <div class="filters" role="group" aria-label="Filters">
     <a class="btn" href="${link("/", { date: shift(date, -1), ...(team ? { team } : {}) })}">← Previous day</a>
     <label for="d">Date</label><input id="d" type="date" value="${date}">

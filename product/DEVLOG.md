@@ -235,3 +235,14 @@ Each entry records what was done, what was found and what changed as a result, i
   - `build_site.py` privacy gate (tests included).
 - **User study:** `eval/user_study/` kit (seeded days, objective answer keys from the ledger, counterbalancing, scorer). No sessions run.
 - **Parallel 2025-26 report download** (`--oldest-first`) started next to the running newest-first job. Each skips files already on disk.
+
+**Dec 18, 2026: Amendment 02, Reddit back in scope (Alicia's decision)**
+- **What changed:** Misimi has a new Reddit collector. `spec/AMENDMENT_02_2026-12-18.md` adds Reddit as a monitored platform. Amendment 01 is kept unchanged on file.
+- **Conditions:**
+  - the method and access basis are logged in COLLECTION_LOG (a test enforces this once a Reddit collector exists);
+  - no bypassing access controls;
+  - archive dumps stay banned (test kept);
+  - author names and IDs are never exported.
+- **H3 unchanged.** No H3 statistic has been computed in any season.
+- **Code updated for Reddit:** `social_join.MONITORED` and `BASIS`, and the app text and feed source filter.
+- **Removed:** the test that stopped a runner from selecting Reddit.

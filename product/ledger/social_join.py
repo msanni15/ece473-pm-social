@@ -4,7 +4,7 @@ Reuses, rather than re-implements:
 - her matching / claims / de-duplication outputs (claim_player_id, availability_claim, relevance_pass, cluster_id);
 - the analysis's own T_soc rule, stats/event_moves.first_social, so the app and the tests agree exactly.
 
-Definitions (spec Amendment 01 §E):
+Definitions (spec Amendment 01 §E, platform list per Amendment 02):
 - "social-first" = the earliest observed report on the *monitored* social platforms is >= 10 min before the
   official stamp. It is not "first on the internet".
 - Kalshi is a market source (§F): its collection windows are ignored here.
@@ -18,11 +18,11 @@ import pandas as pd
 
 from event_moves import SCALE, first_social
 
-MONITORED = ("bluesky", "mastodon")          # Reddit only once authorised (Amendment 01 §C)
+MONITORED = ("bluesky", "mastodon", "reddit")  # Amendment 02: Reddit added (conditions in §B)
 SOCIAL_LOOKBACK = pd.Timedelta(hours=24)
 POST_WINDOW = pd.Timedelta(minutes=30)
 SOCIAL_FIRST_MIN = pd.Timedelta(minutes=10)
-BASIS = "first seen on monitored social platforms (Bluesky, Mastodon); not first on the internet"
+BASIS = "first seen on monitored social platforms (Bluesky, Mastodon, Reddit); not first on the internet"
 
 
 def post_months(social_root) -> set[tuple[str, str]]:
