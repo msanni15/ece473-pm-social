@@ -80,9 +80,15 @@ def normalize(name: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# COVID-era seasons ran outside October-June: the 2019-20 restart (bubble) ended Oct 11, 2020 and
+# 2020-21 ran Dec 22, 2020 - Jul 20, 2021.
+SEASON_SPAN = {"2019-20": ("2019-10-01", "2020-10-15"), "2020-21": ("2020-12-01", "2021-07-25")}
+
+
 def season_dates(season: str) -> pd.DatetimeIndex:
     y = int(season[:4])
-    return pd.date_range(f"{y}-10-01", f"{y + 1}-06-30", freq="D")
+    lo, hi = SEASON_SPAN.get(season, (f"{y}-10-01", f"{y + 1}-06-30"))
+    return pd.date_range(lo, hi, freq="D")
 
 
 def phase_of(ev: dict) -> str | None:
@@ -225,9 +231,11 @@ def main():
         old_g = pd.read_csv(OUT / "games.csv", dtype=str)
         old_g = old_g[~old_g.season.isin(args.seasons)]
         games = pd.concat([old_g, games], ignore_index=True).sort_values("tipoff_utc")
-        first = games[games.season.isin(args.seasons)].game_date_local.min()
+        rebuilt = games[games.season.isin(args.seasons)].game_date_local
+        first, last = rebuilt.min(), rebuilt.max()
         old_p = pd.read_csv(OUT / "players.csv", dtype=str)
-        old_p = old_p[old_p.valid_to.notna() & (old_p.valid_to < first)]
+        # keep spells entirely outside the rebuilt date range (before it, or starting after it)
+        old_p = old_p[(old_p.valid_to.notna() & (old_p.valid_to < first)) | (old_p.valid_from > last)]
         players = pd.concat([old_p, players], ignore_index=True).drop_duplicates(["player_id", "team", "valid_from"])
     for df, table in ((games, "games"), (players, "players")):
         errs = contract.validate(df.astype(object).where(df.notna(), None), table)

@@ -46,3 +46,11 @@ Each entry records what was done, what was found and what changed as a result, i
   - Partial runs overwrote season files. They now merge on the contract key; tested.
   - Rebuilding the current season's schedule dropped older seasons. It now merges.
 - `.github/workflows/courtside-daily.yml` is written but inactive: scheduled workflows run only from `main`. Turning it on, and publishing to Pages, need Alicia's approval.
+
+**Analysis runner, base rates, 2020 onwards**
+- `stats/run_analysis.py`: H1–H3 with date-cluster bootstrap, n_eff, MDE, ±1-point equivalence and Holm. The confirmatory role refuses unless `spec/FROZEN.txt` exists, the spec hash matches, and it hasn't been run before (checked: it refuses now).
+- `stats/base_rates.py`: descriptive official-layer rates by season (Questionable → Out, change and reversal rates, lateness). No prices, so it's independent of the tests. Shown on the Evidence page.
+- Reference build extended to 2019-20 through 2023-24, for the 2020-onwards official layer:
+  - **Fixed before use:** season date ranges assumed October–June, which would have missed the 2020 bubble (to Oct 11, 2020) and the 2020-21 season (Dec 2020 – Jul 2021).
+  - **Fixed before use:** merging the rebuilt older seasons would have dropped newer roster spells.
+- Downloader bug: the attempts log was read with `.query`, which is a pandas method; it's now read as `["query"]`. The 2024-25 reports are fetched first, so the development analysis can run sooner.

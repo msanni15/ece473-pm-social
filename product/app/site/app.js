@@ -172,15 +172,28 @@ function viewPlayer(id) {
     <table><thead><tr><th>Official report</th><th>Player</th><th>Change</th><th>Social</th><th class="num">Before</th><th class="num">After</th></tr></thead><tbody>${ledgerRows(ev)}</tbody></table>`;
 }
 
+function baseRatesTable() {
+  if (!S.base) return "";
+  const ci = (t) => (t && t[0] != null ? `${Math.round(t[0] * 100)}% <span class="muted">(${Math.round(t[1] * 100)}–${Math.round(t[2] * 100)})</span>` : "–");
+  const rows = Object.entries(S.base.by_season).sort().map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.games.toLocaleString()}</td>
+    <td class="num">${ci(v.questionable_to_out)}</td><td class="num">${ci(v.questionable_to_playing_status)}</td><td class="num">${ci(v.share_with_a_change)}</td>
+    <td class="num">${ci(v.reversal_rate_among_changed)}</td><td class="num">${v.median_min_before_tip_of_last_change == null ? "–" : Math.round(v.median_min_before_tip_of_last_change) + " min"}</td>
+    <td class="num">${ci(v.share_last_change_within_90min)}</td></tr>`).join("");
+  return `<h2>Official injury reports: base rates by season</h2>
+    <p class="lede">From the NBA's own reports (no prices involved). How often a Questionable player ends up out, and how late the final change comes: the window in which market makers carry stale quotes.</p>
+    <table><thead><tr><th>Season</th><th class="num">Games</th><th class="num">Questionable → Out</th><th class="num">Questionable → plays*</th><th class="num">Listings that change</th><th class="num">Reversals (of changed)</th><th class="num">Last change before tip (median)</th><th class="num">Last change ≤90 min before tip</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">*Available, probable or dropped from the report. 95% Wilson intervals in brackets; they treat listings as independent and so understate uncertainty. ${esc(S.base.note || "")}</p>`;
+}
+
 function viewEvidence() {
   const ev = S.evidence;
   const head = `<h1>Evidence</h1><p class="lede">What the data can and cannot support. Every estimate is shown with its sample size, effective sample size (after correlation between events on the same date), 95% interval and the smallest effect it could have detected.</p>`;
   const lock = !S.meta.frozen ? `<div class="note"><b>Pre-registered test not run yet.</b> Confirmatory seasons (${(S.meta.confirmatory_seasons || []).join(", ")}) stay hidden until the analysis plan is frozen; it is then run once. Development-season (2024-25) numbers below are exploratory.</div>` : "";
-  if (!ev) return head + lock + '<p class="muted">No evidence file yet (run product/stats).</p>';
+  if (!ev) return head + lock + '<p class="muted">No price-based evidence yet (run product/stats/run_analysis.py).</p>' + baseRatesTable();
   const rows = ev.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.tier)}</td><td class="num">${pp(r.estimate)}</td><td class="num">${pp(r.lo)} to ${pp(r.hi)}</td>
     <td class="num">${r.n} / ${r.n_eff == null ? "–" : Math.round(r.n_eff)}</td><td class="num">${pp(r.mde)}</td><td>${esc(r.verdict)}</td></tr>`).join("");
   return head + lock + `<table><thead><tr><th>Quantity</th><th>Tier</th><th class="num">Estimate</th><th class="num">95% CI</th><th class="num">n / n_eff</th><th class="num">MDE</th><th>Reading</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted">${esc(ev.note || "")}</p>`;
+    <p class="muted">${esc(ev.note || "")}</p>` + baseRatesTable();
 }
 
 function viewSources() {
@@ -232,6 +245,7 @@ async function init() {
   try {
     [S.meta, S.games, S.events, S.posts] = await Promise.all(["meta", "games", "events", "posts"].map((n) => getJSON(`data/${n}.json`)));
     try { S.evidence = await getJSON("data/evidence.json"); } catch { S.evidence = null; }
+    try { S.base = await getJSON("data/base_rates.json"); } catch { S.base = null; }
   } catch (err) {
     $("#view").innerHTML = `<p>Could not load data (${esc(err.message)}). Run <code>python product/app/export.py</code> first.</p>`;
     return;

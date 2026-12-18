@@ -102,7 +102,7 @@ def main():
     # only report times already in the past (20 min grace for publication)
     names = [n for n in candidates(games, a.cadence) if name_time(n) <= now_et - pd.Timedelta(minutes=20)]
     names = sorted(names, reverse=True)  # newest first
-    done = set(pd.read_csv(LOG).query.str.replace("pdf:", "")) if LOG.exists() else set()
+    done = set(pd.read_csv(LOG)["query"].str.replace("pdf:", "")) if LOG.exists() else set()
     todo = [n for n in names if n not in done and not (PDF_DIR / f"{n}.pdf").exists()]
     print(f"{len(names)} candidate reports, {len(todo)} not yet attempted; ~{len(todo) * a.interval / 3600:.1f} h", flush=True)
     c = Client(a.interval)
