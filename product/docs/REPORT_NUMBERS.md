@@ -100,5 +100,7 @@ The 36% in row 13 is the same quantity as ablation A6 (row 31). Cite it once.
 | 49 | User study | sessions run: ___ (pilot if n < 8; every individual value) | `$COURTSIDE_DATA/eval/user_study/results.csv` |
 | 50 | Answer-key hand check | ___ of 24 rows confirmed by each author | `key_hand_check.csv` |
 
+**Limit for row 50:** the T2 and T3 checks use independent sources (the official PDFs and the original posts). The T4 check ("mostly before or after the report") uses the same Polymarket price data the key was built from, so it confirms the key reads that data correctly, not that the data are right. Say so when reporting the hand-check.
+
 ## Wording to check in REPORT_STATUS before copying
 - Done: the "Reading" line in REPORT_STATUS reports both moves and the pre − post contrast with its CI (development +0.22 [0.00, 0.44]), not "most" or "more".
