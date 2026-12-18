@@ -33,6 +33,8 @@ export async function lab() {
       <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:baseline"><h3>${esc(t.id.split("_")[0])}</h3>${tierChip(t.tier)}</div>
       <p>${esc(Q[t.id] || t.question || "")}</p>
       <p>${estimateHTML(e, (v) => pts(v, 2))}</p>
+      ${t.n_social_first != null ? `<p class="small muted">${nfmt(t.n_social_first)} social-first vs ${nfmt(t.n_other)} other events</p>` : ""}
+      <p class="small muted">${esc(t.label || "")}</p>
       ${ciBar(e)}
       <table class="small"><tbody>
         <tr><td>Statistical: Holm-adjusted one-sided p</td><td class="num">${esc(sig)}</td></tr>
@@ -64,7 +66,7 @@ export async function lab() {
       <b>Exploratory</b> results come from the 2024-25 development season, where rules were tuned. <b>Confirmatory</b>
       results come from one pre-registered run on 2025-26 and 2026-27 and are shown only after the specification is frozen.
       The two are never pooled.</p>
-    ${ev?.spec?.frozen ? "" : `<p class="note locked">Specification not frozen yet: confirmatory results are hidden. Showing exploratory development results only.</p>`}
+    ${ev?.spec?.frozen ? ((ev.tests || []).some((t) => t.tier === "confirmatory") ? "" : `<p class="note">Specification frozen; the single confirmatory run has not finished. Showing exploratory development results only.</p>`) : `<p class="note locked">Specification not frozen yet: confirmatory results are hidden. Showing exploratory development results only.</p>`}
     <section class="section"><header><h2>Pre-registered questions</h2><span class="muted small">moves in probability points, signed so + = the direction the news implies</span></header>
       <div class="grid games">${tests || `<div class="empty">Development analysis not run yet.</div>`}</div>
       <p class="small muted">Statistical significance and economic size are separate: a move can be reliably above zero and still smaller than the cost of trading on it.</p>

@@ -394,17 +394,26 @@ def main():
         write("stats/base_rates.json", out)
     ev_path = DATA / "results" / "development" / "summary.json"
     tests = []
+    # confirmatory first (shown only once the spec is frozen and the single run exists), then development
+    roles = [("confirmatory", "confirmatory", "Confirmatory (2025-26 + 2026-27, pre-registered, run once)")] if v0.FROZEN else []
+    roles.append(("development", "exploratory", "Exploratory (development, 2024-25)"))
     if ev_path.exists():
         sm = json.loads(ev_path.read_text())
-        for h in ("H1_post", "H2_pre", "H3_post_diff"):
-            r = sm.get(h) or {}
-            n = r.get("n") or 0
-            tests.append({"id": h, "tier": "exploratory", "label": "Exploratory (development, 2024-25)", "seasons": sm.get("seasons"),
-                          "estimate": estimate(r.get("estimate"), r.get("ci95"), n, unit="probability",
-                                               method="date-cluster bootstrap", tier="exploratory",
-                                               miss=None if n else missing("insufficient_data")),
-                          "p_one_sided": r.get("p_one_sided"), "p_holm": (sm.get("holm") or {}).get(h),
-                          "mde": r.get("mde")})
+        for role, tier, label in roles:
+            path = DATA / "results" / role / "summary.json"
+            if not path.exists():
+                continue
+            rs = json.loads(path.read_text())
+            for h in ("H1_post", "H2_pre", "H3_post_diff"):
+                r = rs.get(h) or {}
+                # H3 is a difference of two groups: its n is both groups together
+                n = r.get("n") or ((r.get("n_social_first") or 0) + (r.get("n_other") or 0))
+                tests.append({"id": h, "tier": tier, "label": label, "seasons": rs.get("seasons"),
+                              "estimate": estimate(r.get("estimate"), r.get("ci95"), n, unit="probability",
+                                                   method="date-cluster bootstrap", tier=tier,
+                                                   miss=None if n else missing("insufficient_data")),
+                              "p_one_sided": r.get("p_one_sided"), "p_holm": (rs.get("holm") or {}).get(h),
+                              "mde": r.get("mde"), "n_social_first": r.get("n_social_first"), "n_other": r.get("n_other")})
         write("stats/evidence.json", {"spec": {"frozen": v0.FROZEN}, "tests": tests,
                                       "eligibility_funnel": [{"step": k, "n": v} for k, v in (sm.get("eligibility") or {}).items()],
                                       "sensitivities": sm.get("sensitivities")})
