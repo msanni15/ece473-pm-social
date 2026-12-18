@@ -39,3 +39,9 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Kalshi offline check: 2025-26 has both team markets for 1,320 of 1,326 games (99.5%). 2026-27 to date has 398 of 399 (99.7%). 2024-25 has data only from April 2025 (Kalshi did not list KXNBAGAME earlier), so October to March 2024-25 have no market data. All saved Kalshi windows are ok. None failed or were truncated.
 - Mastodon prefetch stopped after 133 ok searches and 1 failed request (RetryError on repeated HTTP 429). Requests are now spaced to stay under mastodon.social's 300-per-5-minute quota and wait for the server's reset time. A 429 now stops the run with no retries.
 - Failed windows (social and Kalshi) are now retried on the next run and replaced in place, so a transient outage no longer leaves a permanent gap. Windows that fail again are still recorded as failed with an empty n_items.
+
+2026-12-17 (night) · reference files replaced · first Drive upload
+
+- Uploaded finished shards to Drive `courtside/social/` and `courtside/market/kalshi/` with a SHA256SUMS.txt: Bluesky for October 2025 to March 2026, and every Kalshi month. All 54 files verified after copying.
+- Alicia replaced `courtside/reference/` with files covering 2019-20 to 2026-27 (games sha256 23e3f14c…, players fca4902c…). Both pass the contract. Within 2024-27 no tipoff changed and no roster spell was dropped. 608 games gained roster players (543 in 2024-25, 65 in 2025-26), which means 1,012 extra Bluesky player searches. A resumable pass after the current run adds only those.
+- Nine games are in the old reference but not the new one. Five are 2024-25 games from January 2025. The other four are nba-mia-chi-2026-01-08, nba-gsw-min-2026-01-24, nba-den-mem-2026-01-25 and nba-dal-mil-2026-01-25, which already have Bluesky searches and 8 Kalshi windows. Those rows are kept and now report as outside the plan. Reason for removal is pending confirmation from Alicia.
