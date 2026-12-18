@@ -83,7 +83,7 @@ export async function game({ parts, state }) {
 
   return {
     html: `
-    <p class="small"><a href="${link("/", { date: g.date })}">← ${esc(dayET(g.tipoff_utc))}</a></p>
+    <p class="small"><a href="${link("/games", { date: g.date })}">← ${esc(dayET(g.tipoff_utc))}</a></p>
     <h1>${esc(teamFull(g.away))} at ${esc(teamFull(g.home))}</h1>
     <p class="lede">Market movement and the information behind it. Tip-off ${esc(fullET(g.tipoff_utc))}. ${asOf ? `<b>Replay at ${esc(fullET(asOf.toISOString()))}:</b> ${hiddenN} later item${hiddenN === 1 ? " is" : "s are"} hidden.` : ""}</p>
     ${matchupHeader(g, prices, asOf)}

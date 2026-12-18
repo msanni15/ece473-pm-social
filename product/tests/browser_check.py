@@ -37,7 +37,7 @@ def serve(path: Path):
 
 def pick_routes(data: Path) -> dict[str, str]:
     """Choose real targets: a game with a ledger, social feed and prices; a feed month; an event."""
-    routes = {"center": "#/", "feed": "#/feed", "lab": "#/lab"}
+    routes = {"home": "#/", "center": "#/games", "feed": "#/feed", "lab": "#/lab"}
     best = None
     for f in (data / "games").glob("*.json"):
         d = json.loads(f.read_text())
@@ -48,7 +48,7 @@ def pick_routes(data: Path) -> dict[str, str]:
     if best:
         g = best[1]["game"]
         ev = [r for r in best[1]["ledger"] if not r["initial_listing"]][0]
-        routes.update(game=f"#/game/{g['game_id']}", center_day=f"#/?date={g['date']}", event=f"#/event/{ev['event_id']}")
+        routes.update(game=f"#/game/{g['game_id']}", center_day=f"#/games?date={g['date']}", event=f"#/event/{ev['event_id']}")
         routes["_replay_event"] = ev
     # a game where a social cluster was public before the report that later confirmed or contradicted it
     for f in (data / "games").glob("*.json"):

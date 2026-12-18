@@ -1,5 +1,6 @@
 // Router and replay state. Routes:
-//   #/                       Game Center (?date=YYYY-MM-DD&team=bos)
+//   #/                       Home: mission, value, where to go
+//   #/games                  Game Center (?date=YYYY-MM-DD&team=bos)
 //   #/game/<game_id>         Game Intelligence
 //   #/event/<event_id>       Event detail (provenance, clusters, reaction)
 //   #/feed                   Cross-platform information feed (?month=2025-26/2026-04&team=&status=&source=&q=)
@@ -8,6 +9,7 @@
 // Replay: ?asof=<ISO UTC> on any route hides everything not yet knowable at that moment.
 import { load, teams, esc, fullET } from "./util.js";
 import { center } from "./views/center.js";
+import { home } from "./views/home.js";
 import { game, event } from "./views/game.js";
 import { feed } from "./views/feed.js";
 import { lab } from "./views/lab.js";
@@ -35,7 +37,7 @@ export function link(path, extra = {}) {
   return "#" + path + (q ? "?" + q : "");
 }
 
-const views = { "": center, game, event, feed, lab, player };
+const views = { "": home, games: center, game, event, feed, lab, player };
 
 export async function route() {
   const { parts, params } = parseHash();
@@ -43,10 +45,10 @@ export async function route() {
   state.asOf = a && !isNaN(Date.parse(a)) ? new Date(a) : null;
   syncReplay();
   const view = views[parts[0] || ""];
-  const tab = { "": "center", game: "center", event: "center", player: "center", feed: "feed", lab: "lab" }[parts[0] || ""];
+  const tab = { "": "home", games: "center", game: "center", event: "center", player: "center", feed: "feed", lab: "lab" }[parts[0] || ""];
   document.querySelectorAll("[data-tab]").forEach((t) => (t.dataset.tab === tab ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current")));
   const root = document.querySelector("#view");
-  if (!view) { root.innerHTML = `<div class="empty">Page not found. <a href="#/">Game Center</a></div>`; return; }
+  if (!view) { root.innerHTML = `<div class="empty">Page not found. <a href="#/">Home</a></div>`; return; }
   root.innerHTML = `<p class="muted">Loading…</p>`;
   try {
     const out = await view({ parts, params, state });
