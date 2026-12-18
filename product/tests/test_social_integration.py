@@ -99,3 +99,13 @@ def test_game_clusters_confirmation_states():
     later = pd.DataFrame([{"event_id": "e0", "player_id": "espn:1", "status_after": "out",
                            "report_ts_utc": "2025-01-10T18:00:00Z", "is_initial_listing": "True"}])
     assert {c["status"] for c in social_join.game_clusters(soc, later) if c["claim"] == "out"} >= {"already_official"}
+
+
+def test_player_subset_gives_same_answer_as_full_table():
+    soc = _posts()
+    cov = social_join.coverage(_windows())
+    sub = soc[soc.claim_player_id == "espn:1"]
+    assert social_join.event_social(soc, cov, GAME["game_id"], "espn:1", -1, T_OFF) == \
+        social_join.event_social(sub, cov, GAME["game_id"], "espn:1", -1, T_OFF)
+    empty = social_join.event_social(soc.iloc[0:0], cov, GAME["game_id"], "espn:9", -1, T_OFF)
+    assert empty["social_first"] is False and empty["missing"] is None

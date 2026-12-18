@@ -163,6 +163,12 @@ def main():
     prices = v0.read_all("market_prices")
     trades = v0.read_all("trades")
     social = v0.read_all("social_posts")
+    # index claim posts by player once: event_social filters by player anyway, so passing the subset is equivalent
+    if len(social):
+        claims = social[(social.availability_claim.fillna("none") != "none") & social.claim_player_id.fillna("").ne("")]
+        soc_by_player = {k: v for k, v in claims.groupby("claim_player_id")}
+    else:
+        soc_by_player = {}
     cov = social_join.coverage(v0.read_all("collection_windows"), social_join.post_months(DATA / "social_posts"))
     ctx = {n: read_csv(DATA / "context" / f"{n}.csv") for n in ("sportsbook_lines", "officials", "starters", "schedule_context")}
     pub = read_csv(DATA / "raw" / "nba_injury_published.csv")
@@ -200,7 +206,7 @@ def main():
                "minutes_before_tip": round((tip - pd.Timestamp(stamp)).total_seconds() / 60) if tip is not None else None,
                "source_url": e.source_url,
                "social": social_join.event_social(
-                   social, cov, e.game_id, e.player_id if isinstance(e.player_id, str) else None,
+                   soc_by_player.get(e.player_id, social.iloc[0:0]) if isinstance(e.player_id, str) else social.iloc[0:0], cov, e.game_id, e.player_id if isinstance(e.player_id, str) else None,
                    0 if str(e.is_initial_listing).lower() == "true" else direction(e.status_before, e.status_after),
                    pd.Timestamp(stamp))}
         row["reaction"] = reaction(e, mv, prices, trades, tip)
