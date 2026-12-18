@@ -4,7 +4,7 @@ import { load, esc, fullET, timeET, teamName, teamFull, TEAM_NAMES, known, statu
   clusterChip, CLUSTER_STATUS, statusAt, nfmt, mins } from "../util.js";
 import { link, setParams } from "../main.js";
 
-const PAGE = 60;
+const PAGE = 25;
 
 export async function feed({ params, state }) {
   const idx = (await load("feed/index.json")) || { months: [] };
@@ -57,7 +57,7 @@ export async function feed({ params, state }) {
       <label for="fq">Player</label><input id="fq" type="search" value="${esc(params.get("q") || "")}" placeholder="name">
     </div>
     <p class="small muted">${nfmt(items.length)} of ${nfmt(total)} items this month${state.asOf ? " knowable at the replay time" : ""} · ${socialMonths.has(month) ? `${nfmt(nSocial)} social report clusters` : "social platforms not collected or not imported for this month"}</p>
-    ${rows ? `<div class="scroll"><table><thead><tr><th>Time</th><th>Source</th><th>Player</th><th>Information</th><th class="hide-sm">Game</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty">Nothing matches these filters.</div>`}
+    ${rows ? `<div class="scroll"><table class="feed-table"><thead><tr><th>Time</th><th>Source</th><th>Player</th><th>Information</th><th class="hide-sm">Game</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty">Nothing matches these filters.</div>`}
     <div class="pager">${f.page > 0 ? `<button class="btn" data-page="${f.page - 1}">← Newer</button>` : ""}${(f.page + 1) * PAGE < items.length ? `<button class="btn" data-page="${f.page + 1}">Older →</button>` : ""}</div>`,
     attach(root) {
       const on = (sel, key) => root.querySelector(sel).addEventListener("change", (e) => setParams({ [key]: e.target.value, page: null }));
