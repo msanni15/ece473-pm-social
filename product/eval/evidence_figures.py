@@ -89,7 +89,7 @@ def moves_figure(role):
     axes[1].hist(share.dropna(), bins=20, color="#8a5d2f")
     axes[1].set_xlabel("Share of |move| that happened before the report")
     axes[1].set_title(f"n = {share.notna().sum()} events with ≥ 0.5 pt total move", fontsize=9)
-    label = "EXPLORATORY (development season)" if role == "development" else "CONFIRMATORY"
+    label = "Exploratory (development, 2024-25)" if role == "development" else "Confirmatory (independent evaluation)"
     fig.suptitle(f"Price moves around official status changes: {label}", fontsize=10)
     fig.tight_layout()
     fig.savefig(OUT / f"moves_{role}.png", dpi=200)

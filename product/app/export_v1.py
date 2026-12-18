@@ -339,7 +339,7 @@ def main():
         for h in ("H1_post", "H2_pre", "H3_post_diff"):
             r = sm.get(h) or {}
             n = r.get("n") or 0
-            tests.append({"id": h, "tier": "exploratory", "seasons": sm.get("seasons"),
+            tests.append({"id": h, "tier": "exploratory", "label": "Exploratory (development, 2024-25)", "seasons": sm.get("seasons"),
                           "estimate": estimate(r.get("estimate"), r.get("ci95"), n, unit="probability",
                                                method="date-cluster bootstrap", tier="exploratory",
                                                miss=None if n else missing("insufficient_data")),

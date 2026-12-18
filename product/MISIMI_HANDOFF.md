@@ -78,7 +78,10 @@ Don't touch `product/contract.py`. Propose contract changes to Alicia instead.
   - comments from posts that mention a rostered player together with an availability term, and from r/nba and team "Game Thread" / "Pre-game" posts.
   - Stay under 100 requests per minute.
 - **Limit:** listings return only about the newest 1,000 items, so this runs **every 6 hours from now on**; it can't backfill. The schedule is a cron job locally for now; Alicia's session will move it to GitHub Actions.
-- **History before now:** do not download Reddit archive dumps (Academic Torrents / Arctic Shift) unless Alicia confirms in writing that the terms and course policy allow it.
+- **History before now (decided Dec 18, 2026; spec Amendment 01 §C):** Alicia did **not** approve archive use. Do not collect, store, analyse or upload Arctic Shift or Academic Torrents content. Delete any archive records already downloaded, keep `reddit_archive.py` switched off, and correct the "approved by Alicia" note in COLLECTION_LOG with a new commit (do not rewrite history).
+- **Reddit collection is on hold.** This includes the forward-looking `/new` collector. It stays off until one of these happens:
+  - Reddit for Researchers access is granted; or
+  - we confirm that the Data API terms permit this academic, non-commercial use.
 - **Output fields:**
   - `observable_utc` = `created_utc`; `post_id` = `reddit:t3_<id>` or `reddit:t1_<id>`;
   - `query` = `<subreddit>/new` or `<subreddit>/comments/<id>`;

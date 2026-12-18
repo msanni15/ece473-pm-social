@@ -184,3 +184,22 @@ Each entry records what was done, what was found and what changed as a result, i
   - H3 minimum detectable difference by social-first share: **0.75 pts at 5%, 0.55 at 10%, 0.41 at 20%, 0.36 at 30%**.
   - But the whole average post-report move is 0.42 pts, so a realistic H3 effect is likely ≤ 0.4–0.5 pts. **H3 is adequately powered only if social sources come first in roughly ≥ 20% of events.** The 2024-25 social-first share decides this.
   - Draft spec §6: the planning σ (2.5) is close to the real one (2.05–2.60), and the 620 figure was computed with σ = 5 (confirmed independently by Misimi). Not edited: needs Alicia's approval.
+
+**Dec 18, 2026: Amendment 01, Misimi's social layer merged, Reddit decision**
+- **Spec amendment.** `spec/AMENDMENT_01_2026-12-18.md` is dated and approved by Alicia. The draft is unchanged.
+  - **Corrects the §6 power figure.** §6's 620 was what σ = 5 gives; the stated inputs give 155.
+  - **States every input to the revised calculation:**
+    - test: one-sided, α = 0.05 and Holm-strictest α/3, 80% power;
+    - effect size: δ = 0.5 pts;
+    - variance: σ_post = 2.05 and σ_pre = 2.60 pts from development;
+    - dependence: date design effects 1.30 and 1.58.
+  - **Fixes the rules for recomputing H3 power once:** use the 2024-25 social-first share; no confirmatory outcomes; H3 itself does not change.
+  - **Documents the 2023-24 exclusion** with outcome-blind coverage criteria (disclosed as written after the coverage table) and the Reddit decision.
+  - **Reproducible with code:** `stats/power.py`; tested by `tests/test_spec_lock_power.py`.
+- **Freeze lock.**
+  - **Bug:** `run_analysis.check_lock` hashed only the draft, so an amendment could have been edited after freezing without tripping the lock.
+  - **Fix:** `spec_hash()` now covers the draft plus all `AMENDMENT_*.md`. Regression test added.
+  - **Consequence:** none yet, because nothing is frozen. FROZEN.txt must be written with `spec_hash()`.
+- **Labels.** The development figure and `evidence.json` now carry "Exploratory (development, 2024-25)". The confirmatory label is "Confirmatory (independent evaluation)".
+- **Merged `product/social-misimi`** (Bluesky, Mastodon, Kalshi collectors; claims, matching, duplicate rules). The trial merge had no conflicts and all tests passed (140 now).
+  - The branch contains `reddit_archive.py` and a commit titled "...(approved by Alicia)". **That approval was not given.** On Dec 18 Alicia decided not to use Arctic Shift (Amendment 01 §C). The code stays in Misimi's folder but is not run. No archive data are used.

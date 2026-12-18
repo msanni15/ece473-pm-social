@@ -4,7 +4,7 @@
     python product/stats/run_analysis.py --role confirmatory           # 2025-26 + 2026-27, ONLY after freezing
 
 Lock: the confirmatory role refuses to run unless product/spec/FROZEN.txt exists ("<sha256> <cutoff date>"),
-the spec's SHA-256 matches, and no previous confirmatory output exists (it runs once).
+the SHA-256 of the spec plus its dated amendments (spec_hash) matches, and no previous confirmatory output exists (it runs once).
 Outputs: $COURTSIDE_DATA/results/<role>/ (event table, summary JSON) and the app's evidence.json rows.
 """
 from __future__ import annotations
@@ -34,6 +34,17 @@ FROZEN = ROOT / "product" / "spec" / "FROZEN.txt"
 HOLDOUT = ROOT / "research_extension" / "data" / "processed" / "expanded" / "split_manifest.csv"  # read only
 SEASONS = {"development": ["2024-25"], "confirmatory": ["2025-26", "2026-27"]}
 EQUIV = 0.01
+
+
+def spec_hash() -> str:
+    """SHA-256 over the draft and every dated amendment (AMENDMENT_*.md, in name order).
+
+    Amendments change the binding spec, so the freeze must cover them too.
+    """
+    h = hashlib.sha256(SPEC.read_bytes())
+    for f in sorted(SPEC.parent.glob("AMENDMENT_*.md")):
+        h.update(b"\0" + f.name.encode() + b"\0" + f.read_bytes())
+    return h.hexdigest()
 ASSIGNMENT = r"G\s*League|Two-?\s*Way|On\s*Assignment"
 
 
@@ -44,7 +55,7 @@ def check_lock(role: str) -> str | None:
     if not FROZEN.exists():
         raise SystemExit("Refusing: the pre-registration is not frozen (product/spec/FROZEN.txt missing).")
     want, cutoff = FROZEN.read_text().split()[:2]
-    have = hashlib.sha256(SPEC.read_bytes()).hexdigest()
+    have = spec_hash()
     if want != have:
         raise SystemExit(f"Refusing: spec hash {have[:12]} differs from frozen {want[:12]}.")
     if (DATA / "results" / "confirmatory" / "summary.json").exists():
@@ -157,7 +168,7 @@ def main():
     prev = prev_report_times(e)
     m, res = analyse(e, prices, social, trades, prev, a.draws)
     res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff,
-           "spec_sha256": hashlib.sha256(SPEC.read_bytes()).hexdigest(), "eligibility": drops, **res}
+           "spec_sha256": spec_hash(), "eligibility": drops, **res}
     # exploratory: what resting quotes gave up, and trading costs
     if len(m) and "lp_loss_usd" in m.columns:
         lp = m.lp_loss_usd.dropna()
