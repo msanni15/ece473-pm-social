@@ -49,9 +49,10 @@ SESSION.headers["User-Agent"] = "courtside-research/0.1"
 _last = [0.0]
 
 
-def get(url: str, params: dict | None, cache: Path, min_interval: float = 0.2):
-    """GET JSON with a file cache. Returns None (never an empty dict) when the request fails."""
-    if cache.exists():
+def get(url: str, params: dict | None, cache: Path, min_interval: float = 0.2, refresh: bool = False):
+    """GET JSON with a file cache. Returns None (never an empty dict) when the request fails.
+    refresh=True refetches even if cached (for days whose games may not have finished)."""
+    if cache.exists() and not refresh:
         return json.loads(cache.read_text())
     for attempt in range(4):
         wait = min_interval - (time.time() - _last[0])
@@ -91,11 +92,14 @@ def season_dates(season: str) -> pd.DatetimeIndex:
     return pd.date_range(lo, hi, freq="D")
 
 
+SKIP_STATUS = {"STATUS_POSTPONED", "STATUS_CANCELED"}
+
+
 def phase_of(ev: dict) -> str | None:
     t = ev.get("season", {}).get("type")
     notes = " ".join(n.get("headline", "") for n in ev["competitions"][0].get("notes", []))
     if t == 2:
-        return "cup_final" if ("Cup" in notes and re.search(r"Championship|Final", notes)) else "regular"
+        return "cup_final" if (re.search(r"Cup|In-Season Tournament", notes) and re.search(r"Championship|Final", notes)) else "regular"
     if t == 5:
         return "playin"
     if t == 3:
@@ -109,11 +113,18 @@ def build_games(season: str, today: pd.Timestamp) -> tuple[pd.DataFrame, list[di
         if d > today:
             break
         ds = d.strftime("%Y%m%d")
-        sb = get(f"{SITE}/scoreboard", {"dates": ds}, RAW / "scoreboard" / f"{ds}.json")
+        cache = RAW / "scoreboard" / f"{ds}.json"
+        # a cached scoreboard is stale if any game on it had not finished when it was saved
+        stale = cache.exists() and any(e.get("status", {}).get("type", {}).get("state") != "post"
+                                       and e.get("status", {}).get("type", {}).get("name") not in SKIP_STATUS
+                                       for e in json.loads(cache.read_text()).get("events", []))
+        sb = get(f"{SITE}/scoreboard", {"dates": ds}, cache, refresh=stale)
         if sb is None:
             fails.append({"date": ds, "what": "scoreboard"})
             continue
         for ev in sb.get("events", []):
+            if ev.get("status", {}).get("type", {}).get("name") in SKIP_STATUS:
+                continue  # listed on the original date but never played there (made up later under a new date)
             ph = phase_of(ev)
             side = {c["homeAway"]: NAME_TO_KEY.get(c["team"]["displayName"]) for c in ev["competitions"][0]["competitors"]}
             if ph is None or None in side.values() or len(side) != 2:
@@ -205,6 +216,16 @@ def spells(app: pd.DataFrame, roster: pd.DataFrame, games: pd.DataFrame, today: 
     return sp
 
 
+def replace_seasons(stored_path: Path, fresh: pd.DataFrame, seasons: list[str]) -> pd.DataFrame:
+    """Stored rows for seasons not rebuilt in this run, plus the fresh rows for the rebuilt ones."""
+    if stored_path.exists() and stored_path.stat().st_size > 1:
+        old = pd.read_csv(stored_path, dtype=str)
+        if "season" in old.columns:
+            old = old[~old.season.isin(seasons)]
+            return pd.concat([old, fresh.astype(str).where(fresh.notna(), None)], ignore_index=True)
+    return fresh
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seasons", nargs="+", default=["2024-25", "2025-26", "2026-27"])
@@ -223,20 +244,17 @@ def main():
               f"{len(fails)} failures so far", flush=True)
         all_games.append(g); all_app.append(a); all_roster.append(r)
     games = pd.concat(all_games, ignore_index=True)
-    sp = spells(pd.concat(all_app, ignore_index=True), pd.concat(all_roster, ignore_index=True), games, today)
-    games = games.drop(columns="_completed")
+    # Spells are always recomputed from every season's stored box-score appearances, so a
+    # partial rebuild (the daily job rebuilds only the current season) gives the same spells
+    # as a full one. (Merging spell rows instead cut spells that crossed the rebuilt range.)
+    app = replace_seasons(OUT / "appearances.csv.gz", pd.concat(all_app, ignore_index=True), args.seasons)
+    roster = replace_seasons(OUT / "season_rosters.csv", pd.concat(all_roster, ignore_index=True), args.seasons)
+    games = replace_seasons(OUT / "games.csv", games.drop(columns="_completed"), args.seasons)
+    games = games.sort_values("tipoff_utc").reset_index(drop=True)
+    sp = spells(app, roster, games, today)
     players = sp[list(contract.SCHEMAS["players"])].drop_duplicates(["player_id", "team", "valid_from"])
-    # keep seasons that were not rebuilt in this run (the daily job rebuilds only the current season)
-    if (OUT / "games.csv").exists():
-        old_g = pd.read_csv(OUT / "games.csv", dtype=str)
-        old_g = old_g[~old_g.season.isin(args.seasons)]
-        games = pd.concat([old_g, games], ignore_index=True).sort_values("tipoff_utc")
-        rebuilt = games[games.season.isin(args.seasons)].game_date_local
-        first, last = rebuilt.min(), rebuilt.max()
-        old_p = pd.read_csv(OUT / "players.csv", dtype=str)
-        # keep spells entirely outside the rebuilt date range (before it, or starting after it)
-        old_p = old_p[(old_p.valid_to.notna() & (old_p.valid_to < first)) | (old_p.valid_from > last)]
-        players = pd.concat([old_p, players], ignore_index=True).drop_duplicates(["player_id", "team", "valid_from"])
+    app.to_csv(OUT / "appearances.csv.gz", index=False)
+    roster.to_csv(OUT / "season_rosters.csv", index=False)
     for df, table in ((games, "games"), (players, "players")):
         errs = contract.validate(df.astype(object).where(df.notna(), None), table)
         if errs:

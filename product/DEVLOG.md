@@ -78,3 +78,14 @@ Each entry records what was done, what was found and what changed as a result, i
 - **Live order book.** `polymarket_book.py` takes live bid/ask snapshots for upcoming games.
 - **Report figures.** `eval/evidence_figures.py` builds figures and tables for the report from the results files only. Missing inputs are reported as missing, never filled in.
 - **App smoke test in the repo.** `tests/app_smoke.mjs` renders every view headlessly. It also checks replay leakage: one minute before an event's report time, the event must not show; one minute after, it must.
+
+**Reference data back to 2019-20: checked against official totals, three bugs fixed**
+- **Postponed games were counted twice.** ESPN keeps a postponed game on its original date as well as the makeup date, which added 32 games to 2020-21 and the January 2025 wildfire games to 2024-25. Postponed and cancelled games are now skipped.
+- **The 2023-24 In-Season Tournament final was counted as a regular-season game.** ESPN's note says "In-Season Tournament", not "Cup". It is now tagged `cup_final`.
+- **Final counts match the official ones:** 1,230 regular-season games every full season, 1,080 in 2020-21 (72 per team), and 1,059 in 2019-20 (including the bubble seeding games). Playoff counts are 83, 85, 87, 84, 82, 84 and 85.
+- **Scoreboard cache never refreshed.** A day cached before its games finished stayed stale for good, so the daily job would never have fetched box scores for that day. Cached days with unfinished games are now refetched.
+- **Partial rebuilds erased player history.** This one mattered most: the daily job rebuilds only the current season, and that deleted every player's earlier spell on their current team. Spells are now always recomputed from every season's stored box-score appearances (`appearances.csv.gz`).
+  - **Checked:** a full rebuild and two single-season rebuilds give identical files.
+  - **Tests:** `tests/test_reference_merge.py`.
+- **Drive:** corrected `games.csv` (9,318 games) and `players.csv` (2,959 spells) uploaded. The old copies were renamed "OLD_superseded", not deleted.
+- **Downloads:** injury reports for 2019-20 to 2023-24 are queued after the current downloads, at the same polite rate.
