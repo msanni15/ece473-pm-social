@@ -1,6 +1,7 @@
 """Roster-aware game, team and player labels for one pregame window."""
 from collections import defaultdict
 from pathlib import Path
+from datetime import date
 import re
 import sys
 
@@ -9,12 +10,45 @@ from .claims import extract, normalize
 # The research helpers use sibling imports and are kept frozen.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "research_extension/code"))
 try:
-    from rx_common import TEAMS, mentions
+    from rx_common import TEAMS, mentions, team_aliases
     from rx_relevance import OTHER_SPORT, passes_context
 finally:
     sys.path.pop(0)
 
-RULE = "rx_relevance@05f9ff3+player_v1"
+RULE = "rx_relevance@05f9ff3+player_v2"
+
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_DAY = re.compile(r"\b(" + "|".join(DAYS) + r")\b", re.I)
+_NOW = re.compile(r"\b(?:tonight|today|this evening)\b", re.I)
+_PAST = re.compile(r"\b(?:missed|sat out|left|exited|suffered|sustained|injured|hurt|since|last|after|before|from)\b"
+                   r"[^.]{0,40}$", re.I)
+_VS = r"(?:vs\.?|versus|against|at|@)\s+(?:the\s+)?"
+
+
+def other_game(text, game):
+    """True if a claim is about a different game than this window's: the post names this team's other game day or
+    another opponent, in forward-looking phrasing, and does not point at this game (e.g. a late "ruled out Thursday
+    vs Pistons" landing in Friday's window on a back-to-back)."""
+    sides = (game["away"], game["home"])
+
+    def forward(m):
+        return not _PAST.search(text[max(0, m.start() - 60):m.start()])
+
+    def named(abbr):
+        for alias in team_aliases(abbr):
+            flags = 0 if alias.isupper() else re.I
+            if any(forward(m) for m in re.finditer(_VS + re.escape(alias) + r"\b", text, flags)):
+                return True
+        return False
+
+    if any(named(s) for s in sides):
+        return False
+    days = {m.group(1).lower() for m in _DAY.finditer(text) if forward(m)}
+    local = game.get("game_date_local")
+    game_day = DAYS[date.fromisoformat(local).weekday()] if local else None
+    if game_day and days and game_day not in days and not _NOW.search(text):
+        return True
+    return any(named(a) for a in TEAMS if a not in sides)
 
 
 class Matcher:
@@ -56,6 +90,8 @@ class Matcher:
                 resolved[name] = next(iter(ids))
         ids = sorted(set(resolved.values()))
         status, player = extract(clean, resolved)
+        if status != "none" and other_game(clean, self.game):
+            status, player = "none", ""
         sides = {self.players[pid] for pid in ids} or relevant_teams
         team = self.players[player] if player else (next(iter(sides)) if len(sides) == 1 else "")
         passed = bool(ids or relevant_teams)

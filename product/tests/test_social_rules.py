@@ -7,7 +7,7 @@ from product.collectors.social.reddit import normalize_record
 from product.social.dedup import annotate
 from product.social.match import Matcher
 
-GAME = dict(game_id="nba-bos-orl-2025-04-02", away="bos", home="orl")
+GAME = dict(game_id="nba-bos-orl-2025-04-02", away="bos", home="orl", game_date_local="2025-04-02")  # a Wednesday
 ROSTER = [
     dict(player_id="espn:1", team="bos", name="Test García", name_normalized="test garcia", aliases="TG"),
     dict(player_id="espn:2", team="orl", name="Other Garcia", name_normalized="other garcia", aliases=""),
@@ -98,3 +98,18 @@ def test_reddit_offline_only():
     comment = normalize_record(dict(row, name="t1_reply", link_id="t3_test", body="example"))
     assert comment["query"] == "nba/comments/test"
     assert normalize_record(dict(row, edited=True)) is None
+
+
+@pytest.mark.parametrize("body,status", [
+    # back-to-back: a late post about yesterday's game lands in this game's window
+    ('Test Garcia (knee) ruled out Tuesday. Garcia has been ruled out for Tuesday"s game against the Pistons.', "none"),
+    ("Test Garcia will not play Friday vs Pistons", "none"),
+    ("Test Garcia will return tonight vs. Nets", "none"),
+    # this game's day or opponent, or past games mentioned in passing, keep the claim
+    ("Test Garcia ruled out Wednesday", "out"),
+    ("Test Garcia is out tonight vs Magic; he left Monday's game vs Nets early", "out"),
+    ("Test Garcia is questionable against the Magic, status for Friday vs Pistons unclear", "questionable"),
+    ("Test Garcia is out tonight with the injury he suffered against the Pacers on Saturday", "out"),
+])
+def test_claim_about_another_game(body, status):
+    assert label(body)["availability_claim"] == status

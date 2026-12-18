@@ -78,3 +78,22 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Mastodon collection stopped at about 01:00. Cached: 2024-25 October and part of November; 2025-26 October to December and part of January. Exported shards (2024-25 October, 2025-26 October) were moved out of the shared tables into `data_private/excluded/mastodon_2026-12-18/` and were never uploaded. Nothing from Mastodon is on Drive.
 - Repost grouping (`annotate_month`) now covers Bluesky and Reddit only; a Mastodon export, if ever run, annotates Mastodon alone and never rewrites Bluesky or Reddit shards.
 - Reddit months are now exported as soon as their fetch completes, no longer waiting on Mastodon. Each Reddit export regroups that month's Bluesky shard, so Bluesky 2024-25 will be re-uploaded with Reddit 2024-25 and must be re-imported with `--force`.
+
+2026-12-18 · Same-game audit, matcher v2, and timestamps
+
+- **Audit (Bluesky 2024-25 claim posts, 8,187 post-game pairs, before the fix):**
+  - Observable after tip-off: 0.
+  - Observable more than 24 h before tip-off: 0.
+  - Posts that mention a third team: 485, mostly false alarms ("PJ Washington", past games).
+  - Posts that name a different opponent or game day in forward-looking phrasing: 326 (4.0%), of which about 90% were genuinely about another game on spot checks.
+  - The typical case is a fantasy-news repost on a back-to-back, e.g. "Moses Moody ruled out Thursday vs Pistons" observed after Thursday's tip-off and so inside Friday's (gsw-ind) window.
+  - Only 13 posts were assigned to more than one game.
+- **Fix (`match.py`, rule `player_v2`, tuned on 2024-25 only):** a claim is set to none for a game when the post names another game day, or another opponent ("vs/against/at X"), in forward-looking phrasing, without also naming this game's opponent, "tonight" or this game's day. Past-game mentions ("suffered against the Pacers on Saturday") keep the claim. Tests are in `test_social_rules.py::test_claim_about_another_game`.
+- **Claim posts after relabelling:** 2024-25 7,877 (was 8,178), 2025-26 9,061 (was 9,188), 2026-27 3,114 (was 3,177). The rebuild also picks up the expanded reference rosters for months exported before the switch.
+- **Relabelling:** every Bluesky month (all three seasons) was rebuilt from the saved checkpoints, with no new requests, and Reddit is re-exported with the same rule. The previous shards are kept privately in `excluded/pre_v2_labels_2026-12-18/`.
+- **The 9 claim posts without cluster_id:** each was a post found by several queries whose rows had been labelled at different times (before and after the reference switch), so the copies disagreed. Clusters are assigned from the first copy, and that copy had no claim. After the full rebuild there are 0 such rows, and 0 posts whose copies disagree.
+- **Drive:** posts files over 9.5 MB are split by rows into `<month>a/b/c.csv.gz` (Drive only; local stays one file per month). Collection windows stay whole.
+- **Timestamps:**
+  - Bluesky `observable_utc` is the server's `indexedAt`. `createdAt` is author-controlled and kept only as `created_utc`. Posts whose client clock ran ahead (observable before created by more than 60 s) are noted by the importer, and timing always uses observable.
+  - Reddit `observable_utc` = `created_utc`, Reddit's server timestamp (not author-controlled). Arctic Shift's `retrieved_on` is when the archive captured the post. Posts captured more than 1 h after creation keep only their title, since the body may have been edited after the fact. Removed or deleted posts are dropped. So "observable" for Reddit means posted publicly on Reddit, not when the archive saw it.
+- **Gold sample (Bluesky half):** 75 claim posts (`availability_claim != none` at draw time), drawn with `pandas.sample`: 25 with seed 473, then 50 with seed 474 from the rest. It was not drawn with `sample_gold.py`. The Reddit half will be drawn the same way (75 posts, seed 473, then 474). Pipeline labels were refreshed to v2 (2 of the 75 are no longer claims; the v1 label is kept in `availability_claim_v1`).
