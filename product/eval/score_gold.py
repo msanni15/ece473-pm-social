@@ -2,7 +2,7 @@
 
     python product/eval/score_gold.py
 
-Inputs: $COURTSIDE_DATA/eval/label_sheet_{alicia,misimi}[_<platform>].csv (filled), gold_sample.csv.
+Inputs: $COURTSIDE_DATA/eval/label_sheet_{alicia,misimi}[_<platform>].csv (filled), gold_sample[_<platform>].csv.
 Labelling rules: product/eval/LABELLING_RULES.md.
 Agreement: Cohen's kappa per field (relevant, claim). Adjudication: where labellers disagree the row is
 marked 'disputed' and excluded from accuracy (reported count). Accuracy: precision/recall of the relevance
@@ -56,7 +56,16 @@ def sheets(ev: Path, who: str) -> pd.DataFrame:
 def main():
     ev = DATA / "eval"
     a, b = sheets(ev, "alicia"), sheets(ev, "misimi")
-    g = pd.read_csv(ev / "gold_sample.csv", dtype=str)
+    files = sorted(ev.glob("gold_sample.csv")) + sorted(ev.glob("gold_sample_*.csv"))
+    if not files:
+        raise SystemExit(f"No gold_sample*.csv in {ev}.")
+    g = pd.concat([pd.read_csv(f, dtype=str) for f in files], ignore_index=True).drop_duplicates("post_id")
+    if "weight" not in g:
+        # Misimi's per-platform draws (75 claim posts each, seeds 473 then 474) are simple random samples of
+        # claim posts: equal weights, and they estimate precision among claim posts only, not recall.
+        g["weight"] = "1"
+    res_scope = ("claim posts only (availability_claim != none): precision, not recall"
+                 if g.availability_claim.ne("none").all() else "stratified sample of all posts")
     for d in (a, b):
         if (d.relevant.str.strip() == "").any():
             raise SystemExit("A label sheet is incomplete.")
@@ -64,7 +73,7 @@ def main():
         d["claim"] = d.claim.str.strip().str.lower().replace("", "none")
     m = g.merge(a[["post_id", "relevant", "claim"]], on="post_id").merge(
         b[["post_id", "relevant", "claim"]], on="post_id", suffixes=("_a", "_b"))
-    res = {"n": len(m), "kappa_relevant": kappa(m.relevant_a, m.relevant_b), "kappa_claim": kappa(m.claim_a, m.claim_b)}
+    res = {"scope": res_scope, "sample_files": [f.name for f in files], "n": len(m), "kappa_relevant": kappa(m.relevant_a, m.relevant_b), "kappa_claim": kappa(m.claim_a, m.claim_b)}
     agree = (m.relevant_a == m.relevant_b) & (m.claim_a == m.claim_b)
     res["disputed"] = int((~agree).sum())
     d = m[agree].copy()
