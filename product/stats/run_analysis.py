@@ -4,7 +4,7 @@
     python product/stats/run_analysis.py --role confirmatory           # 2025-26 + 2026-27, ONLY after freezing
 
 Lock: the confirmatory role refuses to run unless product/spec/FROZEN.txt exists ("<sha256> <cutoff date>"),
-the SHA-256 of the spec plus its dated amendments (spec_hash) matches, and no previous confirmatory output exists (it runs once).
+the SHA-256 of the spec plus any dated addendum (spec_hash) matches, and no previous confirmatory output exists (it runs once).
 Outputs: $COURTSIDE_DATA/results/<role>/ (event table, summary JSON) and the app's evidence.json rows.
 """
 from __future__ import annotations
@@ -37,9 +37,9 @@ EQUIV = 0.01
 
 
 def spec_hash() -> str:
-    """SHA-256 over the draft and every dated amendment (AMENDMENT_*.md, in name order).
+    """SHA-256 over the draft and any dated post-freeze addendum (AMENDMENT_*.md, in name order; none exist now).
 
-    Amendments change the binding spec, so the freeze must cover them too.
+    An addendum written after freezing would change the binding spec, so the freeze covers it too.
     """
     h = hashlib.sha256(SPEC.read_bytes())
     for f in sorted(SPEC.parent.glob("AMENDMENT_*.md")):

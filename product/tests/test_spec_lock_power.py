@@ -1,4 +1,4 @@
-"""Freeze lock covers dated amendments; power numbers in Amendment 01 are reproducible."""
+"""Freeze lock also covers any dated post-freeze addendum (AMENDMENT_*.md); the power numbers in spec §6 are reproducible."""
 import importlib
 import json
 import sys
@@ -42,9 +42,9 @@ def test_confirmatory_refuses_when_amendment_edited_after_freeze(tmp_path, monke
         assert "differs" in str(e)
 
 
-def test_amendment_01_power_numbers():
+def test_spec_section_6_power_numbers():
     pw = importlib.import_module("power")
-    assert round(pw.n_eff_one_sample(0.025, 0.005)) == 155        # §6 inputs; the draft's 620 was wrong
+    assert round(pw.n_eff_one_sample(0.025, 0.005)) == 155        # §6 inputs; an earlier draft said 620 (wrong)
     assert round(pw.n_eff_one_sample(0.05, 0.005)) == 618          # what 620 actually corresponds to (sigma = 5)
     assert round(pw.n_eff_one_sample(0.025, 0.005, 0.05 / 3)) == 220
     assert round(pw.n_eff_one_sample(0.04, 0.005, 0.05 / 3)) == 564

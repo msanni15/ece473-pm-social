@@ -1,4 +1,4 @@
-"""Power calculations for spec amendment 01 (reproducible; uses no confirmatory data).
+"""Power calculations for spec §6 (reproducible; uses no confirmatory data).
 
 Normal approximation, 80% power. Every function takes `sided` (1 or 2):
 - one-sided (the pre-registered H1-H3 tests, spec §5): z_a = z(1 - alpha);
