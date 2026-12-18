@@ -2,7 +2,8 @@
 
     python product/eval/score_gold.py
 
-Inputs: $COURTSIDE_DATA/eval/label_sheet_alicia.csv, label_sheet_misimi.csv (filled), gold_sample.csv.
+Inputs: $COURTSIDE_DATA/eval/label_sheet_{alicia,misimi}[_<platform>].csv (filled), gold_sample.csv.
+Labelling rules: product/eval/LABELLING_RULES.md.
 Agreement: Cohen's kappa per field (relevant, claim). Adjudication: where labellers disagree the row is
 marked 'disputed' and excluded from accuracy (reported count). Accuracy: precision/recall of the relevance
 rule and of 'claim != none', plus claim-category accuracy, each with a bootstrap 95% CI (posts resampled,
@@ -44,10 +45,17 @@ def weighted_metrics(df: pd.DataFrame, draws: int = 2000, seed: int = 473) -> di
     return {k: {"estimate": v, "ci95": list(np.nanpercentile([b[k] for b in boots], [2.5, 97.5]))} for k, v in est.items()}
 
 
+def sheets(ev: Path, who: str) -> pd.DataFrame:
+    """One labeller's sheets: label_sheet_<who>.csv and/or per-platform label_sheet_<who>_<platform>.csv."""
+    files = sorted(ev.glob(f"label_sheet_{who}.csv")) + sorted(ev.glob(f"label_sheet_{who}_*.csv"))
+    if not files:
+        raise SystemExit(f"No label sheet for {who} in {ev}.")
+    return pd.concat([pd.read_csv(f, dtype=str) for f in files], ignore_index=True).fillna("").drop_duplicates("post_id")
+
+
 def main():
     ev = DATA / "eval"
-    a = pd.read_csv(ev / "label_sheet_alicia.csv", dtype=str).fillna("")
-    b = pd.read_csv(ev / "label_sheet_misimi.csv", dtype=str).fillna("")
+    a, b = sheets(ev, "alicia"), sheets(ev, "misimi")
     g = pd.read_csv(ev / "gold_sample.csv", dtype=str)
     for d in (a, b):
         if (d.relevant.str.strip() == "").any():

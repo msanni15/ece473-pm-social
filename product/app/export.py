@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 for sub in ("product", "product/ledger", "product/stats", "product/collectors/official", "product/collectors/reference", "src"):
     sys.path.insert(0, str(ROOT / sub))
 import contract  # noqa: E402
-from event_moves import SCALE, direction, moves, team_prices  # noqa: E402
+from event_moves import SCALE, _trades_of, direction, moves, team_prices  # noqa: E402
 
 MOVES = None
 
@@ -47,7 +47,7 @@ def season_of(game_id: str, games: pd.DataFrame) -> str:
 
 def wallet_flow(trades: pd.DataFrame, game_id: str, team: str, lo: pd.Timestamp, hi: pd.Timestamp) -> dict:
     """Net USD bought of `team` minus sold, by trade-size bucket, in (lo, hi]. No addresses."""
-    t = trades[trades.game_id == game_id]
+    t = _trades_of(trades, game_id)
     if t.empty:
         return {}
     ts = pd.to_datetime(t.ts_utc, utc=True)

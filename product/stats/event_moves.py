@@ -40,7 +40,7 @@ def price_at(px: pd.DataFrame, t: pd.Timestamp) -> float:
 
 def vwap_prices(trades: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
     """Sensitivity: 10-minute trailing VWAP on the team's probability scale, one point per trade."""
-    t = trades[trades.game_id == game_id].copy()
+    t = _trades_of(trades, game_id).copy()
     if t.empty:
         return pd.DataFrame(columns=["ts", "p_team"])
     t["ts"] = pd.to_datetime(t.ts_utc, utc=True)
@@ -54,6 +54,30 @@ def vwap_prices(trades: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
 
 
 _PRICE_GROUPS: dict = {}
+_TRADE_GROUPS: dict = {}
+_SOCIAL_GROUPS: dict = {}
+
+
+def _social_of(social: pd.DataFrame, player_id: str) -> pd.DataFrame:
+    """One player's posts; the social table is grouped once per table instead of filtered per event."""
+    key = id(social)
+    hit = _SOCIAL_GROUPS.get(key)
+    if hit is None or hit[0] is not social:
+        _SOCIAL_GROUPS.clear()
+        hit = _SOCIAL_GROUPS[key] = (social, dict(tuple(social.groupby("claim_player_id"))) if len(social) else {})
+    g = hit[1].get(player_id)
+    return g if g is not None else social.iloc[0:0]
+
+
+def _trades_of(trades: pd.DataFrame, game_id: str) -> pd.DataFrame:
+    """One game's trades; the table is grouped once per table instead of filtered per event."""
+    key = id(trades)
+    hit = _TRADE_GROUPS.get(key)
+    if hit is None or hit[0] is not trades:
+        _TRADE_GROUPS.clear()
+        hit = _TRADE_GROUPS[key] = (trades, dict(tuple(trades.groupby("game_id"))) if len(trades) else {})
+    g = hit[1].get(game_id)
+    return g if g is not None else trades.iloc[0:0]
 MINUTE = pd.Timedelta(minutes=1)
 
 
@@ -101,7 +125,8 @@ def first_social(social: pd.DataFrame, player_id: str, s: int, lo: pd.Timestamp,
     before: the player's status before the change; the claim must go beyond it (claim_beyond)."""
     if social is None or social.empty:
         return pd.NaT
-    c = social[(social.claim_player_id == player_id) & social.relevance_pass.astype(str).str.lower().eq("true")]
+    c = _social_of(social, player_id)
+    c = c[c.relevance_pass.astype(str).str.lower().eq("true")]
     if game_id is not None and "game_id" in c:
         c = c[c.game_id == game_id]          # spec §4: a post about another game never counts
     if c.empty:
@@ -121,7 +146,7 @@ def lp_loss(trades: pd.DataFrame | None, game_id: str, team: str, s: int, lo: pd
     quotes gave up. Positive = liquidity providers lost to trades positioned for the news."""
     if trades is None or trades.empty or np.isnan(p_after):
         return np.nan
-    t = trades[trades.game_id == game_id]
+    t = _trades_of(trades, game_id)
     if t.empty:
         return 0.0
     ts = pd.to_datetime(t.ts_utc, utc=True)
