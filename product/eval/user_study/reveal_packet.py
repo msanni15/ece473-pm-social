@@ -36,7 +36,7 @@ def main():
     shown = p[t <= clock].assign(_t=t[t <= clock])
     for _, r in shown.iterrows():
         new = "NEW " if since is not None and r["_t"] > since else "    "
-        print(f"{new}{r['_t']:%H:%M} UTC  {r['game_id']}  {r['source']:<26} {r['url']}")
+        print(f"{new}{r['_t']:%Y-%m-%d %H:%M} UTC  {r['game_id']}  {r['source']:<26} {r['url']}")
     charts = p[t.isna()]
     print(f"\n{len(shown)} of {len(p) - len(charts)} timed rows public at {clock:%Y-%m-%d %H:%M} UTC; "
           f"{len(charts)} price chart(s): cut each screenshot at this clock.")
