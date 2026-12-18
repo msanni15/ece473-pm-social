@@ -97,3 +97,22 @@ def test_placebo_events_use_a_no_change_game_at_the_same_lead():
     allev = pd.concat([ev, pd.DataFrame([{"event_id": "e3", "game_id": "g3", "team": "bos"}])])
     pe = ra.placebo_events(ev, allev, games)
     assert list(pe.game_id) == ["g2"] and list(pe.report_ts_utc) == ["2025-01-11T22:30:00Z"]   # g3 had a change
+
+
+def test_h3_recompute_refuses_without_all_platforms_and_runs_once(tmp_path, monkeypatch):
+    import pandas as pd
+    rp = importlib.import_module("recompute_h3_power")
+    ra = importlib.import_module("run_analysis")
+    monkeypatch.setattr(ra, "DATA", tmp_path)
+    monkeypatch.setattr(rp, "DATA", tmp_path)
+    monkeypatch.setattr(rp, "OUT", tmp_path / "results" / "h3_power_recompute.json")
+    games = pd.DataFrame({"season": ["2024-25"], "game_date_local": ["2024-11-02"], "tipoff_utc": ["2024-11-03T00:00:00Z"]})
+    d = tmp_path / "social_posts" / "bluesky" / "2024-25"
+    d.mkdir(parents=True)
+    (d / "2024-11.csv.gz").write_bytes(b"")
+    probs = rp.gates(games)
+    assert any(p.startswith("mastodon") for p in probs) and any(p.startswith("reddit") for p in probs)
+    assert not any(p.startswith("bluesky") for p in probs)
+    rp.OUT.parent.mkdir(parents=True)
+    rp.OUT.write_text("{}")
+    assert any("already run once" in p for p in rp.gates(games))

@@ -135,6 +135,12 @@ def eligible(events, games, prices, minutes, seasons, cutoff):
     return e, drops
 
 
+def social_import() -> dict:
+    """Fingerprint of the social data a run used: shard count and newest shard time (checked by the H3 recompute)."""
+    files = list((DATA / "social_posts").rglob("*.csv*"))
+    return {"shards": len(files), "newest_mtime": max((f.stat().st_mtime for f in files), default=0)}
+
+
 def complete_coverage_games(windows: pd.DataFrame) -> set[str]:
     """Spec §5 (H3 sample): games with every T_soc window ok on every monitored platform, posts imported."""
     cov = social_join.coverage(windows, social_join.post_months(DATA / "social_posts"))
@@ -265,7 +271,7 @@ def main():
     h3_games = complete_coverage_games(read_table("collection_windows"))
     m, res = analyse(e, prices, social, trades, prev, a.draws, h3_games=h3_games)
     res["economic"] = economic(m, trades, e, games)
-    res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff,
+    res = {"role": a.role, "seasons": SEASONS[a.role], "cutoff": cutoff, "social_import": social_import(),
            "spec_sha256": spec_hash(), "eligibility": drops, **res}
     # exploratory: what resting quotes gave up, and trading costs
     if len(m) and "lp_loss_usd" in m.columns:

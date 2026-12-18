@@ -1,0 +1,91 @@
+"""The single H3 power recomputation (spec §6, "Rules for recomputing H3 power").
+
+    python product/stats/recompute_h3_power.py
+
+Refuses unless:
+  * every monitored platform (Bluesky, Mastodon, Reddit) has imported posts for every 2024-25 game month;
+  * results/development/summary.json comes from a development run made after the newest social import and
+    contains a complete-coverage H3 sample;
+  * it has not run before (results/h3_power_recompute.json is written once and never overwritten).
+Inputs follow the spec: sigma and the design effect from development H1_post; q = the 2024-25 social-first share
+in the complete-coverage H3 sample; the only confirmatory quantity is a count of eligible events in
+complete-coverage games (timestamps and market existence only; no price is read).
+It never changes H3 (rule 3): it states how a non-significant H3 must be worded (rule 4).
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "product" / "stats"))
+import run_analysis as ra  # noqa: E402
+from power import ALPHA, K_HOLM, mde_two_group  # noqa: E402
+
+DATA = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private"))
+OUT = DATA / "results" / "h3_power_recompute.json"
+DELTA_REF = 0.005   # spec §6: 0.5 pts
+
+
+def gates(games: pd.DataFrame) -> list[str]:
+    problems = []
+    if OUT.exists():
+        problems.append(f"already run once ({OUT}); the spec allows a single recomputation")
+    for p in ra.MONITORED:
+        gaps = ra.missing_social_months(games, ["2024-25"], None, platform=p)
+        if gaps:
+            problems.append(f"{p}: no imported posts for {gaps}")
+    summ = DATA / "results" / "development" / "summary.json"
+    if not summ.exists():
+        problems.append("no development summary: run run_analysis.py --role development first")
+    else:
+        used, now = json.loads(summ.read_text()).get("social_import"), ra.social_import()
+        if used != now:
+            problems.append("development summary was not computed on the current social import: rerun the development analysis")
+        elif not json.loads(summ.read_text()).get("H3_sample", {}).get("with_complete_coverage"):
+            problems.append("development summary has no complete-coverage H3 sample")
+    return problems
+
+
+def main():
+    games = pd.read_csv(DATA / "reference" / "games.csv", dtype=str)
+    problems = gates(games)
+    if problems:
+        raise SystemExit("Refusing:\n  - " + "\n  - ".join(problems))
+    dev = DATA / "results" / "development"
+    summ = json.loads((dev / "summary.json").read_text())
+    m = pd.read_csv(dev / "event_moves.csv")
+    complete = ra.complete_coverage_games(ra.read_table("collection_windows"))
+    mh = m[m.game_id.isin(complete)].dropna(subset=["post"])
+    q = float(mh.social_first.astype(str).str.lower().eq("true").mean())
+    h1 = summ["H1_post"]
+    sigma, n_dev, deff = h1["sd"], h1["n"], h1["n"] / h1["n_eff"]
+    # confirmatory count of eligible events in complete-coverage games: no prices or outcomes are read
+    events, prices = ra.read_table("official_events"), ra.read_table("market_prices")
+    e, _ = ra.eligible(events, games, prices, ra.build_minutes(), ra.SEASONS["confirmatory"], None)
+    n_conf = int(e.game_id.isin(complete).sum())
+    out = {"spec": "§6 rules for recomputing H3 power", "spec_sha256": ra.spec_hash(),
+           "inputs": {"q_social_first_share_2024_25": q, "events_in_dev_h3_sample": int(len(mh)), "sigma_post": sigma,
+                      "deff": deff, "n_confirmatory_eligible_complete_coverage": n_conf},
+           "mde_pts": {}}
+    for label, n in (("development_n", n_dev), ("confirmatory_n", n_conf)):
+        if n and 0 < q < 1:
+            out["mde_pts"][label] = {
+                "one_sided_holm_strictest": round(100 * mde_two_group(sigma, n, q, deff, ALPHA / K_HOLM, 1), 3),
+                "two_sided_holm_strictest_reference": round(100 * mde_two_group(sigma, n, q, deff, ALPHA / K_HOLM, 2), 3)}
+    mde = out["mde_pts"].get("confirmatory_n", {}).get("one_sided_holm_strictest")
+    out["rule_4"] = ("MDE exceeds 0.5 pts: H3 is still run once and reported in full; a non-significant result is "
+                     "'inconclusive (underpowered)', not 'no effect'." if mde is None or mde > 100 * DELTA_REF else
+                     "MDE is within 0.5 pts: the TOST rule in §5 applies as written.")
+    out["unchanged"] = "H3 hypothesis, statistic, strata, eligibility, windows and Holm family (rule 3)."
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()
