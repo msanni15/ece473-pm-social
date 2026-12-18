@@ -7,8 +7,8 @@ import requests
 from product import contract
 from product.collectors.social import bluesky, mastodon
 from product.collectors.social.common import iso, roster, table_path, utc
-from product.collectors.social.run_shards import (check_month, collect_query, records,
-                                                   saved_searches, social_shard)
+from product.collectors.social.run_shards import (check_month, collect_query, prefetch_mastodon,
+                                                  records, saved_searches, social_shard)
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 END = utc("2025-04-22T01:00:00Z")
@@ -195,3 +195,55 @@ def test_full_synthetic_month_restarts_without_requests(tmp_path):
     expected = (30, {"ok": 210})
     assert social_shard(tmp_path, bluesky, get, *args) == expected
     assert social_shard(tmp_path, bluesky, lambda *a, **kw: pytest.fail(), *args) == expected
+
+
+def test_prefetch_separate_caches_same_tip_and_offline_export(tmp_path):
+    games = records(FIX / "games.csv", "games")
+    games[1]["tipoff_utc"] = games[0]["tipoff_utc"]
+    players = records(FIX / "players.csv", "players")
+    key = "2025-26", "2025-11"
+    calls = []
+    ts = utc(games[0]["tipoff_utc"]) - timedelta(hours=1)
+    sid = int(ts.timestamp() * 1000) << 16
+
+    def get(url, **params):
+        if not url.endswith("/nba") or int(params["max_id"]) <= sid:
+            return []
+        calls.append(url)
+        return [dict(id=str(sid), uri="https://example.invalid/1", visibility="public",
+                     created_at=iso(ts), content="Jordan Doe out", account={"id": "fake"})]
+
+    def offline(*args, **kwargs):
+        pytest.fail("Repeated a cached request")
+
+    first = prefetch_mastodon(tmp_path, get, games, *key)
+    assert first == {"ok": 8} and len(calls) == 1
+    assert not (tmp_path / "social_posts").exists()
+    assert not (tmp_path / "collection_windows").exists()
+    before = check_month(tmp_path, mastodon, games, players, *key)
+    assert before["unexported_ok"] == 8 and before["exported_rows"] == 0
+    assert prefetch_mastodon(tmp_path, offline, games, *key) == first
+    assert social_shard(tmp_path, mastodon, offline, games, players, *key) == (1, first)
+    assert not prefetch_mastodon(tmp_path, offline, games, *key)
+    path = table_path(tmp_path, "social_posts", "mastodon", *key)
+    row, = records(path, "social_posts")
+    assert row["game_id"] == games[0]["game_id"]
+    assert row["availability_claim"] == "out"
+    after = check_month(tmp_path, mastodon, games, players, *key)
+    assert after["ok"] == 8 and "unexported_ok" not in after
+
+
+def test_check_detects_partial_cache_and_missing_counts(tmp_path):
+    games = records(FIX / "games.csv", "games")[:1]
+    key = ("2025-26", "2025-11")
+
+    def timeout(*args, **kwargs):
+        raise requests.Timeout()
+
+    prefetch_mastodon(tmp_path, timeout, games, *key)
+    path = next((tmp_path / "raw").rglob("*.json.gz"))
+    path.write_bytes(b"interrupted")
+    before = path.read_bytes()
+    check = check_month(tmp_path, mastodon, games, [], *key)
+    assert check["unexported_invalid"] == 1 and check["unexported_failed"] == 3
+    assert path.read_bytes() == before

@@ -26,3 +26,9 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - Matched both Kalshi team tickers for 1,320 of 1,326 scheduled games in 2025-26 and 399 of 399 in 2026-27. The 2024-25 match count was 86 of 1,326. These counts describe inventory coverage only.
 - Initial checkpoints covered 352 Bluesky searches in 2025-26 (4,555 query matches) and 274 Kalshi windows (160,362 closes), with no failures or truncation in this snapshot. The full run is incomplete. Mastodon follows Bluesky. Reddit remains disabled.
 - Tested the inactive workflow's recent refresh command offline, including pregame updates, outage recovery and final collection at tipoff. No workflow or publishing changes.
+
+2026-12-17 · first real month verified · collection continues
+
+- October 2025 Bluesky covered 80 games. All 2,934 searches succeeded with no truncation. Both contract files passed validation with 33,778 post-query rows. An isolated replay made zero network calls and preserved both file hashes.
+- Kalshi exports for October through December 2025 passed contract and window checks with 761,842 minute closes over 992 successful team windows. No failed or truncated requests in these files. Both sides of the Dec 16 SAS–NYK game lacked a matching market.
+- Mastodon began caching queries in parallel. The first 122 October searches succeeded with no truncation. Monthly annotation and reconciliation with Bluesky still run serially.

@@ -1,6 +1,7 @@
 """Collect historical shards or refresh games within 24 hours of tipoff with --recent."""
 import argparse
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import timedelta
 import gzip
 import json
@@ -19,6 +20,26 @@ from .common import (PublicClient, checkpoint, data_root, digest, iso, load_pair
                      log_failed_refresh, now, records, roster, save, table_path, utc, window)
 
 SEASONS = ("2025-26", "2024-25", "2026-27")
+
+
+def cache_name(run, query, start, preview_end=None):
+    suffix = f"|{iso(preview_end)}" if preview_end else ""
+    return digest(f"{run}|{query}|{iso(start)}{suffix}") + ".json.gz"
+
+
+@contextmanager
+def source_lock(root, name):
+    """Serialize fetching and exporting for one service on macOS and Linux."""
+    if sys.platform == "win32":
+        # Prefetch is disabled on Windows. Leave the existing serial CLI available.
+        yield
+        return
+    import fcntl
+    path = root / "raw" / name / ".collector.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 def saved_searches(posts, windows):
@@ -101,6 +122,51 @@ def collect_query(source, get, run, platform, query, kind, start, end):
     return {"window": window(run, platform, query, start, end, status, len(posts)), "posts": posts}
 
 
+def prefetch_mastodon(root, get, games, season, month):
+    """Fetch private checkpoints only. The regular pass labels and merges the posts."""
+    from . import mastodon
+
+    path = table_path(root, "collection_windows", "mastodon", season, month)
+    done = set()
+    if path.exists():
+        done = {(w["run_id"], w["query"], utc(w["window_start_utc"]))
+                for w in records(path, "collection_windows")}
+    states = Counter()
+    cutoff = now()
+    shared = {}
+    last_tip = None
+    for game in sorted(games, key=lambda g: utc(g["tipoff_utc"])):
+        end = utc(game["tipoff_utc"])
+        if end > cutoff:
+            continue
+        if end != last_tip:
+            shared.clear()
+            last_tip = end
+        start = end - timedelta(days=1)
+        run = f"mastodon-{game['game_id']}"
+        for query, kind in mastodon.queries(game, []).items():
+            if (run, query, start) in done:
+                continue
+            cache = root / "raw" / "mastodon" / season / month / cache_name(run, query, start)
+
+            def fetch():
+                # Simultaneous games share exactly the same public #nba timeline.
+                if query in shared:
+                    data = shared[query]
+                    return {"window": dict(data["window"], run_id=run),
+                            "posts": [dict(p, run_id=run) for p in data["posts"]]}
+                return collect_query(mastodon, get, run, "mastodon", query, kind, start, end)
+
+            data = checkpoint(cache, fetch)
+            status = data["window"]["status"]
+            if status != "failed":
+                shared[query] = data
+            states[status] += 1
+            if getattr(get, "blocked", False) is True:
+                raise SystemExit("Mastodon unavailable. Saved checkpoints and stopped.")
+    return states
+
+
 def social_shard(root, source, get, games, players, season, month, *, as_of=None):
     from product.social.match import Matcher
 
@@ -148,8 +214,8 @@ def social_shard(root, source, get, games, players, season, month, *, as_of=None
                 continue
             if run != preview and (run, query, iso(start)) in done:
                 continue
-            token = digest(f"{run}|{query}|{iso(start)}" + (f"|{iso(end)}" if end < tip else ""))
-            cache = root / "raw" / platform / season / month / f"{token}.json.gz"
+            token = cache_name(run, query, start, end if end < tip else None)
+            cache = root / "raw" / platform / season / month / token
             data = checkpoint(cache, lambda: collect_query(
                 source, get, run, platform, query, kind, start, end))
             if old:
@@ -185,6 +251,26 @@ def social_shard(root, source, get, games, players, season, month, *, as_of=None
     return len(posts), Counter(w["status"] for w in windows)
 
 
+def cached_status(path, platform, run, query, start, end):
+    """Distinguish a complete private checkpoint from an unfinished export."""
+    try:
+        with gzip.open(path, "rt", encoding="utf8") as f:
+            data = json.load(f)
+        w = data["window"]
+        rows = data["rows" if platform == "kalshi" else "posts"]
+        if (w["platform"] != platform or w["run_id"] != run or w["query"] != query
+                or utc(w["window_start_utc"]) != start or utc(w["window_end_utc"]) != end
+                or not isinstance(rows, list)):
+            return "invalid"
+        if w["status"] == "failed":
+            return "failed" if not rows and w["n_items"] == "" else "invalid"
+        if w["status"] in ("ok", "truncated") and len(rows) == w["n_items"]:
+            return w["status"]
+    except (OSError, EOFError, KeyError, ValueError, TypeError, AttributeError):
+        return "invalid"
+    return "invalid"
+
+
 def check_month(root, source, games, players, season, month, *, as_of=None):
     """Compare planned work with on-disk exports without making any API calls."""
     platform = source.__name__.split(".")[-1]
@@ -200,6 +286,8 @@ def check_month(root, source, games, players, season, month, *, as_of=None):
              for w in windows}
     summary = Counter(exported_rows=len(rows))
     cutoff = as_of or now()
+    cache = root / "raw" / platform / season / month
+    files = {p.name for p in cache.glob("*.json.gz")}
     for game in games:
         end = utc(game["tipoff_utc"])
         upcoming = end > cutoff
@@ -223,6 +311,14 @@ def check_month(root, source, games, players, season, month, *, as_of=None):
         for query in queries:
             found = saved.pop((run, query, start, min(end, cutoff)), None)
             if found is None:
+                # Preview files must never satisfy a full pregame search.
+                if not upcoming and files:
+                    name = (f"{query}-{int(end.timestamp())}.json.gz" if platform == "kalshi"
+                            else cache_name(run, query, start))
+                    if name in files:
+                        state = cached_status(cache / name, platform, run, query, start, end)
+                        summary[f"unexported_{state}"] += 1
+                        continue
                 # An absent market is not evidence of zero trades.
                 summary["unverified_sides" if platform == "kalshi" else "pending"] += 1
             else:
@@ -239,10 +335,14 @@ def main(argv=None):
                         help="Defaults to Bluesky for backfills or all three sources with --recent")
     parser.add_argument("--recent", action="store_true",
                         help="Refresh the last and next 24 hours of tipoffs, including elapsed pregame time")
+    parser.add_argument("--prefetch", action="store_true",
+                        help="With --source mastodon, only cache historical searches for later export")
     parser.add_argument("--month", help="Only this local game month, YYYY-MM")
     parser.add_argument("--check", action="store_true",
                         help="Summarize coverage and missing windows offline without changing any files")
     args = parser.parse_args(argv)
+    if args.prefetch and (args.source != "mastodon" or args.recent or args.check or sys.platform == "win32"):
+        parser.error("--prefetch needs --source mastodon on macOS or Linux without --recent or --check")
     sources = [args.source] if args.source else (["bluesky", "mastodon", "kalshi"]
                                                 if args.recent else ["bluesky"])
     as_of = now().replace(second=0, microsecond=0) if args.recent else None
@@ -264,12 +364,23 @@ def main(argv=None):
             return
         parser.error("No eligible season or month in reference")
     players = []
-    if sources != ["kalshi"]:
+    if sources != ["kalshi"] and not args.prefetch:
         if not (args.reference / "players.csv").is_file():
             parser.error(f"Missing reference file {args.reference / 'players.csv'}")
         players = records(args.reference / "players.csv", "players")
     for name in sources:
-        run_source(name, grouped, players, args.check, as_of)
+        if args.check:
+            run_source(name, grouped, players, True, as_of)
+            continue
+        with source_lock(data_root(), name):
+            if args.prefetch:
+                from . import mastodon
+                get = PublicClient(mastodon.SPACING)
+                for season, month in sorted(grouped, key=lambda k: (SEASONS.index(k[0]), k[1])):
+                    states = prefetch_mastodon(data_root(), get, grouped[season, month], season, month)
+                    print("mastodon cached", season, month, dict(states), flush=True)
+            else:
+                run_source(name, grouped, players, False, as_of)
 
 
 def run_source(name, grouped, players, check, as_of):
