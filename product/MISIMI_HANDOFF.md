@@ -120,7 +120,8 @@ Don't touch `product/contract.py`. Propose contract changes to Alicia instead.
 
 ### T6. Gold labels (with Alicia)
 - Alicia's session will publish a frozen, seeded sample of 2024-25 posts with a labelling sheet.
-- You and Alicia label independently: relevant (y/n), player, availability claim.
+- **You and Alicia both label all 300 posts, independently** (the sampler writes identical sheets, `label_sheet_alicia.csv` and `label_sheet_misimi.csv`): relevant (y/n), player, availability claim. Don't compare answers until both sheets are done.
+- **The sample is drawn once, after Reddit 2024-25 is imported,** so Reddit claim posts get their own stratum (floor 20). No labels exist before it is drawn.
 - Agreement (Cohen's κ, reuse `research_extension/code/score_relevance_review.py: kappa`) and rule accuracy are reported from those labels.
 
 ## 6. Hand-back checklist (each time you push)
