@@ -9,7 +9,7 @@ Final development run of Dec 18, 05:18 ET: Bluesky + Reddit complete for every 2
 
 | Quantity | Value | Note |
 |---|---|---|
-| Eligible change events | 1,867 (from 18,414 report rows; 174 game days) | Full drop chain in `summary.json` → `eligibility` |
+| Eligible change events | 1,867 (from 18,414 official-event rows; 174 game days) | Full drop chain in `summary.json` → `eligibility` |
 | **H1: move in the 30 min after the official report** | **+0.40 pts** [0.28, 0.53], n = 1,836, n_eff = 1,370 | Holm p < 0.001 (bootstrap floor: one-sided p = 1/10,001, ×3 for Holm). Inside ±1 pt (TOST): detectable but small |
 | **H2: move before the report** | **+0.62 pts** [0.47, 0.80], n = 1,822, n_eff = 1,128 | Holm p < 0.001 (bootstrap floor). Inside ±1 pt |
 | **H3: post-report move, social-first minus other** | **−0.17 pts** [−0.38, +0.05], 641 social-first vs 1,195 other | Holm p = 0.069: not significant. The 95% CI lies inside ±1 pt, so the narrower 90% CI does too: **no meaningful effect (±1 pt)** under spec §5. Not "inconclusive" |
@@ -24,7 +24,7 @@ Final development run of Dec 18, 05:18 ET: Bluesky + Reddit complete for every 2
 | Bid-ask bounce check | Bounce-robust post move 0.438 vs 0.403 pts (last trade, same events) | The move is a real change in the price level |
 | Liquidity providers' loss to pre-report taker flow (§7, exploratory) | Per event, as §7 defines it, 1,843 events: mean **$78**, median −$7.88, positive in 36% | Skewed: a minority of events carries the loss. **Double-counting check (disclosed extra):** several players in one report share trades; counting each of the 1,499 distinct trade windows once gives $75.9k in total (vs $143.5k summed over events). Per window: mean $50.63, descriptive only, a unit §7 doesn't define |
 
-**Reading:** more of the move came before the report than in the 30 min after it (+0.62 vs +0.40 pts; the windows differ in length), and what remains at the report is smaller than the cost of trading on it. In the development season the pre-registered H3 difference in the post-report move shows no meaningful effect (±1 pt). Social-first events have a larger pre-report share of the move (H3b, exploratory, secondary; Figure 2).
+**Reading:** the price moves in the news direction both before the report (+0.62 pts) and in the 30 min after it (+0.40). The pre − post contrast is +0.22 [0.00, 0.44], a CI that touches 0 (and the windows differ in length), so don't rank them. What remains at the report is smaller than the cost of trading on it. In the development season the pre-registered H3 difference in the post-report move shows no meaningful effect (±1 pt). Social-first events have a larger pre-report share of the move (H3b, exploratory, secondary; Figure 2).
 
 ### Figures (`results/figures/`, exploratory)
 - `fig2_event_path.png`: mean signed price path from 60 min before to 60 min after the report, social-first (n = 539 with a full path) vs not (n = 1,032), 95% date-resampled bands.

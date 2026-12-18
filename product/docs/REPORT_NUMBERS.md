@@ -8,12 +8,12 @@ For Alicia and Misimi, who write the report. A lookup table, not prose. Copied f
 
 | # | Quantity | Development 2024-25 (E) | Confirmatory, main (C) | Confirmatory, without the 202 holdout games (sensitivity) | Source |
 |---|---|---|---|---|---|
-| 1 | Eligible change events | 1,867 (18,414 report rows, 174 game days) | 2,070 (23,734 report rows, 233 game days) | 1,806 with a post-report move (H1 n) | `results/<role>/summary.json` → eligibility |
+| 1 | Eligible change events | 1,867 (from 18,414 official-event rows, 174 game days) | 2,070 (from 23,734 official-event rows, 233 game days) | 1,806 with a post-report move (H1 n) | `results/<role>/summary.json` → eligibility |
 | 2 | H1: move in 30 min after the report | +0.40 pts [0.28, 0.53], n = 1,836, n_eff = 1,370, Holm p < 0.001 | +0.61 pts [0.50, 0.72], n = 2,064, n_eff = 1,698, Holm p < 0.001 | +0.55 pts [0.43, 0.67], n = 1,806, p < 0.001 (unadjusted) | summary.json |
 | 3 | H1 label (spec §5) | significant; inside ±1 pt (small) | significant; inside ±1 pt (small) | significant; inside ±1 pt | spec §5 line 125 |
 | 4 | H2: move before the report | +0.62 pts [0.47, 0.80], n = 1,822, n_eff = 1,128, Holm p < 0.001 | +0.46 pts [0.35, 0.60], n = 2,066, n_eff = 1,907, Holm p < 0.001 | +0.48 pts [0.35, 0.63], n = 1,807, p < 0.001 (unadjusted) | summary.json |
 | 5 | H2 label | significant; inside ±1 pt | significant; inside ±1 pt | significant; inside ±1 pt | spec §5 |
-| 6 | H1/H2 sensitivities (upload time, 10-min VWAP, game clustering, isolated, without earlier holdout) | H1 0.32–0.44; H2 0.54–0.63; every CI excludes 0 | H1 0.53–0.71; H2 0.37–0.48; every CI excludes 0 (upload time, 10-min VWAP, game clustering, isolated, one per report-team-direction) | rows 2 and 4 of this column | summary.json |
+| 6 | H1/H2 sensitivities (upload time, 10-min VWAP, game clustering, isolated, without earlier holdout) | H1 0.32–0.44; H2 0.54–0.63; every CI excludes 0 | H1 0.53–0.71; H2 0.37–0.46; every CI excludes 0 (upload time, 10-min VWAP, game clustering, isolated, one per report-team-direction) | rows 2 and 4 of this column | summary.json |
 | 7 | Placebo: report 3 h earlier | H1 +0.07 [−0.01, 0.17]; H2 −0.02 [−0.08, 0.05] | H1 +0.01 [−0.04, 0.06]; H2 +0.06 [+0.01, +0.13] (one-sided p = 0.022, unadjusted: small but its CI excludes 0; disclose) | – | summary.json |
 | 8 | Placebo: same team, no-change day | H1 −0.05 [−0.16, 0.06]; H2 −0.15 [−0.43, 0.05] | H1 +0.00 [−0.05, 0.05]; H2 +0.03 [−0.05, 0.10] | – | summary.json |
 
@@ -21,8 +21,8 @@ Note: checked. H1 and H2 one-sided p = 1/10,001, the floor of the 10,000-draw bo
 
 ## Confirmatory vs development: differences to report as found
 - **H3:** no meaningful effect in development (−0.17, p = 0.069); significant in the confirmatory run (−0.65 [−0.86, −0.45], Holm p < 0.001). The confirmatory result is the test; development was exploratory.
-- **Before vs after the report:** development had more of the move before (+0.62 vs +0.40); confirmatory has more after (+0.61 after vs +0.46 before). Don't carry the development "Reading" over.
-- **Taker after the report:** not worth it in development (−0.13 pts after half the spread); in the confirmatory seasons +0.11 pts before fees (row 10).
+- **Before vs after the report:** not distinguishable in the confirmatory seasons: pre − post = −0.15 pts [−0.32, +0.03] (exploratory horizon), so don't say "more after". In development it was +0.22 [0.00, 0.44], a CI that touches 0, so "more before" is weak there too. Report both moves (H1, H2) and this contrast, not a ranking.
+- **Taker after the report:** not worth it in development (−0.13 pts after half the spread); in the confirmatory seasons +0.11 pts, before fees and an upper bound (row 10).
 - **Social-first share:** 35% in development, 17% confirmatory; more events have a post (75% vs 58%), but most posts come after the report. Social-first leads are the same size (median 29–30 min).
 - **Placebo:** the 3 h-earlier placebo for H2 is +0.06 [+0.01, +0.13] (unadjusted p = 0.022): small, but its CI excludes 0. Report it.
 
@@ -101,4 +101,4 @@ The 36% in row 13 is the same quantity as ablation A6 (row 31). Cite it once.
 | 50 | Answer-key hand check | ___ of 24 rows confirmed by each author | `key_hand_check.csv` |
 
 ## Wording to check in REPORT_STATUS before copying
-- Done: the "Reading" line in REPORT_STATUS now says "more of the move came before the report than in the 30 min after it (+0.62 vs +0.40 pts)".
+- Done: the "Reading" line in REPORT_STATUS reports both moves and the pre − post contrast with its CI (development +0.22 [0.00, 0.44]), not "most" or "more".
