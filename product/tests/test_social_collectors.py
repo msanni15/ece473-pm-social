@@ -1,3 +1,4 @@
+import gzip
 from datetime import timedelta
 from pathlib import Path
 
@@ -95,7 +96,8 @@ def test_month_round_trip_and_restart(tmp_path):
         raise requests.Timeout()
 
     assert social_shard(tmp_path, bluesky, retry_only_failed, *args) == (count, states)
-    assert path.read_bytes() == before
+    # The retry rewrites the shard; gzip headers carry a timestamp, so compare contents.
+    assert gzip.decompress(path.read_bytes()) == gzip.decompress(before)
     summary = check_month(tmp_path, bluesky, *args)
     assert summary == dict(exported_rows=2, games=2, sides_without_rosters=1, ok=12,
                            failed=1, outside_plan=0)
