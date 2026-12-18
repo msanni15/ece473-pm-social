@@ -9,7 +9,8 @@ import sys
 import pytest
 import requests
 
-from product.collectors.social import bluesky, kalshi, run_shards
+from product.collectors.social import bluesky, run_shards
+from product.collectors.market import kalshi
 from product.collectors.social.common import checkpoint, iso, records, table_path, utc
 
 PRODUCT = Path(__file__).resolve().parents[1]

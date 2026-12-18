@@ -5,7 +5,8 @@ import requests
 from unittest.mock import Mock
 
 from product import contract
-from product.collectors.social import common, mastodon, kalshi
+from product.collectors.social import common, mastodon
+from product.collectors.market import kalshi
 from product.collectors.social.common import iso, table_path, utc
 from product.collectors.social.run_shards import check_month
 

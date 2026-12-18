@@ -6,7 +6,7 @@ from math import isfinite
 
 import requests
 
-from .common import (PublicClient, checkpoint, iso, load_pair, log_failed_refresh,
+from product.collectors.social.common import (PublicClient, checkpoint, iso, load_pair, log_failed_refresh,
                      now, save, table_path, utc, window)
 
 BASE = "https://external-api.kalshi.com/trade-api/v2"

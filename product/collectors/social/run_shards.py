@@ -389,7 +389,7 @@ def main(argv=None):
 
 def run_source(name, grouped, players, check, as_of):
     if name == "kalshi":
-        from . import kalshi as source
+        from product.collectors.market import kalshi as source
         if not check:
             return source.collect_prices(data_root(), grouped, as_of=as_of)
     elif name == "mastodon":
