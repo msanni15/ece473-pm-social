@@ -138,3 +138,18 @@ def test_cluster_repeating_official_status_is_already_official():
          "report_ts_utc": "2025-01-10T21:30:00Z"}])
     c = social_join.game_clusters(posts, off)[0]
     assert c["status"] == "already_official" and c["official_event_id"] == "e0"
+
+
+def test_post_about_another_game_never_counts_and_lookback_starts_at_searched_window():
+    from event_moves import social_window
+    t_off, tip = pd.Timestamp("2025-01-10T22:00:00Z"), pd.Timestamp("2025-01-11T00:30:00Z")
+    lo, hi = social_window(t_off, tip)
+    assert lo == tip - pd.Timedelta(hours=24) and hi == t_off + pd.Timedelta(minutes=30)
+    soc = pd.DataFrame([
+        {"post_id": "prev", "game_id": "nba-bos-nyk-2025-01-09", "claim_player_id": "espn:1", "relevance_pass": "true",
+         "platform": "bluesky", "availability_claim": "out", "observable_utc": "2025-01-10T12:00:00Z"},
+        {"post_id": "early", "game_id": "g", "claim_player_id": "espn:1", "relevance_pass": "true",
+         "platform": "bluesky", "availability_claim": "out", "observable_utc": "2025-01-09T23:00:00Z"},
+        {"post_id": "ok", "game_id": "g", "claim_player_id": "espn:1", "relevance_pass": "true",
+         "platform": "bluesky", "availability_claim": "out", "observable_utc": "2025-01-10T18:00:00Z"}])
+    assert first_social(soc, "espn:1", -1, lo, hi, before="questionable", game_id="g") == pd.Timestamp("2025-01-10T18:00:00Z")

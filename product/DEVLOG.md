@@ -269,3 +269,19 @@ Each entry records what was done, what was found and what changed as a result, i
 - Decided before freezing and before any H3 statistic or social-first share existed. Reasons come from the collection logs only: mastodon.social allows about 14 searches per minute (2026-27 could not finish before midday Dec 18), and volume is negligible (Oct 2025: 2 status claims vs 207 on Bluesky).
 - Monitored platforms are now Bluesky and Reddit (`social_join.MONITORED`, spec §1, §4, §4a). The H3 sample needs complete coverage on both. The app's text and source filter are updated.
 - Mastodon collectors stay in the repo. Any uploaded months are supplementary (low priority), outside coverage, T_soc, H3 and repeat grouping.
+
+**Dec 18, 2026: Misimi's implementation checklist (bugs fixed; spec changes approved by Alicia)**
+- **Bugs:**
+  - Polymarket minute-bar look-ahead (up to 59 s) and 5-min chart bins;
+  - Holm family fixed at 3;
+  - placebo selector and boundary;
+  - LP loss double counting;
+  - H3 power inputs (H3 sample size, as-of cutoff);
+  - absolute vs signed share labels;
+  - export slowness (price table grouped once).
+- **Spec (approved):**
+  - T_soc counts only posts assigned to the same game;
+  - the lookback starts at the later of T_off − 24 h and tip-off − 24 h (the searched window);
+  - overlapping-events sensitivities (isolated only; one per report, team and direction);
+  - exploratory publication-window vs strictly-after moves, alternative horizons, paired pre − post.
+- **Consequence:** development H1/H2 must be recomputed. The earlier +0.42 / +0.62 pts included the look-ahead.

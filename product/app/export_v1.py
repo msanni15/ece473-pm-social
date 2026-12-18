@@ -212,7 +212,7 @@ def main():
                "social": social_join.event_social(
                    soc_by_player.get(e.player_id, social.iloc[0:0]) if isinstance(e.player_id, str) else social.iloc[0:0], cov, e.game_id, e.player_id if isinstance(e.player_id, str) else None,
                    0 if str(e.is_initial_listing).lower() == "true" else direction(e.status_before, e.status_after),
-                   pd.Timestamp(stamp), before=e.status_before)}
+                   pd.Timestamp(stamp), before=e.status_before, tip=tip)}
         row["reaction"] = reaction(e, mv, prices, trades, tip)
         if locked:
             row["eligible_for_tests"] = {"value": None, "reasons": ["confirmatory season: shown after freeze"]}

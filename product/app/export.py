@@ -80,6 +80,7 @@ def compute_moves(events, games, prices, social, trades) -> pd.DataFrame:
         prev = prev_report_times(open_ev)
     except Exception:
         prev = pd.Series(dtype=object)
+    open_ev = open_ev.assign(tipoff_utc=open_ev.game_id.map(games.set_index("game_id").tipoff_utc))
     return moves(open_ev, prices, social if len(social) else None, prev, trades=trades).set_index("event_id")
 
 

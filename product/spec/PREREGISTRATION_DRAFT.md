@@ -66,7 +66,8 @@ An `official_events` row that passes every filter below. The number dropped at e
   - it passes the relevance rule;
   - `claim_player_id` = the player;
   - **its claim goes beyond the player's status before the change**, in direction s: for s < 0, SCALE(claim) < SCALE(before); for s > 0, SCALE(claim) > SCALE(before). For questionable → out, a post saying "doubtful" or "out" counts and one saying "questionable" does not, because that was already public. (`event_moves.claim_beyond`; the app's "confirmed later" label uses the same rule.)
-  - it's observable in (T_off − 24 h, T_off + 30 min].
+  - it's observable in (max(T_off − 24 h, tip-off − 24 h), T_off + 30 min]. Social search windows start at tip-off − 24 h, so earlier time was never searched and cannot count as "no report" (approved Dec 18);
+  - **it is assigned to the same game** as the event (`game_id`); a post about another game never counts (approved Dec 18).
 
 **Moves** (all multiplied by s, so positive = the direction the news implies)
 - **pre** = s·[p(T_off − 5 min) − p(T_start)]
@@ -174,6 +175,7 @@ MDE = (z₁₋α/₃ + z₀.₈₀) · σ · √deff · √(1/(nq) + 1/(n(1 − 
 - **Social lead time** by platform; taker imbalance by trade-size bucket; 5-, 30- and 60-minute markouts; Kalshi vs Polymarket lead and lag.
 - **Subgroups:** stars (≥ 30 minutes), back-to-backs, playoffs.
 - **Official-layer base rates, 2020 onwards** (no prices).
+- **Publication window vs strictly after it** (approved Dec 18): s·[p(T_off + 5) − p(T_off − 5)] and s·[p(T_off + 30) − p(T_off + 5)]; alternative post horizons +15 and +60 min; paired pre − post on the same events.
 
 **Exploratory vs confirmatory labels**
 - Every 2024-25 statistic is exploratory, including the development results (H1 +0.42 pts [0.30, 0.55]; H2 +0.62 pts [0.48, 0.80]; liquidity-provider loss; spread). Tables and figures carry "Exploratory (development, 2024-25)".
@@ -186,6 +188,7 @@ MDE = (z₁₋α/₃ + z₀.₈₀) · σ · √deff · √(1/(nq) + 1/(n(1 − 
 3. **Game-clustered** instead of date-clustered bootstrap.
 4. **Without the 202 earlier holdout games.**
 5. **H3 with incomplete-coverage events kept** and counted as not social-first.
+8. **Overlapping events** (approved Dec 18): several players in one report share one price move. (a) Only events that are alone in their (game, team, report); (b) one event per (game, team, report, direction).
 6. **Placebo, shifted report:** T_off moved 3 h earlier, everything else unchanged. Expected ≈ 0.
 7. **Placebo, no-change day:** for each event, the same team's nearest other game in the season with no status change for that team, with the report at the same time before tip-off and the same sign s. Expected ≈ 0. A clearly positive placebo means the windows themselves create signed moves, and H1/H2 are read with that caveat.
 

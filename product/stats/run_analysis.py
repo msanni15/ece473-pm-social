@@ -128,6 +128,7 @@ def eligible(events, games, prices, minutes, seasons, cutoff):
     e = e[rep <= tip - pd.Timedelta(minutes=30)]; drops["30min_before_tip"] = len(e)
     e = e[e.game_id.isin(set(prices.loc[prices.venue == "polymarket", "game_id"]))]; drops["has_polymarket"] = len(e)
     hours_to_tip = (pd.to_datetime(e.game_id.map(g.tipoff_utc), utc=True) - pd.to_datetime(e.report_ts_utc, utc=True)).dt.total_seconds() / 3600
+    e["tipoff_utc"] = e.game_id.map(g.tipoff_utc)        # T_soc lookback starts no earlier than tip-off - 24 h
     jump = [abs(SCALE[a] - SCALE[b]) for b, a in zip(e.status_before, e.status_after)]
     # spec §5 H3 strata: minutes tier x time to tip x size of the status jump (1 step vs 2 or more)
     e["stratum"] = (np.where(e.mins >= 30, "star", "rotation") + "|" + np.where(hours_to_tip <= 3, "late", "early")
@@ -273,6 +274,13 @@ def main():
     h3_games = complete_coverage_games(read_table("collection_windows"))
     m, res = analyse(e, prices, social, trades, prev, a.draws, h3_games=h3_games)
     res["economic"] = economic(m, trades, e, games)
+    # exploratory (spec §7): publication window vs strictly after it, alternative horizons, paired pre vs post
+    if len(m):
+        m["pre_minus_post"] = m.pre - m.post
+        res["exploratory_horizons"] = {c: {k: v for k, v in summarise(m, c, a.draws).items()
+                                           if k in ("n", "estimate", "ci95", "n_eff")}
+                                       for c in ("post_0_5", "post_5_30", "post_15", "post_60", "pre_minus_post")
+                                       if c in m}
     if len(m):
         k = m.merge(e[["event_id", "team"]], on="event_id").groupby(["game_id", "team", "t_off"]).event_id.transform("size")
         res["overlap_diagnostic"] = {"events": int(len(m)), "events_sharing_a_report_and_team": int((k > 1).sum()),
@@ -299,6 +307,12 @@ def main():
         sens["published_time"] = analyse(e, prices, social, trades, prev, a.draws, published=pub, h3_games=h3_games)[1]
     sens["vwap_10min"] = analyse(e, prices, social, trades, prev, a.draws, use_vwap=True, h3_games=h3_games)[1]
     sens["game_cluster"] = analyse(e, prices, social, trades, prev, a.draws, cluster="game_id", h3_games=h3_games)[1]
+    # overlapping events (spec §8): several players in one report share one price move
+    key = ["game_id", "team", "report_ts_utc"]
+    size = e.groupby(key).event_id.transform("size")
+    sens["isolated_events_only"] = analyse(e[size == 1], prices, social, trades, prev, a.draws, h3_games=h3_games)[1]
+    sens["one_event_per_report_team_direction"] = analyse(e.drop_duplicates(key + ["s"]), prices, social, trades, prev,
+                                                          a.draws, h3_games=h3_games)[1]
     sens["h3_incomplete_coverage_as_not_social_first"] = analyse(e, prices, social, trades, prev, a.draws)[1]
     # placebos (spec §8): both should be about 0
     # the previous-report boundary moves with T_off, so the pre window is defined exactly as for real events

@@ -86,13 +86,24 @@ def team_prices(prices: pd.DataFrame, game_id: str, team: str) -> pd.DataFrame:
     return g.sort_values("ts")[["ts", "p_team"]].reset_index(drop=True)
 
 
+def social_window(t_off: pd.Timestamp, tip=None) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """Spec §4: T_soc interval (lo, hi]. lo = the later of T_off - 24 h and tip-off - 24 h (the searched window
+    starts at tip-off - 24 h, so earlier time was never searched and cannot count); hi = T_off + 30 min."""
+    lo = t_off - pd.Timedelta(hours=24)
+    if tip is not None and pd.notna(tip):
+        lo = max(lo, pd.Timestamp(tip) - pd.Timedelta(hours=24))
+    return lo, t_off + pd.Timedelta(minutes=30)
+
+
 def first_social(social: pd.DataFrame, player_id: str, s: int, lo: pd.Timestamp, hi: pd.Timestamp,
-                 before: str | None = None):
+                 before: str | None = None, game_id: str | None = None):
     """Earliest observable time of a relevant post claiming a change in direction s for player in (lo, hi].
     before: the player's status before the change; the claim must go beyond it (claim_beyond)."""
     if social is None or social.empty:
         return pd.NaT
     c = social[(social.claim_player_id == player_id) & social.relevance_pass.astype(str).str.lower().eq("true")]
+    if game_id is not None and "game_id" in c:
+        c = c[c.game_id == game_id]          # spec §4: a post about another game never counts
     if c.empty:
         return pd.NaT
     t = pd.to_datetime(c.observable_utc, utc=True)
@@ -155,11 +166,16 @@ def moves(events: pd.DataFrame, prices: pd.DataFrame, social: pd.DataFrame | Non
         p_start = price_at(px, t_start)
         p_off = price_at(px, t_off - pd.Timedelta(minutes=5))
         p_post = price_at(px, t_off + pd.Timedelta(minutes=30))
-        t_soc = first_social(social, e.player_id, s, t_off - SOCIAL_LOOKBACK, t_off + pd.Timedelta(minutes=30),
+        # exploratory (spec §7): publication window vs strictly after it, and alternative horizons
+        p_5, p_15, p_60 = (price_at(px, t_off + pd.Timedelta(minutes=k)) for k in (5, 15, 60))
+        lo, hi = social_window(t_off, getattr(e, "tipoff_utc", None))
+        t_soc = first_social(social, e.player_id, s, lo, hi, game_id=e.game_id,
                              before=e.status_before)
         social_first = pd.notna(t_soc) and t_soc <= t_off - pd.Timedelta(minutes=10)
         out.append({"event_id": e.event_id, "game_id": e.game_id, "date": e.game_id[-10:], "s": s,
                     "pre": s * (p_off - p_start), "post": s * (p_post - p_off),
+                    "post_0_5": s * (p_5 - p_off), "post_5_30": s * (p_post - p_5),
+                    "post_15": s * (p_15 - p_off), "post_60": s * (p_60 - p_off),
                     "social_first": bool(social_first),
                     "lead_min": (t_off - t_soc).total_seconds() / 60 if pd.notna(t_soc) else np.nan,
                     "lp_loss_usd": lp_loss(trades, e.game_id, e.team, s, t_start, t_off, p_post),

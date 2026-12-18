@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from event_moves import SCALE, claim_beyond, direction, first_social
+from event_moves import SCALE, claim_beyond, direction, first_social, social_window
 
 MONITORED = ("bluesky", "reddit")  # spec §4a (Mastodon dropped Dec 18, before any H3 statistic)
 SOCIAL_LOOKBACK = pd.Timedelta(hours=24)
@@ -54,7 +54,7 @@ def coverage(windows: pd.DataFrame, posts_present: set[tuple[str, str]] | None =
 
 
 def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Timestamp,
-                   before: str | None = None) -> pd.DataFrame:
+                   before: str | None = None, game_id: str | None = None, tip=None) -> pd.DataFrame:
     """Distinct relevant posts claiming the player's change in direction s, in (T_off - 24 h, T_off + 30 min]."""
     if social is None or not len(social) or s == 0:
         return social.iloc[0:0] if social is not None else pd.DataFrame()
@@ -63,14 +63,17 @@ def matching_posts(social: pd.DataFrame, player_id: str, s: int, t_off: pd.Times
     if not len(c):
         return c
     t = pd.to_datetime(c.observable_utc, utc=True)
-    keep = (t > t_off - SOCIAL_LOOKBACK) & (t <= t_off + POST_WINDOW)
+    lo, hi = social_window(t_off, tip)
+    keep = (t > lo) & (t <= hi)
+    if game_id is not None and "game_id" in c:
+        keep &= c.game_id.eq(game_id)
     keep &= c.availability_claim.map(lambda x: claim_beyond(x, s, before)).astype(bool)
     c = c[keep].assign(_t=t[keep]).sort_values(["_t", "post_id"])
     return c.drop_duplicates("post_id")
 
 
 def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str | None, s: int,
-                 t_off: pd.Timestamp, before: str | None = None) -> dict:
+                 t_off: pd.Timestamp, before: str | None = None, tip=None) -> dict:
     platforms = cov.get(game_id, {})
     base = {"basis": BASIS, "platforms_monitored": sorted(platforms), "coverage": platforms or None,
             "first_observable_utc": None, "first_platform": None, "first_url": None, "lead_minutes": None,
@@ -81,9 +84,10 @@ def event_social(social: pd.DataFrame, cov: dict, game_id: str, player_id: str |
     if not player_id or s == 0:
         base["missing"] = "not_applicable"
         return base
-    m = matching_posts(social, player_id, s, t_off, before)
+    m = matching_posts(social, player_id, s, t_off, before, game_id=game_id, tip=tip)
+    lo, hi = social_window(t_off, tip)
     t_soc = first_social(social[social.platform.isin(MONITORED)] if len(social) else social, player_id, s,
-                         t_off - SOCIAL_LOOKBACK, t_off + POST_WINDOW, before=before)
+                         lo, hi, before=before, game_id=game_id)
     if pd.isna(t_soc):
         base["social_first"] = False
         return base
