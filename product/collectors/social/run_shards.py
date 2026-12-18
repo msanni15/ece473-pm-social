@@ -375,7 +375,7 @@ def main(argv=None):
         with source_lock(data_root(), name):
             if args.prefetch:
                 from . import mastodon
-                get = PublicClient(mastodon.SPACING)
+                get = mastodon.client()
                 for season, month in sorted(grouped, key=lambda k: (SEASONS.index(k[0]), k[1])):
                     states = prefetch_mastodon(data_root(), get, grouped[season, month], season, month)
                     print("mastodon cached", season, month, dict(states), flush=True)
@@ -392,7 +392,9 @@ def run_source(name, grouped, players, check, as_of):
         from . import mastodon as source
     else:
         source = bluesky
-    get = None if check else PublicClient(source.SPACING)
+    get = None
+    if not check:
+        get = source.client() if name == "mastodon" else PublicClient(source.SPACING)
     for season, month in sorted(grouped, key=lambda k: (SEASONS.index(k[0]), k[1])):
         if check:
             print(name, season, month, check_month(

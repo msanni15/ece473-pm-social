@@ -43,19 +43,24 @@ def roster(game, players):
 
 
 class PublicClient:
-    def __init__(self, spacing):
+    def __init__(self, spacing, *, quota_window=None):
         self.spacing = spacing
+        self.quota_window = quota_window
+        self.resume_at = 0
         self.last = 0
         self.blocked = False
         self.session = requests.Session()
-        policy = Retry(total=3, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504),
+        # Without an explicit Retry-After do not immediately retry a Mastodon 429.
+        transient = (500, 502, 503, 504)
+        policy = Retry(total=3, backoff_factor=1,
+                       status_forcelist=transient if quota_window else (429, *transient),
                        allowed_methods={"GET"}, respect_retry_after_header=True)
         self.session.mount("https://", HTTPAdapter(max_retries=policy))
 
     def __call__(self, url, **params):
         if self.blocked:
             raise SystemExit("Service denied access or rate-limited this run. Checkpoints preserved.")
-        time.sleep(max(0, self.spacing - (time.monotonic() - self.last)))
+        time.sleep(max(0, max(self.last + self.spacing, self.resume_at) - time.monotonic()))
         self.last = time.monotonic()
         try:
             response = self.session.get(url, params=params, timeout=(5, 30))
@@ -64,6 +69,17 @@ class PublicClient:
             raise
         self.blocked = response.status_code in (401, 403, 429)
         response.raise_for_status()
+        if self.quota_window:
+            remaining = response.headers.get("X-RateLimit-Remaining", "")
+            if remaining.isdigit() and int(remaining) <= 2:
+                try:
+                    reset = utc(response.headers["X-RateLimit-Reset"])
+                    delay = (reset - now()).total_seconds() + 1
+                except (ValueError, KeyError):
+                    delay = self.quota_window
+                if delay <= 0:
+                    delay = self.quota_window
+                self.resume_at = time.monotonic() + delay
         return response.json()
 
 

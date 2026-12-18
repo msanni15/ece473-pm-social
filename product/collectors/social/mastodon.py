@@ -4,11 +4,17 @@ from math import ceil
 from urllib.parse import quote
 
 from src.pmsocial.config import TEAMS
-from .common import post, utc
+from .common import PublicClient, post, utc
 
-SPACING = .65
+# Stay below 300 requests per 5 min and honor the instance's actual reset time.
+# https://docs.joinmastodon.org/api/rate-limits/
+SPACING = 1.25
 # Avoid the pilot's ambiguous common-word hashtags.
 NICKNAMES = {"celtics", "knicks", "lakers", "76ers", "trailblazers", "timberwolves"}
+
+
+def client():
+    return PublicClient(SPACING, quota_window=300)
 
 
 def queries(game, players):

@@ -2,9 +2,10 @@ from datetime import timedelta
 
 import pytest
 import requests
+from unittest.mock import Mock
 
 from product import contract
-from product.collectors.social import mastodon, kalshi
+from product.collectors.social import common, mastodon, kalshi
 from product.collectors.social.common import iso, table_path, utc
 from product.collectors.social.run_shards import check_month
 
@@ -13,6 +14,39 @@ GAME = dict(game_id="nba-lac-den-2025-04-21", game_date_local="2025-04-21",
 END = utc(GAME["tipoff_utc"])
 START = END - timedelta(hours=48)
 EVENT = "KXNBAGAME-25APR21LACDEN"
+
+
+@pytest.mark.parametrize("reset,delay", [
+    ("2025-04-22T02:00:20Z", 21), ("invalid", 300), (None, 300)
+])
+def test_mastodon_respects_quota_reset(monkeypatch, reset, delay):
+    client = mastodon.client()
+    sleeps = []
+    monkeypatch.setattr(common.time, "monotonic", lambda: 1000)
+    monkeypatch.setattr(common.time, "sleep", sleeps.append)
+    monkeypatch.setattr(common, "now", lambda: END)
+    headers = {"X-RateLimit-Remaining": "2"}
+    if reset:
+        headers["X-RateLimit-Reset"] = reset
+    client.session.get = Mock(side_effect=[Mock(status_code=200, headers=headers),
+                                           Mock(status_code=200, headers={})])
+    client("https://example.invalid")
+    client("https://example.invalid")
+    assert sleeps == [0, delay]
+    assert client.spacing > 1
+    assert 429 not in client.session.get_adapter("https://example.invalid").max_retries.status_forcelist
+
+
+def test_mastodon_stops_on_rejected_requests():
+    client = mastodon.client()
+    response = Mock(status_code=429)
+    response.raise_for_status.side_effect = requests.HTTPError()
+    client.session.get = Mock(return_value=response)
+    with pytest.raises(requests.HTTPError):
+        client("https://example.invalid")
+    with pytest.raises(SystemExit):
+        client("https://example.invalid")
+    assert client.session.get.call_count == 1
 
 
 def test_inventory_both_apis_pagination_and_game_date(caplog):
