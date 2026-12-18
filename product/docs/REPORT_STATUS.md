@@ -26,7 +26,8 @@ Source: `results/development/summary.json`, `results/development/spread_economic
 - E2: player matching 99.8% (2024-25).
 - E3: report upload lag, median 0.07 min.
 - E4: market mapping, 1,952 games.
-- E5: collection windows by platform.
+- E5: collection windows. Bluesky (2024-25 and 2025-26, complete seasons): 101,555 ok, 4 truncated, 0 failed. Kalshi: 3,608 ok.
+- Official events are built for 2024-25 and 2026-27; 2025-26 waits for its report downloads.
 - E6: 1.5% of reasons unclassified.
 
 ### Product
