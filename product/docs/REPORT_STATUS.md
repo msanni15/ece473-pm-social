@@ -1,5 +1,7 @@
 # What the report can and cannot claim (status Dec 18, 2026)
 
+> **STALE NUMBERS. Do not use the development H1/H2, spread or LP values below yet.** They were computed before the Dec 18 fixes: Polymarket minute-bar look-ahead, same-game rule, searched-window lookback, LP double counting. The corrected rerun replaces them.
+
 This is for Alicia and Misimi, who write the report. It lists facts and their labels, not report prose.
 
 ## Done and reportable
