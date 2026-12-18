@@ -40,7 +40,7 @@ export async function feed({ params, state }) {
 
   const opt = (v, cur, label) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(label)}</option>`;
   const teamOpts = Object.keys(TEAM_NAMES).sort((a, b) => teamName(a).localeCompare(teamName(b))).map((k) => opt(k, f.team, teamFull(k))).join("");
-  const rows = pageItems.map((x) => x.r ? officialItem(x.r) : socialItem(x.c)).join("");
+  const rows = pageItems.map((x) => x.r ? officialItem(x.r) : socialItem(x.c, state.asOf)).join("");
   const nSocial = (clusters || []).length;
   return {
     html: `
@@ -76,11 +76,11 @@ function officialItem(r) {
     <td class="hide-sm"><a href="${link(`/game/${r.game_id}`)}">${esc(r.game_id.split("-").slice(1, 3).map(teamName).join(" @ "))}</a></td></tr>`;
 }
 
-function socialItem(c) {
+function socialItem(c, asOf) {
   return `<tr><td class="mono">${esc(fullET(c.first_observable_utc))}</td>
     <td><span class="chip social">${esc(c.platforms.join(" + "))}</span></td>
     <td>${esc(c.player || "Unmatched")}<div class="muted small">${esc(teamName(c.team))}</div></td>
-    <td>Claim: <b>${esc(c.claim)}</b> ${clusterChip(c, state.asOf)} <span class="muted small">${nfmt(c.n_posts)} post${c.n_posts === 1 ? "" : "s"}${c.n_repeats ? ` · ${nfmt(c.n_repeats)} repeats` : ""}</span>
+    <td>Claim: <b>${esc(c.claim)}</b> ${clusterChip(c, asOf)} <span class="muted small">${nfmt(c.n_posts)} post${c.n_posts === 1 ? "" : "s"}${c.n_repeats ? ` · ${nfmt(c.n_repeats)} repeats` : ""}</span>
       ${c.excerpt ? `<blockquote class="excerpt">${esc(c.excerpt.slice(0, 220))}${c.excerpt.length > 220 ? "…" : ""} <a href="${esc(c.first_url)}" target="_blank" rel="noopener">source</a></blockquote>` : ""}</td>
     <td class="hide-sm"><a href="${link(`/game/${c.game_id}`)}">${esc(c.game_id.split("-").slice(1, 3).map(teamName).join(" @ "))}</a></td></tr>`;
 }
