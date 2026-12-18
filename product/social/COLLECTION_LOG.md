@@ -56,3 +56,4 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 
 - Uploaded Bluesky 2024-25 October to March to Drive `courtside/social/`. All 72 files on Drive match SHA256SUMS.txt. `tools/import_shared.py` (check mode) passes all 72 data files. Its notes cover the 9 postponed games in the old reference, plus posts whose client clock ran ahead (timing uses observable_utc).
 - All six months have every planned search done, with 0 failed. November has 4 truncated windows. April to June are collecting and will be uploaded when complete.
+- Update: April to June 2024-25 also completed (5,742 + 1,493 + 272 searches, all ok) and were uploaded. The whole Bluesky 2024-25 development season is now on Drive. All 78 files match SHA256SUMS.txt.
