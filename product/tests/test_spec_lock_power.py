@@ -138,6 +138,11 @@ def test_h3_recompute_refuses_until_confirmatory_inputs_are_complete(tmp_path, m
         d = tmp_path / "social_posts" / platform / "2025-26"
         d.mkdir(parents=True)
         (d / "2025-11.csv.gz").write_bytes(b"")
+    assert any("collection windows" in p for p in rp.confirmatory_input_gaps(games, pd.DataFrame(), now))
+    for platform in ra.MONITORED:
+        w = tmp_path / "collection_windows" / platform / "2025-26"
+        w.mkdir(parents=True)
+        (w / "2025-11.csv.gz").write_bytes(b"")
     box = tmp_path / "raw" / "espn" / "summary"
     box.mkdir(parents=True)
     for i in ("1", "2"):
@@ -145,3 +150,22 @@ def test_h3_recompute_refuses_until_confirmatory_inputs_are_complete(tmp_path, m
     events = pd.DataFrame({"game_id": ["g1", "g2"]})
     assert rp.confirmatory_input_gaps(games, events, now) == []
     assert any("official events" in p for p in rp.confirmatory_input_gaps(games, events.iloc[:1], now))
+
+
+def test_h3_recompute_refuses_and_writes_nothing_when_2025_26_events_missing(tmp_path, monkeypatch):
+    import pandas as pd
+    rp = importlib.import_module("recompute_h3_power")
+    ra = importlib.import_module("run_analysis")
+    monkeypatch.setattr(ra, "DATA", tmp_path)
+    monkeypatch.setattr(rp, "DATA", tmp_path)
+    monkeypatch.setattr(rp, "OUT", tmp_path / "results" / "h3_power_recompute.json")
+    games = pd.DataFrame({"game_id": ["g1"], "season": ["2025-26"], "game_date_local": ["2025-11-02"],
+                          "tipoff_utc": ["2025-11-03T00:00:00Z"], "espn_event_id": ["1"]})
+    games.to_csv(tmp_path / "games.csv", index=False)
+    (tmp_path / "reference").mkdir()
+    games.to_csv(tmp_path / "reference" / "games.csv", index=False)
+    import pytest
+    with pytest.raises(SystemExit) as e:
+        rp.main()
+    assert "official events" in str(e.value)
+    assert not rp.OUT.exists()

@@ -47,6 +47,11 @@ def confirmatory_input_gaps(games: pd.DataFrame, events: pd.DataFrame, now: pd.T
         gaps = ra.missing_social_months(games, ra.SEASONS["confirmatory"], None, platform=p)
         if gaps:
             problems.append(f"{p}: no imported confirmatory posts for {gaps}")
+        have_win = {(f.parts[-2], f.name[:7]) for f in (DATA / "collection_windows" / p).glob("*/*.csv*")}
+        months = sorted({(s, d[:7]) for s, d in zip(g.season, g.game_date_local)})
+        no_win = [f"{s}/{m}" for s, m in months if (s, m) not in have_win]
+        if no_win:
+            problems.append(f"{p}: no imported confirmatory collection windows for {no_win}")
     if g.empty:
         return problems
     g["month"] = g.season + "/" + g.game_date_local.str[:7]
