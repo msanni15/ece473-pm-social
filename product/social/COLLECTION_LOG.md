@@ -65,3 +65,10 @@ social_rules_frozen_at = 8666cceaa7f765abb95caa8329c0632292de3a1a
 - **Politeness:** at most 1 request per second across 2 workers. Server "slow down" (422) or 429 responses pause every worker before retrying. No logins, proxies or block evasion.
 - **Content rules:** posts removed or deleted (no author or text) are dropped. If the archive captured a post more than 1 hour after creation, only its title is kept. Every subreddit-month is logged in `collection_windows`, and a failed window has an empty `n_items`.
 - **Timeline:** the fetch ran Dec 17 from about 21:40, paused at about 23:15 when Amendment 01 excluded it, and resumed at about 00:00 on Dec 18. The paused downloads were kept private and unused, and are now in scope under §4a. No Reddit data have been exported or uploaded as of this entry.
+
+2026-12-18 · Bluesky 2026-27 complete and uploaded
+
+- October to December 2026 (to Dec 18): 3,302 + 8,074 + 3,607 searches, all ok, 0 failed, 0 outside the plan. 55,835 + 111,552 + 67,025 rows.
+- Uploaded to Drive `courtside/social/`. All 84 listed files match SHA256SUMS.txt. `tools/import_shared.py` (check mode) passes every listed file, with 0 missing. Its notes cover 4 postponed January 2026 games and posts whose client clock ran ahead. The 4 unlisted files are the shared reference CSVs.
+- November (18 MB) and December (11 MB) exceed the 10 MB guideline, like the Bluesky 2024-25 months already imported, and were kept whole so each file is one month.
+- Bluesky collection is now complete for all three seasons.
