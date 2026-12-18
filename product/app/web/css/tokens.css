@@ -6,7 +6,7 @@
   --color-card: #111a22;           /* raised surfaces */
   --color-card-2: #16212b;         /* hover / inset */
   --color-ink: #e8eef3;            /* primary text */
-  --color-ink-2: #8a99a8;          /* secondary text */
+  --color-ink-2: #aab7c4;          /* secondary text */
   --color-rule: #1f2c37;           /* hairlines */
   --color-accent: #3ddc97;         /* brand green */
   --color-accent-bg: rgba(61, 220, 151, .12);
@@ -17,14 +17,14 @@
   --color-good: #3ddc97;
   --color-warn: #f2b84b;
   --color-bad: #ff6b6b;
-  --color-locked: #6f7d8a;
+  --color-locked: #8593a0;
   --color-focus: #3ddc97;
 
   /* type */
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --type-xs: 0.75rem; --type-sm: 0.8125rem; --type-md: 0.9375rem; --type-lg: 1.0625rem;
+  --type-xs: 0.8125rem; --type-sm: 0.875rem; --type-md: 1rem; --type-lg: 1.125rem;
   --type-xl: 1.375rem; --type-2xl: 2rem;
 
   /* space and shape */
