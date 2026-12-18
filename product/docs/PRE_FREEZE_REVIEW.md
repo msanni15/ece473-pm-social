@@ -75,3 +75,10 @@ No rubric file is in the repo. This uses the course guide ("what is new, the exa
 | **Real-world value** | LP loss, spread comparison, replayable ledger, the controlled user comparison | No real users yet. Value is argued from measured costs plus a stand-in user comparison; say so and don't claim adoption. |
 | **Ambition and novelty** | Cross-source event ledger with no-leakage replay; competitors (RotoWire, Unabated, PolySays) don't join official changes, social timing and prediction-market reaction | SmartStake, Lychee and Convicta are unverified; the student must check them or drop them from the report |
 | **Full tests** | 156 automated tests, technical evaluation E1–E6, contract checks, freeze lock | Gold labels and the user study not done yet |
+
+## 7. Freeze record (Dec 18, 2026)
+- **Approved by Alicia** after the confirmatory input gate passed and the one-time H3 power recompute ran: confirmatory MDE 0.33 pts (one-sided, Holm-strictest), within 0.5, so the TOST rule in §5 applies as written.
+- **Frozen at 08:40 ET** (commit 50e1a80). `spec/FROZEN.txt` holds the spec SHA-256 `ebc64ac03c8ec9e2017163fe09380ba7737b662fefa5bf7e03c34e87bdd8b363` and the cutoff `2026-12-17`. No addendum exists.
+- **Cutoff rule.** The spec does not name a date, so the cutoff was set to the last game date on which every played confirmatory game had complete monitored-social coverage (Bluesky and Reddit collection windows) and official events. That was Dec 17, 2026; Dec 18 games had not been played.
+  - **Decided from coverage counts only**, at about 08:35 ET on Dec 18, before the confirmatory run started (08:40) and before any confirmatory outcome, price move or H3 statistic existed. Alicia agreed to the date after the freeze and before any result.
+- **Results:** the version the spec names, with the 202 earlier holdout games included, is the main result. The version without them is the sensitivity check (spec §2), whichever way the numbers come out.
