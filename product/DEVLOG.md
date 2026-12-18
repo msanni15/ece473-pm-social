@@ -203,3 +203,35 @@ Each entry records what was done, what was found and what changed as a result, i
 - **Labels.** The development figure and `evidence.json` now carry "Exploratory (development, 2024-25)". The confirmatory label is "Confirmatory (independent evaluation)".
 - **Merged `product/social-misimi`** (Bluesky, Mastodon, Kalshi collectors; claims, matching, duplicate rules). The trial merge had no conflicts and all tests passed (140 now).
   - The branch contains `reddit_archive.py` and a commit titled "...(approved by Alicia)". **That approval was not given.** On Dec 18 Alicia decided not to use Arctic Shift (Amendment 01 §C). The code stays in Misimi's folder but is not run. No archive data are used.
+
+**Dec 18, 2026: integration of Misimi's code, Reddit removal, app v1, technical evaluation**
+- **Misimi's code merged and reused, not rebuilt:**
+  - collectors: Bluesky, Mastodon, Kalshi (`collectors/market/kalshi.py`);
+  - post processing: matching (`social/match.py`), claims (`social/claims.py`), TF-IDF repeat and cluster rules (`social/dedup.py`);
+  - shard and window machinery (`run_shards.py`, `common.py`).
+- **My `ledger/social_join.py` consumes her outputs:**
+  - computes T_soc with the analysis's own `first_social`;
+  - counts distinct posts (her table is keyed by post × query);
+  - derives coverage from her `collection_windows`;
+  - ties her clusters to official events: confirmed later, repeats official news, contradicted or unconfirmed.
+- **Integration bugs found and fixed (each with a test):**
+  - **Duplicate counting:** the app counted the same post once per search query. Now counts distinct `post_id`.
+  - **Social-first rule mismatch:** the v1 export ignored claim direction; the analysis did not. Both now use `first_social`.
+  - **Missing months read as zero:** collection windows imported without their month's post shard would have read as "searched, nothing found". Coverage now requires the shard.
+  - **Confirmatory lock:** `run_analysis.py --role confirmatory` refuses to run while any confirmatory month lacks imported social posts.
+  - **Importer false alarms:** it flagged sub-second client clock skew (Bluesky `createdAt` is client-set). It now flags only skew over 60 s. Timing uses `observable_utc` (indexedAt) throughout.
+- **Reddit archive:** `reddit_archive.py` and its test removed in a new commit (Amendment 01 §C). `tests/test_no_unauthorised_sources.py` fails if any archive host returns to code or workflows, or if a runner can select Reddit.
+- **Data imported from Drive** (SHA256SUMS verified, contract checks passed, 37 files):
+  - Bluesky 2025-26: 4 of 9 post months (Oct, Apr, May, Jun) plus all 9 window months. Nov–Mar exceed the Drive connector's 10 MB limit and need a manual download.
+  - Kalshi 2025-26 and 2026-27.
+  - Bluesky 2025-26 as imported: 83,601 distinct posts, 50,603 relevant, 1,805 with a status claim, 857 clusters, 0 failed or truncated windows.
+- **Technical evaluation** (`eval/technical_eval.py`, independent references):
+  - **Wrong first check.** I first used `appearances` as "played". ESPN box scores list DNPs too, so 11.6% of "out" players appeared to play. Fixed to minutes > 0: 2 of 1,330 (0.15%).
+  - `appearances` is still correct for its real job, team affiliation.
+  - **Upload lag first compared against file names,** which are :30 early before Dec 2025, giving a false 30-min lag. Against the stamp printed in the PDF: median 4 s, max 1 min.
+- **App v1** (`app/web/`):
+  - Game Center, Game Intelligence, Information Feed, Research Lab, player pages, and replay on every page;
+  - design tokens in one file, ready to map onto Figma;
+  - `build_site.py` privacy gate (tests included).
+- **User study:** `eval/user_study/` kit (seeded days, objective answer keys from the ledger, counterbalancing, scorer). No sessions run.
+- **Parallel 2025-26 report download** (`--oldest-first`) started next to the running newest-first job. Each skips files already on disk.
