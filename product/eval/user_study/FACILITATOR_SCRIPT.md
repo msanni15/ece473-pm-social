@@ -5,7 +5,7 @@ The kit is in `$COURTSIDE_DATA/eval/user_study/` (private). It has the task shee
 
 ## Before the first session (once)
 - [ ] **Hand-check the key.** Each of you checks the 24 rows of `key_hand_check.csv` alone (columns checker_1, checker_2). T1 has already been checked automatically: 33 of 33 rows agree with the PDFs.
-- [ ] **Agree on the two T4 rows flagged AMBIGUOUS** (Spencer Jones and Josh Richardson, Oct 26): drop them from scoring, or accept either answer. Decide and write it down **before** anyone is tested.
+- [x] **The two T4 rows flagged AMBIGUOUS** (Spencer Jones and Josh Richardson, Oct 26) are **dropped from scoring**. Both authors decided this on Dec 18, before any session, and `score_study.py` applies it. Still ask T4 on Oct 26 so sessions stay the same. Oct 26 has no T4 score, so participants who get Oct 26 have no paired T4 difference. Report T4 with its smaller n.
 - [ ] Don't open `answer_key_*.json` until every session is entered.
 - [ ] Open the built app (`product/app/dist`) in a browser. For each packet, have the PDFs and the posts open in tabs, plus a stopwatch and a copy of `results_template.csv`.
 

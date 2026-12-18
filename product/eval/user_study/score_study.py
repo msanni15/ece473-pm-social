@@ -10,7 +10,8 @@ Scores:
   T1 retrieval F1 (a player counts if named with the right new status);
   T2 timeline: absolute error in minutes of the first-public time, and whether the source is right;
   T3 repeats: absolute error in distinct news items;
-  T4 market timing: correct (1/0).
+  T4 market timing: correct (1/0). Items whose key share_before lies in AMBIGUOUS are dropped (no score), as
+  decided by both authors on Dec 18, 2026, before any session (verify_answer_key.py flags the same items).
 Time = finished - started, minutes. Output: per-participant table + paired Courtside - manual differences.
 With fewer than 8 participants no test is run (pilot); every individual value is listed.
 """
@@ -25,6 +26,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
 DIR = Path(os.environ.get("COURTSIDE_DATA", ROOT / "product" / "data_private")) / "eval" / "user_study"
+AMBIGUOUS = (0.4, 0.6)  # same band as verify_answer_key.py
 NORM = lambda s: "".join(ch for ch in str(s).lower() if ch.isalnum())  # noqa: E731
 
 
@@ -70,6 +72,9 @@ def score_row(r, k):
         except ValueError:
             return {"score": np.nan, "metric": "abs error, items"}
     if r.task == "T4":
+        sh = g["T4_market_timing"].get("share_before")
+        if sh is not None and AMBIGUOUS[0] <= sh <= AMBIGUOUS[1]:
+            return {"score": np.nan, "metric": "dropped: ambiguous key"}
         ans = g["T4_market_timing"]["answer"]
         return {"score": float(ans is not None and a.strip().lower() in ans), "metric": "correct"}
     return {"score": np.nan, "metric": "?"}
